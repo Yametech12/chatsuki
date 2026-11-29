@@ -172,21 +172,22 @@ export function HeroShowcase({ copy }: HeroShowcaseProps) {
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
     >
-      {/* Breathing champagne glow (GT-233): the one warmth source behind the
-          composition. In the hero, champagne gold otherwise stays on the
-          confirmed state (confirmation card edge, its Telegram chip) and the
-          small presence dot on the bot avatar. */}
+      {/* Breathing brand glow (GT-233, recolored GT-237): the one color
+          source behind the composition, now the mark's violet to magenta
+          wash. The confirmed state (confirmation card edge, its Telegram
+          chip) and the small presence dot on the bot avatar carry the
+          accent from the same family. */}
       <div
         aria-hidden="true"
         className="hero-glow-breathe pointer-events-none absolute -inset-4 rounded-[32px]"
         style={{
           background:
-            'radial-gradient(ellipse 70% 60% at 55% 45%, rgba(212, 175, 106, 0.13) 0%, rgba(212, 175, 106, 0.05) 52%, transparent 74%)',
+            'radial-gradient(ellipse 70% 60% at 55% 45%, rgba(132, 55, 220, 0.16) 0%, rgba(220, 20, 148, 0.06) 52%, transparent 74%)',
         }}
       />
 
       {/* Messenger Conversation Card. Kept deliberately quiet: neutral border
-          at rest and on hover, so the single gold edge on the confirmation
+          at rest and on hover, so the single accent edge on the confirmation
           card below reads as the payoff. */}
       <div className="relative rounded-3xl border border-line bg-surface p-5 sm:p-7 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.82)]">
         <div className="flex items-center justify-between gap-4 pb-4 border-b border-line">

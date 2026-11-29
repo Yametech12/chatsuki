@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { Check, FileSpreadsheet, MessageSquare } from 'lucide-react';
+import { Check, FileSpreadsheet } from 'lucide-react';
 import { HeroShowcase } from './components/HeroShowcase';
 import { HowItWorks } from './components/HowItWorks';
 import { InteractiveDemo } from './components/InteractiveDemo';
@@ -166,8 +166,15 @@ export default function App() {
         <div className="mx-auto max-w-6xl px-3 min-[375px]:px-4 sm:px-6 py-2.5 flex flex-wrap min-[360px]:flex-nowrap items-center justify-between gap-2 sm:gap-4">
           <a
             href="#top"
-            className="min-h-[44px] inline-flex items-center font-serif text-base min-[375px]:text-lg sm:text-xl font-semibold tracking-tight text-ink whitespace-nowrap shrink-0 hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded px-1"
+            className="min-h-[44px] inline-flex items-center gap-2.5 font-serif text-base min-[375px]:text-lg sm:text-xl font-semibold tracking-tight text-ink whitespace-nowrap shrink-0 hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded px-1"
           >
+            <img
+              src="/brand/icon-192.png"
+              alt=""
+              width={192}
+              height={192}
+              className="h-8 w-8 rounded-[10px] shrink-0"
+            />
             {copy.nav.brand}
           </a>
 
@@ -261,20 +268,24 @@ export default function App() {
       <main>
         {/* Hero Section */}
         <section className="relative overflow-hidden py-6 sm:py-16 lg:py-24 bg-canvas">
-          {/* Graded Hero Backdrop: cafe photo graded into deep warm obsidian.
+          {/* Graded Hero Backdrop: cafe photo graded into the deep violet brand field.
               GT-233 raised the photo to 0.55 opacity, but three scrims still
               stacked on top of it, so the preview render read near-black
               (effective visibility at the right edge about 0.14). Owner
               delegated the verdict Nov 29 ("Ikaw na bahala diha"); this pass
               fixes the stack math: the photo runs at 0.85 with its warm
               color intact, the dark soft-light wash is gone (a whisper of
-              champagne tint remains), the vertical scrim opens in the
+              tint remains), the vertical scrim opens in the
               middle, and the horizontal scrim keeps the left text zone
               heavy (0.95 to 0.88) while opening to 0.18 at the right edge.
               Effective visibility at the right edge is now about 0.54. The
               showcase cards are opaque, so no text sits directly on the
               photo, and headline text stays over the heavy left scrim at
-              its measured contrast floors (ink 17.11:1, muted 5.65:1). */}
+              its measured contrast floors (ink 17.11:1, muted 5.65:1).
+              GT-237 re-graded the same stack to the brand field: scrims
+              use the new canvas rgb (27, 16, 53), the warm tint is now
+              violet, and the floors on the new canvas measure ink
+              17.03:1 and muted 8.97:1. */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 overflow-hidden bg-gradient-to-br from-surface via-canvas to-card"
@@ -290,27 +301,27 @@ export default function App() {
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
               }}
-              className="h-full w-full object-cover object-center opacity-[0.85] sepia-[10%] contrast-[1.05] brightness-[1.02]"
+              className="h-full w-full object-cover object-center opacity-[0.85] saturate-[1.05] contrast-[1.05] brightness-[1.02]"
             />
             <div
               className="absolute inset-0 mix-blend-soft-light"
               style={{
                 background:
-                  'linear-gradient(135deg, rgba(212, 175, 106, 0.10) 0%, rgba(212, 175, 106, 0.05) 54%, rgba(26, 26, 31, 0.25) 100%)',
+                  'linear-gradient(135deg, rgba(132, 55, 220, 0.12) 0%, rgba(220, 20, 148, 0.06) 54%, rgba(27, 16, 53, 0.25) 100%)',
               }}
             />
             <div
               className="absolute inset-0"
               style={{
                 background:
-                  'linear-gradient(180deg, rgba(14, 14, 16, 0.55) 0%, rgba(14, 14, 16, 0.22) 44%, var(--color-canvas) 100%)',
+                  'linear-gradient(180deg, rgba(27, 16, 53, 0.55) 0%, rgba(27, 16, 53, 0.22) 44%, var(--color-canvas) 100%)',
               }}
             />
             <div
               className="absolute inset-0"
               style={{
                 background:
-                  'linear-gradient(90deg, rgba(14, 14, 16, 0.95) 0%, rgba(14, 14, 16, 0.88) 38%, rgba(14, 14, 16, 0.18) 100%)',
+                  'linear-gradient(90deg, rgba(27, 16, 53, 0.95) 0%, rgba(27, 16, 53, 0.88) 38%, rgba(27, 16, 53, 0.18) 100%)',
               }}
             />
           </div>
@@ -401,11 +412,13 @@ export default function App() {
       {/* Footer */}
       <footer className="border-t border-line bg-surface py-16 sm:py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 text-center space-y-4 text-sm text-muted">
-          <p className="inline-flex flex-wrap items-center justify-center gap-2 font-medium text-ink">
-            <MessageSquare
-              className="h-4 w-4 text-accent shrink-0"
-              strokeWidth={1.75}
-              aria-hidden="true"
+          <p className="inline-flex flex-wrap items-center justify-center gap-2.5 font-medium text-ink">
+            <img
+              src="/brand/icon-192.png"
+              alt=""
+              width={192}
+              height={192}
+              className="h-7 w-7 rounded-lg shrink-0"
             />
             <span>{copy.footer.mainLine}</span>
           </p>

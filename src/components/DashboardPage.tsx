@@ -53,8 +53,15 @@ export function DashboardPage({
           <button
             type="button"
             onClick={onBackToSite}
-            className="min-h-[44px] inline-flex items-center font-serif text-base min-[375px]:text-lg font-semibold tracking-tight text-ink hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded px-1"
+            className="min-h-[44px] inline-flex items-center gap-2.5 font-serif text-base min-[375px]:text-lg font-semibold tracking-tight text-ink hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded px-1"
           >
+            <img
+              src="/brand/icon-192.png"
+              alt=""
+              width={192}
+              height={192}
+              className="h-8 w-8 rounded-[10px] shrink-0"
+            />
             {brand}
           </button>
 

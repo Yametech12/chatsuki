@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { MessageSquare, Send, X } from 'lucide-react';
+import { Send, X } from 'lucide-react';
 import type { SiteCopy, SiteLanguage } from '../i18n/copy';
 import {
   answerQuestion,
@@ -27,8 +27,9 @@ interface ChatWidgetProps {
 }
 
 /*
-  GT-233: the in-site front desk. A floating gold button (with the same
-  presence pulse as the hero bot avatar) opens a phone-style panel: on
+  GT-233: the in-site front desk. A floating button carrying the owner
+  brand mark (GT-237; with the same presence pulse as the hero bot
+  avatar) opens a phone-style panel: on
   phones a bottom sheet over a scrim, on desktop a 380px panel anchored
   bottom right. About 1.2 seconds after first load a greeting bubble
   appears beside the button, once per session; the panel never auto-opens.
@@ -252,12 +253,22 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
         onClick={() => (open ? setOpen(false) : openPanel())}
         aria-label={open ? copy.closeLabel : copy.openLabel}
         aria-expanded={open}
-        className="fixed bottom-5 right-4 sm:right-5 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full bg-accent text-accent-ink shadow-[0_16px_40px_-8px_rgba(0,0,0,0.7)] hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.97] transition-[background-color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+        className={`fixed bottom-5 right-4 sm:right-5 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full shadow-[0_16px_40px_-8px_rgba(8,3,20,0.7)] active:translate-y-[1px] active:scale-[0.97] transition-[filter,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
+          open
+            ? 'bg-brand-gradient text-white hover:brightness-110'
+            : 'overflow-hidden hover:brightness-105'
+        }`}
       >
         {open ? (
           <X className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
         ) : (
-          <MessageSquare className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
+          <img
+            src="/brand/icon-192.png"
+            alt=""
+            width={192}
+            height={192}
+            className="h-full w-full object-cover"
+          />
         )}
         {!open && (
           <span
@@ -291,7 +302,13 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
         >
           <header className="flex items-center gap-3 border-b border-line px-5 py-4">
             <span className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-accent/40 bg-card text-accent">
-              <MessageSquare className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              <img
+                src="/brand/icon-192.png"
+                alt=""
+                width={192}
+                height={192}
+                className="h-8 w-8 rounded-lg"
+              />
               <span
                 aria-hidden="true"
                 className="absolute -bottom-1 -right-1 inline-flex rounded-full"
