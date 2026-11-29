@@ -4,7 +4,7 @@
   Chatsuki design tokens. Single source of truth for visual values.
   Names are by job, never by the value they hold today.
   Locked palette (GT-20261129-232): values must match the job record exactly.
-  Warning token stays #C9715C in this phase; Phase 4 owns its licensed lightness fix.
+  Warning token fixed by Phase 4 under its license; see the token comment below.
   Type scale values mirror what the code already uses; the Typography Specialist
   retunes values inside this structure in the next round.
 */
@@ -24,7 +24,10 @@
   --color-accent: #D4AF6A;
   --color-accent-hover: #E2C182;
   --color-accent-ink: #141310;
-  --color-warning: #C9715C;
+  /* Warning: #C9725D since Phase 4 (GT-232). The locked #C9715C measured
+     4.46:1 on card, under the 4.5 small-text floor; this is the smallest
+     lightness shift reaching 4.50:1 on card (hue and saturation unchanged). */
+  --color-warning: #C9725D;
 
   /* Type scale by job (values as used in code today) */
   --text-display-2xl: 3.75rem;
