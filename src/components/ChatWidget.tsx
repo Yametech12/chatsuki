@@ -18,11 +18,16 @@ import {
   getBotReply,
   type ChatTurn,
 } from '../utils/chatClient';
+import type { PriceSheetItem } from '../utils/demoBot';
 
 interface ChatWidgetProps {
   copy: SiteCopy['widget'];
   language: SiteLanguage;
   onStartPilot: () => void;
+  // GT-234 Phase C: the signed in owner's loaded Supabase sheet, when one
+  // exists. The rule-based fallback answers item price questions from it;
+  // absent means the standard sheet answers, unchanged.
+  priceSheet?: PriceSheetItem[] | null;
 }
 
 /*
@@ -47,7 +52,7 @@ const NEXT_STEP: Record<LeadStep, LeadStep | null> = {
   schedule: null,
 };
 
-export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
+export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWidgetProps) {
   const [open, setOpen] = useState(false);
   const [greetingVisible, setGreetingVisible] = useState(false);
   const [messages, setMessages] = useState<ChatTurn[]>([
@@ -193,7 +198,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
 
     setSending(true);
     const startedAt = Date.now();
-    const { text: reply } = await getBotReply(history, language);
+    const { text: reply } = await getBotReply(history, language, undefined, priceSheet);
     if (!reducedMotion) {
       const wait = 500 - (Date.now() - startedAt);
       if (wait > 0) {

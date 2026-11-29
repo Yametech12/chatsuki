@@ -8,12 +8,18 @@ import {
   getPriceSheetWithCustomTasting,
   sanitizePriceInput,
   type BookingStage,
+  type PriceSheetItem,
 } from '../utils/demoBot';
 
 interface InteractiveDemoProps {
   language: SiteLanguage;
   onLanguageChange: (language: SiteLanguage) => void;
   copy: SiteCopy['demo'];
+  // GT-234 Phase C: when the signed in owner's real sheet is loaded, it
+  // replaces the local sheet and the tasting price editor is hidden (the
+  // sheet is managed in the dashboard). Absent or empty keeps the local
+  // demo behavior exactly as before.
+  priceSheetOverride?: PriceSheetItem[] | null;
 }
 
 const BOOKING_STAGES: Array<{ stage: Exclude<BookingStage, 'quote'>; index: number }> = [
@@ -26,6 +32,7 @@ export function InteractiveDemo({
   language,
   onLanguageChange,
   copy,
+  priceSheetOverride,
 }: InteractiveDemoProps) {
   const [priceInput, setPriceInput] = useState<string>(String(DEFAULT_TASTING_PRICE));
   const [quotedPrice, setQuotedPrice] = useState<number>(DEFAULT_TASTING_PRICE);
@@ -43,14 +50,22 @@ export function InteractiveDemo({
 
   const parsedInput = sanitizePriceInput(priceInput);
   const effectivePrice = parsedInput > 0 ? parsedInput : DEFAULT_TASTING_PRICE;
-  const priceSheet = getPriceSheetWithCustomTasting(quotedPrice);
+  const overrideActive = Boolean(priceSheetOverride && priceSheetOverride.length > 0);
+  const overridePrice = overrideActive
+    ? (priceSheetOverride?.find((item) => item.id === 'tasting-set')?.price ??
+      priceSheetOverride?.[0]?.price ??
+      quotedPrice)
+    : quotedPrice;
+  const priceSheet = overrideActive
+    ? (priceSheetOverride as PriceSheetItem[])
+    : getPriceSheetWithCustomTasting(quotedPrice);
   const itemNames: Record<string, string> = {
     'tasting-set': copy.items.tasting,
     'lounge-table': copy.items.lounge,
     'pastry-pairing': copy.items.pastry,
   };
 
-  const conversation = buildBookingStepConversation(quotedPrice, language, stage);
+  const conversation = buildBookingStepConversation(overridePrice, language, stage);
 
   const handleAskAgain = () => {
     clearTimers();
@@ -143,26 +158,30 @@ export function InteractiveDemo({
             </div>
 
             <div className="mt-6 pt-6 border-t border-line">
-              <label
-                htmlFor="sample-tasting-price"
-                className="block text-xs font-semibold tracking-wider text-muted"
-              >
-                {copy.priceLabel}
-              </label>
-              <div className="mt-2 flex min-h-[48px] items-center rounded-2xl border border-line bg-canvas px-4 py-2 focus-within:border-accent transition-colors duration-state ease-press">
-                <span className="font-mono text-base text-accent mr-2" aria-hidden="true">
-                  ₱
-                </span>
-                <input
-                  id="sample-tasting-price"
-                  type="text"
-                  inputMode="numeric"
-                  value={priceInput}
-                  onChange={(e) => setPriceInput(e.target.value)}
-                  className="w-full bg-transparent font-mono text-base tabular-nums text-ink focus:outline-none"
-                  aria-label={copy.priceAria}
-                />
-              </div>
+              {!overrideActive && (
+                <>
+                  <label
+                    htmlFor="sample-tasting-price"
+                    className="block text-xs font-semibold tracking-wider text-muted"
+                  >
+                    {copy.priceLabel}
+                  </label>
+                  <div className="mt-2 flex min-h-[48px] items-center rounded-2xl border border-line bg-canvas px-4 py-2 focus-within:border-accent transition-colors duration-state ease-press">
+                    <span className="font-mono text-base text-accent mr-2" aria-hidden="true">
+                      ₱
+                    </span>
+                    <input
+                      id="sample-tasting-price"
+                      type="text"
+                      inputMode="numeric"
+                      value={priceInput}
+                      onChange={(e) => setPriceInput(e.target.value)}
+                      className="w-full bg-transparent font-mono text-base tabular-nums text-ink focus:outline-none"
+                      aria-label={copy.priceAria}
+                    />
+                  </div>
+                </>
+              )}
 
               <div className="mt-4 flex flex-wrap gap-3">
                 <button
