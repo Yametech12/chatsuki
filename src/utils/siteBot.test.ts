@@ -92,6 +92,43 @@ test('lead summary is honest: sample framing, what happens next, on-device only'
   assert.ok(summary.includes('nothing was sent'));
 });
 
+test('lead summary after a real send says the team has it, in both languages', () => {
+  const lead = {
+    name: 'Marco Santos',
+    mobile: '09175550148',
+    businessType: 'cafe',
+    schedule: 'Saturday 3 PM',
+  };
+  const en = buildLeadSummary(lead, 'en', 'sent');
+  assert.ok(en.includes('Marco Santos'));
+  assert.ok(en.includes('has been sent to the Chatsuki team'));
+  assert.ok(en.includes('message your mobile number'));
+  assert.equal(en.includes('nothing was sent'), false);
+  assert.equal(en.includes('on this device only'), false);
+
+  const tl = buildLeadSummary(lead, 'tl', 'sent');
+  assert.ok(tl.includes('Marco Santos'));
+  assert.ok(tl.includes('naipadala na sa Chatsuki team'));
+  assert.equal(tl.includes('walang naipadala'), false);
+});
+
+test('lead summary after a failed send never claims it was sent', () => {
+  const lead = {
+    name: 'Marco Santos',
+    mobile: '09175550148',
+    businessType: 'cafe',
+    schedule: 'Saturday 3 PM',
+  };
+  for (const lang of ['en', 'tl'] as const) {
+    const summary = buildLeadSummary(lead, lang, 'not-sent');
+    assert.ok(summary.includes('epimetheus.support@gmail.com'));
+    assert.equal(summary.includes('has been sent to the Chatsuki team'), false);
+    assert.equal(summary.includes('naipadala na sa Chatsuki team'), false);
+  }
+  const en = buildLeadSummary(lead, 'en', 'not-sent');
+  assert.ok(en.includes('nothing was sent to us'));
+});
+
 test('siteBot strings contain zero em dashes', () => {
   const samples = [
     answerQuestion('price', 'en').text,
@@ -100,6 +137,9 @@ test('siteBot strings contain zero em dashes', () => {
     answerQuestion('something unknown', 'tl').text,
     leadPrompt('name', 'tl', {}),
     buildLeadSummary({ name: 'A', businessType: 'cafe', schedule: 'Sat' }, 'tl'),
+    buildLeadSummary({ name: 'A', businessType: 'cafe', schedule: 'Sat' }, 'en', 'sent'),
+    buildLeadSummary({ name: 'A', businessType: 'cafe', schedule: 'Sat' }, 'tl', 'sent'),
+    buildLeadSummary({ name: 'A', businessType: 'cafe', schedule: 'Sat' }, 'en', 'not-sent'),
   ];
   for (const text of samples) {
     assert.equal(text.includes('\u2014'), false, `Found em dash in: ${text}`);

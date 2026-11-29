@@ -197,10 +197,30 @@ export function leadCancelled(language: SiteLanguage): string {
     : 'No problem, the sample booking is cancelled. Ask me anything about Chatsuki.';
 }
 
-export function buildLeadSummary(lead: LeadData, language: SiteLanguage): string {
+/*
+  GT-236 (conversion Fix 1): the summary now reports the real delivery
+  outcome. 'sent' means the lead row reached the Supabase leads table and
+  the copy says so. Anything else keeps the original honest copy: nothing
+  was sent, and the support email is the way to reach a person. The
+  default is 'not-sent', so a caller that does not attempt delivery can
+  never claim a send.
+*/
+export type LeadDeliveryStatus = 'sent' | 'not-sent';
+
+export function buildLeadSummary(
+  lead: LeadData,
+  language: SiteLanguage,
+  delivery: LeadDeliveryStatus = 'not-sent',
+): string {
   const name = lead.name ?? '';
   const businessType = lead.businessType ?? '';
   const schedule = lead.schedule ?? '';
+  if (delivery === 'sent') {
+    if (language === 'tl') {
+      return `Ayos na, ${name}: naipadala na sa Chatsuki team ang request mo para sa setup call para sa iyong ${businessType}, gustong schedule ${schedule}. Magme-message kami sa mobile number mo para kumpirmahin ang eksaktong oras. Kung may iba ka pang gustong itanong, mag-type ka lang dito.`;
+    }
+    return `All set, ${name}: your setup call request for your ${businessType}, preferred schedule ${schedule}, has been sent to the Chatsuki team. We will message your mobile number to confirm the exact time. If you want to ask anything else in the meantime, just type it here.`;
+  }
   if (language === 'tl') {
     return `Naka-book sa sample na ito, ${name}: setup call para sa iyong ${businessType}, gustong schedule ${schedule}. Sa totoong produkto, dito magkakaroon ng calendar event, bagong row sa booking sheet, at alert sa phone. Sa demo na ito, dito lang sa device mo mananatili ang mga sagot mo; walang naipadala sa amin. Para makausap ang tao, mag-email sa epimetheus.support@gmail.com.`;
   }

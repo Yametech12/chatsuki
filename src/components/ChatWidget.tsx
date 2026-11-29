@@ -18,6 +18,7 @@ import {
   getBotReply,
   type ChatTurn,
 } from '../utils/chatClient';
+import { deliverLead } from '../lib/leadDelivery';
 
 interface ChatWidgetProps {
   copy: SiteCopy['widget'];
@@ -34,9 +35,11 @@ interface ChatWidgetProps {
 
   Answers come from the Gemini-backed /api/chat route; any failure falls
   back silently to the rule-based siteBot sheet (see chatClient). The
-  Start a pilot path runs the product's own lead flow on device: full
-  name, mobile, business type, preferred schedule, then a sample
-  confirmation that says plainly the answers stay on this device.
+  Start a pilot path runs the product's own lead flow: full name, mobile,
+  business type, preferred schedule. On completion the lead is delivered
+  to the Supabase leads table when configured (GT-236); the closing
+  summary reports the true outcome, sent to the team, or, when delivery
+  is unavailable, plainly on device only with the support email.
 */
 
 const GREETING_STORAGE_KEY = 'chatsuki_greeting_seen';
@@ -133,7 +136,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
     pushBot(leadPrompt('name', language, {}));
   };
 
-  const handleLeadAnswer = (text: string) => {
+  const handleLeadAnswer = async (text: string) => {
     if (!leadStep) return;
     const next: LeadData = { ...leadData };
 
@@ -163,7 +166,8 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
     } else {
       setLeadStep(null);
       setLeadDone(true);
-      pushBot(buildLeadSummary(next, language));
+      const delivery = await deliverLead(next, language);
+      pushBot(buildLeadSummary(next, language, delivery));
     }
   };
 
@@ -175,7 +179,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
     setMessages((current) => [...current, { role: 'user', text }]);
 
     if (leadStep) {
-      handleLeadAnswer(text);
+      await handleLeadAnswer(text);
       return;
     }
     if (matchTopic(text) === 'start') {
