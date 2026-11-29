@@ -1,0 +1,108 @@
+import type { SiteLanguage } from '../i18n/copy';
+import { answerQuestion } from './siteBot';
+
+/*
+  GT-233: client side of the in-site front desk. The widget talks to the
+  Gemini-backed /api/chat function first; any failure (network, timeout,
+  non-200, missing key on the server) silently falls back to the rule-based
+  siteBot answers, so the bot is never visibly dead. The shaping rules here
+  mirror the server guards: 500 characters per message, last 12 messages of
+  history, about 30 user messages per session.
+*/
+
+export interface ChatTurn {
+  role: 'user' | 'bot';
+  text: string;
+}
+
+export interface ChatRequestMessage {
+  role: 'user' | 'model';
+  text: string;
+}
+
+export interface ChatRequestBody {
+  messages: ChatRequestMessage[];
+  lang: SiteLanguage;
+}
+
+export const CHAT_MESSAGE_LIMIT = 500;
+export const CHAT_HISTORY_LIMIT = 12;
+export const CHAT_SESSION_CAP = 30;
+export const CHAT_TIMEOUT_MS = 12000;
+
+export function buildChatRequest(history: ChatTurn[], lang: SiteLanguage): ChatRequestBody {
+  const mapped = history
+    .filter((turn) => turn.text.trim().length > 0)
+    .slice(-CHAT_HISTORY_LIMIT)
+    .map<ChatRequestMessage>((turn) => ({
+      role: turn.role === 'bot' ? 'model' : 'user',
+      text: turn.text.slice(0, CHAT_MESSAGE_LIMIT),
+    }));
+  // The widget thread opens with the bot greeting; the Gemini conversation
+  // must start with a user turn, so a leading model message is dropped.
+  const messages = mapped[0]?.role === 'model' ? mapped.slice(1) : mapped;
+  return { messages, lang };
+}
+
+export function parseChatResponse(data: unknown): string | null {
+  if (data && typeof data === 'object' && 'reply' in data) {
+    const reply = (data as { reply: unknown }).reply;
+    if (typeof reply === 'string' && reply.trim().length > 0) {
+      return reply;
+    }
+  }
+  return null;
+}
+
+export type ChatFetcher = (
+  input: string,
+  init: {
+    method: string;
+    headers: Record<string, string>;
+    body: string;
+    signal: AbortSignal;
+  },
+) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
+
+export async function fetchGeminiReply(
+  history: ChatTurn[],
+  lang: SiteLanguage,
+  fetcher: ChatFetcher = fetch as unknown as ChatFetcher,
+): Promise<string> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CHAT_TIMEOUT_MS);
+  try {
+    const res = await fetcher('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(buildChatRequest(history, lang)),
+      signal: controller.signal,
+    });
+    // A throttled response still carries a polite reply; surface it instead
+    // of treating the turn as a failure.
+    const reply = parseChatResponse(await res.json().catch(() => null));
+    if (reply) return reply;
+    if (!res.ok) throw new Error(`chat api status ${res.status}`);
+    throw new Error('chat api empty reply');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function fallbackReply(history: ChatTurn[], lang: SiteLanguage): string {
+  const lastUser = [...history].reverse().find((turn) => turn.role === 'user');
+  return answerQuestion(lastUser?.text ?? '', lang).text;
+}
+
+export async function getBotReply(
+  history: ChatTurn[],
+  lang: SiteLanguage,
+  fetcher?: ChatFetcher,
+): Promise<{ text: string; source: 'gemini' | 'fallback' }> {
+  try {
+    const text = await fetchGeminiReply(history, lang, fetcher);
+    return { text, source: 'gemini' };
+  } catch {
+    return { text: fallbackReply(history, lang), source: 'fallback' };
+  }
+}

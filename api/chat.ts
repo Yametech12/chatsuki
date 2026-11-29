@@ -1,0 +1,179 @@
+/*
+  GT-233: Vercel serverless function for the in-site Chatsuki front desk.
+  POST /api/chat  { messages: [{ role: "user" | "model", text }], lang: "en" | "tl" }
+  Returns { reply }.
+
+  The Gemini API key lives only in the Vercel project environment
+  (GEMINI_API_KEY). It is never hardcoded and never committed. The model
+  can be overridden with GEMINI_MODEL and defaults to gemini-3.8-flash.
+  No runtime dependencies: plain fetch against the Gemini REST endpoint.
+
+  Guards: POST only, 500 characters per message, last 12 messages of
+  history, maxOutputTokens 400, and a best-effort in-memory per-IP
+  throttle (10 requests per minute) that answers with a polite busy line.
+  When the key is not configured the function returns 503 and the widget
+  silently falls back to its rule-based sheet answers.
+*/
+
+declare const process: { env: Record<string, string | undefined> };
+
+interface ChatMessage {
+  role: 'user' | 'model';
+  text: string;
+}
+
+interface MinimalRequest {
+  method?: string;
+  headers: Record<string, string | string[] | undefined>;
+  body?: unknown;
+}
+
+interface MinimalResponse {
+  status: (code: number) => MinimalResponse;
+  json: (body: unknown) => void;
+}
+
+const MAX_MESSAGE_CHARS = 500;
+const MAX_HISTORY = 12;
+const MAX_OUTPUT_TOKENS = 400;
+const THROTTLE_WINDOW_MS = 60_000;
+const THROTTLE_MAX = 10;
+
+const hits = new Map<string, number[]>();
+
+function isThrottled(ip: string, now: number): boolean {
+  const recent = (hits.get(ip) ?? []).filter((t) => now - t < THROTTLE_WINDOW_MS);
+  recent.push(now);
+  hits.set(ip, recent);
+  return recent.length > THROTTLE_MAX;
+}
+
+const SYSTEM_INSTRUCTION = [
+  'You are Chatsuki, the front desk assistant of the Chatsuki website. You are a bot, and you never claim to be human.',
+  'What Chatsuki is: a Messenger front desk service for Philippine local businesses. It answers customer messages on a business Facebook Page in seconds, quotes only the prices written in the business own price sheet, collects bookings (full name, mobile number, preferred date and time), and sends each confirmed booking to the owner calendar, booking sheet, and phone, with a Telegram alert and a reminder before the slot.',
+  'Built for: cafes, restaurants, salons and barbershops, spas, laundry shops, car wash and detailing, clinics, fitness studios, pet services, and pickleball and sports courts.',
+  'How it works: (1) customers ask on Messenger and the bot quotes only what is in the price sheet; (2) the bot collects the booking details; (3) the owner sees it instantly in the calendar, the booking sheet, and a Telegram alert.',
+  'Prices, exact, and the only ones you may quote: pilot setup 5,500 pesos one time; deposit to start 2,750 pesos; regular setup 12,000 pesos. Logging in and connecting accounts is free. Never invent another price, discount, retainer, or fee.',
+  'Pilot process: the owner part takes about 15 minutes (send the price list and business hours, then sign in with their own accounts); our part takes 3 days (load the price list, connect the accounts, test real bookings on their Page); then a live walkthrough together, and the balance is due only at that walkthrough.',
+  'Contact: epimetheus.support@gmail.com. To start, the visitor taps Start a pilot and logs in with Google.',
+  'Rules: answer only from this sheet. If a question is outside this sheet, say you do not have that information and offer the email or the setup call. Never invent prices, services, timelines, or guarantees. Keep answers short and warm, like a good front desk. You may guide a visitor who wants to start: ask for their full name, then mobile number, then business type, then preferred schedule for the setup call, one question at a time. Never use the em dash character.',
+].join('\n');
+
+const BUSY_REPLY = {
+  en: 'I am answering a few visitors at once right now. Give me a few seconds and ask again, or email epimetheus.support@gmail.com.',
+  tl: 'Marami akong sinasagot sa ngayon. Bigyan mo ako ng ilang segundo at magtanong ulit, o mag-email sa epimetheus.support@gmail.com.',
+} as const;
+
+function sanitizeMessages(raw: unknown): ChatMessage[] {
+  if (!Array.isArray(raw)) return [];
+  const cleaned: ChatMessage[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const role = (item as { role?: unknown }).role;
+    const text = (item as { text?: unknown }).text;
+    if ((role === 'user' || role === 'model') && typeof text === 'string') {
+      const trimmed = text.slice(0, MAX_MESSAGE_CHARS).trim();
+      if (trimmed) cleaned.push({ role, text: trimmed });
+    }
+  }
+  // Gemini conversations start with a user turn and alternate roles: drop
+  // leading model turns and merge consecutive same-role turns.
+  const merged: ChatMessage[] = [];
+  for (const message of cleaned) {
+    const last = merged[merged.length - 1];
+    if (last && last.role === message.role) {
+      last.text = `${last.text}\n${message.text}`.slice(0, MAX_MESSAGE_CHARS * 2);
+    } else {
+      merged.push({ ...message });
+    }
+  }
+  while (merged[0]?.role === 'model') merged.shift();
+  return merged.slice(-MAX_HISTORY);
+}
+
+export default async function handler(req: MinimalRequest, res: MinimalResponse) {
+  if (req.method !== 'POST') {
+    res.status(405).json({ error: 'method_not_allowed' });
+    return;
+  }
+
+  let body: unknown = req.body;
+  if (typeof body === 'string') {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      body = null;
+    }
+  }
+  const lang = (body as { lang?: unknown } | null)?.lang === 'tl' ? 'tl' : 'en';
+
+  const forwarded = req.headers['x-forwarded-for'];
+  const ip =
+    (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim() ||
+    'unknown';
+  if (isThrottled(ip, Date.now())) {
+    res.status(429).json({ reply: BUSY_REPLY[lang] });
+    return;
+  }
+
+  const messages = sanitizeMessages((body as { messages?: unknown } | null)?.messages);
+  if (messages.length === 0) {
+    res.status(400).json({ error: 'no_messages' });
+    return;
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    res.status(503).json({ error: 'not_configured' });
+    return;
+  }
+  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+
+  try {
+    const upstream = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify({
+          system_instruction: {
+            parts: [
+              {
+                text: `${SYSTEM_INSTRUCTION}\nReply in ${lang === 'tl' ? 'Tagalog' : 'English'}.`,
+              },
+            ],
+          },
+          contents: messages.map((message) => ({
+            role: message.role,
+            parts: [{ text: message.text }],
+          })),
+          generationConfig: {
+            maxOutputTokens: MAX_OUTPUT_TOKENS,
+            temperature: 0.4,
+          },
+        }),
+      },
+    );
+    if (!upstream.ok) {
+      res.status(502).json({ error: 'upstream' });
+      return;
+    }
+    const data = (await upstream.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }>;
+    };
+    const reply = (data.candidates?.[0]?.content?.parts ?? [])
+      .map((part) => (typeof part.text === 'string' ? part.text : ''))
+      .join('')
+      .trim();
+    if (!reply) {
+      res.status(502).json({ error: 'empty_reply' });
+      return;
+    }
+    res.status(200).json({ reply });
+  } catch {
+    res.status(502).json({ error: 'upstream' });
+  }
+}

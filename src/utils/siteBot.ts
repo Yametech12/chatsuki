@@ -1,0 +1,208 @@
+import type { SiteLanguage } from '../i18n/copy';
+
+/*
+  GT-233: the in-site front desk's rule-based engine. It is the silent
+  fallback for the Gemini-backed /api/chat route: when the API errors,
+  times out, or has no key configured, the widget answers from this sheet
+  instead of going dead. Same discipline as the product itself and as
+  demoBot: the bot only quotes what is written in the sheet. Every figure
+  here matches the page exactly (₱5,500 pilot, ₱2,750 deposit, ₱12,000
+  regular setup) and anything outside the sheet gets the fallback line,
+  never an invented answer.
+*/
+
+export type SiteBotTopic =
+  | 'what'
+  | 'who'
+  | 'how'
+  | 'prices'
+  | 'process'
+  | 'contact'
+  | 'start';
+
+export interface SiteBotAnswer {
+  topic: SiteBotTopic | 'fallback';
+  text: string;
+}
+
+const ANSWERS: Record<SiteLanguage, Record<SiteBotTopic | 'fallback', string>> = {
+  en: {
+    what: 'Chatsuki is a Messenger front desk for Philippine local businesses. It answers customer messages on your Facebook Page in seconds, quotes only the prices written in your own price sheet, collects bookings, and sends each confirmed booking to your calendar, your booking sheet, and your phone.',
+    who: 'Chatsuki is built for cafes, restaurants, salons and barbershops, spas, laundry shops, car wash and detailing, clinics, fitness studios, pet services, and pickleball and sports courts.',
+    how: 'Three steps. 1) Customers ask on Messenger: prices, hours, services, and the bot quotes only what is written in your price sheet. 2) The bot collects the booking: full name, mobile number, and preferred date and time. 3) You see it instantly: a row in your booking sheet, an event on your calendar, and a Telegram alert on your phone.',
+    prices:
+      'The pilot setup is ₱5,500 one time, with a ₱2,750 deposit to start. Regular setup is ₱12,000. Logging in and connecting your accounts is free; you pay only when you confirm your pilot.',
+    process:
+      'Your part takes about 15 minutes: send your price list and business hours, then sign in with your own accounts. Our part takes 3 days: we load your price list, connect your accounts, and test real bookings on your Page. Then a live walkthrough together: you see the bot answer, and the balance is due only at that walkthrough.',
+    contact:
+      'You can reach us at epimetheus.support@gmail.com. Or tap Start a pilot here and I will walk you through booking a setup call.',
+    start:
+      'Let us book your setup call. I will ask for four things, the same way Chatsuki collects a booking: your full name, mobile number, business type, and preferred schedule.',
+    fallback:
+      'I do not have that in my sheet yet. I can answer about prices, how Chatsuki works, who it is for, and the pilot process. For anything else, email epimetheus.support@gmail.com and a person will reply.',
+  },
+  tl: {
+    what: 'Si Chatsuki ay isang Messenger front desk para sa mga local business sa Pilipinas. Sumasagot ito sa mga message ng customer sa Facebook Page mo sa ilang segundo, kung ano lang ang nakasulat sa sarili mong price sheet ang binabanggit niya, kumokolekta ng booking, at ipinapadala ang bawat confirmed booking sa calendar, booking sheet, at phone mo.',
+    who: 'Ginawa si Chatsuki para sa mga cafe, restaurant, salon at barbershop, spa, laundry shop, car wash at detailing, clinic, fitness studio, pet services, at pickleball at sports courts.',
+    how: 'Tatlong hakbang. 1) Magtatanong ang customer sa Messenger: presyo, oras, serbisyo, at kung ano lang ang nasa price sheet mo ang sasabihin ng bot. 2) Kokolektahin ng bot ang booking: buong pangalan, mobile number, at gustong petsa at oras. 3) Makikita mo agad: bagong row sa booking sheet mo, event sa calendar mo, at Telegram alert sa phone mo.',
+    prices:
+      '₱5,500 isang beses ang pilot setup, at ₱2,750 ang deposit para magsimula. ₱12,000 ang regular setup. Libre ang mag-log in at mag-connect ng mga account; magbabayad ka lang kapag kinumpirma mo ang pilot mo.',
+    process:
+      'Mga 15 minuto ang bahagi mo: ipadala ang price list at business hours mo, tapos mag-sign in gamit ang sarili mong mga account. 3 araw ang bahagi namin: ilalagay namin ang price list mo, ikokonekta ang mga account mo, at ite-test ang totoong booking sa Page mo. Pagkatapos, live walkthrough na magkasama: makikita mong sumagot ang bot, at sa walkthrough lang babayaran ang balanse.',
+    contact:
+      'Maaabot mo kami sa epimetheus.support@gmail.com. O pindutin ang Simulan ang pilot dito at tutulungan kitang mag-book ng setup call.',
+    start:
+      'Mag-book na tayo ng setup call mo. Apat na bagay ang hihingin ko, gaya ng pagkolekta ni Chatsuki ng booking: buong pangalan mo, mobile number, uri ng negosyo, at gustong schedule.',
+    fallback:
+      'Wala pa iyan sa sheet ko. Kaya kong sagutin ang tungkol sa presyo, paano gumagana si Chatsuki, para kanino ito, at ang proseso ng pilot. Para sa iba pa, mag-email sa epimetheus.support@gmail.com at tao ang sasagot.',
+  },
+};
+
+/*
+  Keyword matching is bilingual on purpose: a visitor can type Tagalog into
+  the English toggle (or the reverse) and still land on the right topic.
+  Order is priority: prices first, so "how much is the deposit" lands on
+  prices, and start last, so "how does booking work" lands on how.
+*/
+const KEYWORDS: Array<{ topic: SiteBotTopic; words: string[] }> = [
+  {
+    topic: 'prices',
+    words: [
+      'price', 'pricing', 'cost', 'how much', 'magkano', 'pila', 'presyo',
+      'bayad', 'fee', 'rate', 'deposit', 'deposito',
+    ],
+  },
+  {
+    topic: 'how',
+    words: [
+      'how it works', 'how does', 'how do', 'paano gumagana', 'paano ito',
+      'steps', 'hakbang',
+    ],
+  },
+  {
+    topic: 'who',
+    words: [
+      'who is it for', 'who can', 'para kanino', 'business type', 'uri ng negosyo',
+      'cafe', 'restaurant', 'salon', 'barbershop', 'spa', 'laundry',
+      'car wash', 'clinic', 'fitness', 'pet', 'pickleball',
+    ],
+  },
+  {
+    topic: 'what',
+    words: ['what is chatsuki', 'what is this', 'ano si chatsuki', 'ano ito', 'about'],
+  },
+  {
+    topic: 'process',
+    words: [
+      'process', 'proseso', 'walkthrough', 'how long', 'gaano katagal',
+      'ilang araw', 'timeline',
+    ],
+  },
+  {
+    topic: 'contact',
+    words: ['contact', 'email', 'reach', 'human', 'totoong tao', 'kausap', 'person'],
+  },
+  {
+    topic: 'start',
+    words: [
+      'start a pilot', 'simulan ang pilot', 'get started', 'sign up',
+      'book a setup call', 'book a call', 'setup call', 'magsimula',
+    ],
+  },
+];
+
+export function matchTopic(input: string): SiteBotTopic | null {
+  const text = input.toLowerCase();
+  for (const entry of KEYWORDS) {
+    if (entry.words.some((word) => text.includes(word))) {
+      return entry.topic;
+    }
+  }
+  return null;
+}
+
+export function answerQuestion(input: string, language: SiteLanguage): SiteBotAnswer {
+  const topic = matchTopic(input);
+  if (!topic) {
+    return { topic: 'fallback', text: ANSWERS[language].fallback };
+  }
+  return { topic, text: ANSWERS[language][topic] };
+}
+
+/* Lead capture: the product's own flow, mirrored. Name, then mobile, then
+   business type, then preferred schedule for the setup call. */
+
+export type LeadStep = 'name' | 'mobile' | 'businessType' | 'schedule';
+
+export const LEAD_STEPS: LeadStep[] = ['name', 'mobile', 'businessType', 'schedule'];
+
+export interface LeadData {
+  name?: string;
+  mobile?: string;
+  businessType?: string;
+  schedule?: string;
+}
+
+export function normalizeMobile(raw: string): string {
+  const digits = raw.replace(/[^\d]/g, '');
+  if (digits.startsWith('63') && digits.length === 12) {
+    return `0${digits.slice(2)}`;
+  }
+  return digits;
+}
+
+export function isValidMobile(raw: string): boolean {
+  return /^09\d{9}$/.test(normalizeMobile(raw));
+}
+
+export function leadPrompt(
+  step: LeadStep,
+  language: SiteLanguage,
+  lead: LeadData,
+): string {
+  const firstName = (lead.name ?? '').split(' ')[0] ?? '';
+  if (language === 'tl') {
+    switch (step) {
+      case 'name':
+        return 'Una, ano ang buong pangalan mo?';
+      case 'mobile':
+        return `Salamat, ${firstName}. Ano ang mobile number mo?`;
+      case 'businessType':
+        return 'Anong uri ng negosyo ang pinapatakbo mo? Halimbawa: cafe, salon, clinic, laundry, o pickleball court.';
+      case 'schedule':
+        return 'Huli: anong petsa at oras ang gusto mo para sa setup call?';
+    }
+  }
+  switch (step) {
+    case 'name':
+      return 'First, what is your full name?';
+    case 'mobile':
+      return `Thanks, ${firstName}. What is your mobile number?`;
+    case 'businessType':
+      return 'What type of business do you run? For example: cafe, salon, clinic, laundry, or pickleball court.';
+    case 'schedule':
+      return 'Last one: what date and time do you prefer for the setup call?';
+  }
+}
+
+export function leadMobileRetry(language: SiteLanguage): string {
+  return language === 'tl'
+    ? 'Parang hindi pa kumpleto ang mobile number na iyan. Paki-send sa anyong 0917 555 0148.'
+    : 'That does not look like a complete mobile number yet. Please send it in the form 0917 555 0148.';
+}
+
+export function leadCancelled(language: SiteLanguage): string {
+  return language === 'tl'
+    ? 'Walang problema, kinansela na ang sample booking. Magtanong ka lang tungkol kay Chatsuki.'
+    : 'No problem, the sample booking is cancelled. Ask me anything about Chatsuki.';
+}
+
+export function buildLeadSummary(lead: LeadData, language: SiteLanguage): string {
+  const name = lead.name ?? '';
+  const businessType = lead.businessType ?? '';
+  const schedule = lead.schedule ?? '';
+  if (language === 'tl') {
+    return `Naka-book sa sample na ito, ${name}: setup call para sa iyong ${businessType}, gustong schedule ${schedule}. Sa totoong produkto, dito magkakaroon ng calendar event, bagong row sa booking sheet, at alert sa phone. Sa demo na ito, dito lang sa device mo mananatili ang mga sagot mo; walang naipadala sa amin. Para makausap ang tao, mag-email sa epimetheus.support@gmail.com.`;
+  }
+  return `Booked in this sample, ${name}: setup call for your ${businessType}, preferred schedule ${schedule}. In the real product, this is where a calendar event, a booking sheet row, and a phone alert would fire. This demo keeps your answers on this device only; nothing was sent to us. To reach a person, email epimetheus.support@gmail.com.`;
+}
