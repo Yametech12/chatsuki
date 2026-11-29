@@ -176,6 +176,54 @@ export interface SiteCopy {
     confirmedTitle: string;
     confirmedBodyPrefix: string;
     confirmedBodySuffix: string;
+    real: {
+      loading: string;
+      loadError: string;
+      retryBtn: string;
+      businessHeading: string;
+      businessNone: string;
+      businessNameLabel: string;
+      businessCategoryLabel: string;
+      businessCreateBtn: string;
+      oauthNote: string;
+      errorBadge: string;
+      priceSheet: {
+        heading: string;
+        empty: string;
+        nameLabel: string;
+        priceLabel: string;
+        unitLabel: string;
+        groupLabel: string;
+        descriptionLabel: string;
+        addBtn: string;
+        editBtn: string;
+        saveBtn: string;
+        cancelBtn: string;
+        activateBtn: string;
+        deactivateBtn: string;
+        moveUpBtn: string;
+        moveDownBtn: string;
+        activeBadge: string;
+        inactiveBadge: string;
+        botSaysPrefix: string;
+      };
+      bookings: {
+        heading: string;
+        empty: string;
+        notScheduled: string;
+        filterAll: string;
+        statusPending: string;
+        statusConfirmed: string;
+        statusCancelled: string;
+        statusNoShow: string;
+        statusCompleted: string;
+        calendarLabel: string;
+        sheetLabel: string;
+        telegramLabel: string;
+        delivered: string;
+        pending: string;
+      };
+    };
   };
   legal: {
     privacyTitle: string;
@@ -483,6 +531,56 @@ export const EN_COPY: SiteCopy = {
     confirmedBodyPrefix: "We'll reach out to",
     confirmedBodySuffix:
       'with the ₱2,750 deposit details and begin your 3-day setup. Questions? Email epimetheus.support@gmail.com.',
+    real: {
+      loading: 'Loading your saved setup...',
+      loadError: 'We could not load this section. Please try again.',
+      retryBtn: 'Retry',
+      businessHeading: 'Your business profile',
+      businessNone:
+        'No business profile yet. Create one below and your connections, price sheet, and bookings will live under it.',
+      businessNameLabel: 'Business name',
+      businessCategoryLabel: 'Category',
+      businessCreateBtn: 'Create business profile',
+      oauthNote:
+        'This connection is completed together with the Chatsuki team during your setup, so there is nothing to authorize here yet.',
+      errorBadge: 'Connection error',
+      priceSheet: {
+        heading: 'Your price sheet',
+        empty: 'No price items yet. Add your first item below and the bot will quote it exactly as written.',
+        nameLabel: 'Item name',
+        priceLabel: 'Price (₱)',
+        unitLabel: 'Unit (optional)',
+        groupLabel: 'Group (optional)',
+        descriptionLabel: 'Description (optional)',
+        addBtn: 'Add item',
+        editBtn: 'Edit',
+        saveBtn: 'Save',
+        cancelBtn: 'Cancel',
+        activateBtn: 'Activate',
+        deactivateBtn: 'Deactivate',
+        moveUpBtn: 'Move up',
+        moveDownBtn: 'Move down',
+        activeBadge: 'Active',
+        inactiveBadge: 'Inactive',
+        botSaysPrefix: 'The bot will say:',
+      },
+      bookings: {
+        heading: 'Bookings',
+        empty: 'No bookings in this view yet.',
+        notScheduled: 'Not scheduled yet',
+        filterAll: 'All',
+        statusPending: 'Pending',
+        statusConfirmed: 'Confirmed',
+        statusCancelled: 'Cancelled',
+        statusNoShow: 'No show',
+        statusCompleted: 'Completed',
+        calendarLabel: 'Calendar',
+        sheetLabel: 'Sheet',
+        telegramLabel: 'Telegram',
+        delivered: 'Delivered',
+        pending: 'Pending',
+      },
+    },
   },
   legal: {
     privacyTitle: 'Privacy Policy',
@@ -800,6 +898,56 @@ export const TL_COPY: SiteCopy = {
     confirmedBodyPrefix: 'Makikipag-ugnayan kami sa',
     confirmedBodySuffix:
       'para sa detalye ng ₱2,750 deposit at sisimulan na ang 3-day setup mo. May tanong? Mag-email sa epimetheus.support@gmail.com.',
+    real: {
+      loading: 'Nilo-load ang naka-save mong setup...',
+      loadError: 'Hindi namin na-load ang bahaging ito. Pakisubukan ulit.',
+      retryBtn: 'Subukan ulit',
+      businessHeading: 'Profile ng negosyo mo',
+      businessNone:
+        'Wala ka pang business profile. Gumawa ng isa sa baba at dito mapupunta ang mga koneksyon, price sheet, at booking mo.',
+      businessNameLabel: 'Pangalan ng negosyo',
+      businessCategoryLabel: 'Kategorya',
+      businessCreateBtn: 'Gumawa ng business profile',
+      oauthNote:
+        'Ang koneksyong ito ay kinukumpleto kasama ng Chatsuki team habang nagse-setup ka, kaya wala ka pang kailangang i-authorize dito.',
+      errorBadge: 'May error sa koneksyon',
+      priceSheet: {
+        heading: 'Price sheet mo',
+        empty: 'Wala pang item sa presyo. Idagdag ang una mong item sa baba at iyon mismo ang sasabihin ng bot.',
+        nameLabel: 'Pangalan ng item',
+        priceLabel: 'Presyo (₱)',
+        unitLabel: 'Unit (opsyonal)',
+        groupLabel: 'Grupo (opsyonal)',
+        descriptionLabel: 'Deskripsyon (opsyonal)',
+        addBtn: 'Magdagdag ng item',
+        editBtn: 'I-edit',
+        saveBtn: 'I-save',
+        cancelBtn: 'Kanselahin',
+        activateBtn: 'I-activate',
+        deactivateBtn: 'I-deactivate',
+        moveUpBtn: 'Itaas',
+        moveDownBtn: 'Ibaba',
+        activeBadge: 'Aktibo',
+        inactiveBadge: 'Hindi aktibo',
+        botSaysPrefix: 'Sasabihin ng bot:',
+      },
+      bookings: {
+        heading: 'Mga booking',
+        empty: 'Wala pang booking sa view na ito.',
+        notScheduled: 'Hindi pa naka-schedule',
+        filterAll: 'Lahat',
+        statusPending: 'Nakabinbin',
+        statusConfirmed: 'Kumpirmado',
+        statusCancelled: 'Kinansela',
+        statusNoShow: 'Hindi sumipot',
+        statusCompleted: 'Tapos na',
+        calendarLabel: 'Calendar',
+        sheetLabel: 'Sheet',
+        telegramLabel: 'Telegram',
+        delivered: 'Naipadala na',
+        pending: 'Nakabinbin',
+      },
+    },
   },
   legal: {
     privacyTitle: 'Patakaran sa Privacy',
