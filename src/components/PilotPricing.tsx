@@ -12,28 +12,31 @@ export function PilotPricing({ copy, onStartPilot }: PilotPricingProps) {
   return (
     <section
       id="pricing"
-      className="py-20 sm:py-28 border-t border-line bg-canvas"
+      className="py-16 sm:py-24 border-t border-line bg-canvas"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
-          <h2 className="text-3xl sm:text-4xl font-semibold text-ink">{copy.heading}</h2>
-          <p className="mt-4 text-base leading-relaxed text-muted">{copy.subtitle}</p>
+          <h2 className="text-heading-md sm:text-heading-lg font-semibold text-ink">
+            {copy.heading}
+          </h2>
+          <p className="mt-4 text-lede text-muted">{copy.subtitle}</p>
         </div>
 
         {/* Asymmetric 12-col pricing split */}
-        <div className="mt-12 sm:mt-16 grid gap-8 lg:gap-12 lg:grid-cols-12 items-start">
-          {/* Left: Chronological 3-stage pilot walkthrough */}
-          <div className="lg:col-span-6 divide-y divide-line border-t border-b border-line">
+        <div className="mt-10 sm:mt-14 grid gap-6 lg:gap-10 lg:grid-cols-12 items-start">
+          {/* Left: Chronological 3-stage pilot walkthrough, grouped in one
+              surface panel so the stages read as a single sequence */}
+          <div className="lg:col-span-6 divide-y divide-line rounded-3xl border border-line bg-surface px-6 sm:px-8 shadow-card">
             {copy.parts.map((part, idx) => {
               const Icon = PHASE_ICONS[idx] ?? FileSpreadsheet;
               return (
-                <article key={part.label} className="py-6 flex items-start gap-4">
-                  <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-card text-muted">
+                <article key={part.label} className="py-5 sm:py-6 flex items-start gap-4">
+                  <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-card text-accent">
                     <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="font-mono text-xs font-medium text-muted">{part.label}</p>
-                    <h3 className="mt-1 text-lg font-semibold text-ink">{part.title}</h3>
+                    <p className="font-mono text-xs font-medium text-accent">{part.label}</p>
+                    <h3 className="mt-1 text-title font-semibold text-ink">{part.title}</h3>
                     <p className="mt-2 text-base leading-relaxed text-muted">{part.body}</p>
                   </div>
                 </article>
@@ -41,10 +44,13 @@ export function PilotPricing({ copy, onStartPilot }: PilotPricingProps) {
             })}
           </div>
 
-          {/* Right: Dominant ₱5,500 Pilot Commitment Panel */}
-          <div className="card-lift lg:col-span-6 rounded-3xl border border-accent/40 bg-card p-6 sm:p-8 shadow-[0_28px_72px_-16px_rgba(0,0,0,0.75)]">
+          {/* Right: Dominant ₱5,500 Pilot Commitment Panel. GT-238: the
+              brand gradient is spent in exactly two places here, the
+              hairline frame and the primary CTA, so the price figure in
+              plain ink stays the loudest element. Prices are unchanged. */}
+          <div className="card-lift border-gradient-hairline lg:col-span-6 rounded-3xl p-6 sm:p-8 shadow-card-raised">
             <div className="flex flex-wrap items-baseline gap-3">
-              <span className="font-serif text-5xl font-semibold tracking-display tabular-nums text-ink">
+              <span className="font-serif text-price font-semibold tracking-display tabular-nums text-ink">
                 {copy.pilotAmount}
               </span>
               <span className="font-mono text-xs font-semibold text-accent">
@@ -52,7 +58,7 @@ export function PilotPricing({ copy, onStartPilot }: PilotPricingProps) {
               </span>
             </div>
 
-            <p className="mt-3 text-sm font-medium text-muted tabular-nums">
+            <p className="mt-3 text-sm font-semibold text-ink tabular-nums">
               {copy.depositLine}
             </p>
 
@@ -64,7 +70,7 @@ export function PilotPricing({ copy, onStartPilot }: PilotPricingProps) {
               <button
                 type="button"
                 onClick={onStartPilot}
-                className="min-h-[48px] min-w-[44px] w-full sm:w-auto rounded-full bg-accent px-8 py-3 text-base font-semibold text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                className="btn-primary w-full sm:w-auto px-8 py-3 text-base whitespace-nowrap shrink-0 focus-visible:ring-offset-card"
               >
                 {copy.startCta}
               </button>
@@ -90,7 +96,7 @@ export function PilotPricing({ copy, onStartPilot }: PilotPricingProps) {
           </div>
         </div>
 
-        <p className="mt-12 sm:mt-16 max-w-2xl text-base leading-relaxed text-muted">
+        <p className="mt-10 sm:mt-14 max-w-2xl text-base leading-relaxed text-muted">
           {copy.closingLine}
         </p>
       </div>

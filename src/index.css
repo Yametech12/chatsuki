@@ -170,6 +170,21 @@
   h3 {
     letter-spacing: var(--tracking-heading);
   }
+
+  /* GT-238 micro-detail: brand violet selection. The accent ink on the
+     accent fill measures 7.32:1, so selected text stays well past AA. */
+  ::selection {
+    background-color: var(--color-accent);
+    color: var(--color-accent-ink);
+  }
+
+  /* GT-238 micro-detail: one focus-visible treatment for anything that
+     does not carry its own recipe ring. Component recipes in the
+     components layer and Tailwind ring utilities override this base. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
 }
 
 @layer components {
@@ -341,6 +356,58 @@
   .focus-ring-brand:focus-visible {
     outline: none;
     box-shadow: 0 0 0 2px var(--color-accent);
+  }
+
+  /* GT-238 hairline gradient border: a 1px brand gradient frame at low
+     intensity over the card surface, for the one or two panels per view
+     that carry the section. Decorative only; no text sits on the frame.
+     The surface variant paints the inner layer with the surface tone. */
+  .border-gradient-hairline {
+    border: 1px solid transparent;
+    background-image:
+      linear-gradient(var(--color-card), var(--color-card)),
+      linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--color-brand-blue) 55%, transparent),
+        color-mix(in srgb, var(--color-brand-violet) 32%, transparent) 52%,
+        color-mix(in srgb, var(--color-brand-magenta) 48%, transparent)
+      );
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+  }
+  .border-gradient-hairline-surface {
+    background-image:
+      linear-gradient(var(--color-surface), var(--color-surface)),
+      linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--color-brand-blue) 55%, transparent),
+        color-mix(in srgb, var(--color-brand-violet) 32%, transparent) 52%,
+        color-mix(in srgb, var(--color-brand-magenta) 48%, transparent)
+      );
+  }
+
+  /* GT-238 hero grade: the cafe photo is desaturated and deepened in CSS
+     so the blend overlays in the hero stack can duotone it into the
+     violet field. Zero added first-load weight; the JPG is unchanged. */
+  .hero-photo-grade {
+    filter: grayscale(1) contrast(1.08) brightness(0.86);
+  }
+
+  /* GT-238 hero glows: soft radial brand light behind the composition.
+     Purely decorative; the scrims above them keep text contrast. */
+  .hero-glow-blue {
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--color-brand-blue) 42%, transparent),
+      transparent
+    );
+  }
+  .hero-glow-magenta {
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--color-brand-magenta) 34%, transparent),
+      transparent
+    );
   }
 }
 

@@ -22,6 +22,26 @@ const BOOKING_STAGES: Array<{ stage: Exclude<BookingStage, 'quote'>; index: numb
   { stage: 'confirmed', index: 2 },
 ];
 
+/*
+  GT-238 presentation pass: the bot reply moment. While botTyping is on,
+  the newest bot message is held back and a typing bubble renders in its
+  place; when the timer ends the real bubble mounts and the gated
+  bubble-in utility plays. Pure presentation: the conversation data, the
+  step order, and the booking timers are exactly as before. Under
+  prefers-reduced-motion the reply renders immediately, no timer runs.
+*/
+function DemoTypingBubble() {
+  return (
+    <div className="flex flex-col items-start" aria-hidden="true">
+      <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-line bg-canvas px-4 py-3 shadow-[0_10px_28px_-14px_rgba(0,0,0,0.7)]">
+        <span className="typing-dot" />
+        <span className="typing-dot" style={{ animationDelay: '150ms' }} />
+        <span className="typing-dot" style={{ animationDelay: '300ms' }} />
+      </div>
+    </div>
+  );
+}
+
 export function InteractiveDemo({
   language,
   onLanguageChange,
@@ -30,7 +50,12 @@ export function InteractiveDemo({
   const [priceInput, setPriceInput] = useState<string>(String(DEFAULT_TASTING_PRICE));
   const [quotedPrice, setQuotedPrice] = useState<number>(DEFAULT_TASTING_PRICE);
   const [stage, setStage] = useState<BookingStage>('quote');
+  const [botTyping, setBotTyping] = useState<boolean>(false);
+  const [priceFlash, setPriceFlash] = useState<boolean>(false);
   const timersRef = useRef<number[]>([]);
+  const typingTimerRef = useRef<number | null>(null);
+  const flashTimerRef = useRef<number | null>(null);
+  const firstRenderRef = useRef<boolean>(true);
 
   const clearTimers = () => {
     for (const id of timersRef.current) {
@@ -41,8 +66,62 @@ export function InteractiveDemo({
 
   useEffect(() => clearTimers, []);
 
+  useEffect(
+    () => () => {
+      if (typingTimerRef.current !== null) window.clearTimeout(typingTimerRef.current);
+      if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
+    },
+    [],
+  );
+
+  /*
+    Bot reply reveal: any change of step, applied price, or language holds
+    the newest bot bubble behind a typing indicator for one beat, then
+    reveals it. The first render is exempt so the demo opens complete.
+    Reduced motion skips the hold entirely.
+  */
+  useEffect(() => {
+    if (firstRenderRef.current) {
+      firstRenderRef.current = false;
+      return;
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setBotTyping(false);
+      return;
+    }
+    setBotTyping(true);
+    if (typingTimerRef.current !== null) window.clearTimeout(typingTimerRef.current);
+    typingTimerRef.current = window.setTimeout(() => setBotTyping(false), 520);
+    return () => {
+      if (typingTimerRef.current !== null) window.clearTimeout(typingTimerRef.current);
+    };
+  }, [stage, quotedPrice, language]);
+
+  /*
+    Price cause and effect: when a new tasting price is applied, the sheet
+    row and the bot bubble that quotes it carry a brief accent wash that
+    settles into the persistent edited tint. Color only, no motion beyond
+    the gated transition utilities, so it stays legible under reduced
+    motion as a steady tint for the same window.
+  */
+  useEffect(() => {
+    if (quotedPrice === DEFAULT_TASTING_PRICE) {
+      setPriceFlash(false);
+      return;
+    }
+    setPriceFlash(true);
+    if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
+    flashTimerRef.current = window.setTimeout(() => setPriceFlash(false), 1800);
+    return () => {
+      if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
+    };
+  }, [quotedPrice]);
+
   const parsedInput = sanitizePriceInput(priceInput);
   const effectivePrice = parsedInput > 0 ? parsedInput : DEFAULT_TASTING_PRICE;
+  const priceDirty = effectivePrice !== quotedPrice;
+  const priceEdited = quotedPrice !== DEFAULT_TASTING_PRICE;
+  const formattedQuotedPrice = formatPhpPrice(quotedPrice);
   const priceSheet = getPriceSheetWithCustomTasting(quotedPrice);
   const itemNames: Record<string, string> = {
     'tasting-set': copy.items.tasting,
@@ -119,7 +198,7 @@ export function InteractiveDemo({
 
         <div className="mt-12 sm:mt-16 grid gap-6 lg:gap-8 lg:grid-cols-12 items-start">
           {/* Left: Price Sheet + Controls */}
-          <div className="card-lift lg:col-span-5 rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)]">
+          <div className="card-lift border-gradient-hairline lg:col-span-5 rounded-3xl bg-card p-6 sm:p-8 shadow-[inset_0_1px_0_rgba(248,249,253,0.06),0_24px_56px_-16px_rgba(8,3,20,0.72)]">
             <div className="flex items-center justify-between gap-4 pb-4 border-b border-line">
               <div className="flex items-center gap-2.5">
                 <Tag className="h-4 w-4 text-muted shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -129,17 +208,40 @@ export function InteractiveDemo({
             </div>
 
             <div className="mt-4 divide-y divide-line">
-              {priceSheet.map((item) => (
-                <div
-                  key={item.id}
-                  className="py-4 flex items-center justify-between gap-4 text-sm"
-                >
-                  <span className="text-ink">{itemNames[item.id] ?? item.name}</span>
-                  <span className="font-mono font-medium tabular-nums text-ink shrink-0">
-                    {formatPhpPrice(item.price)}
-                  </span>
-                </div>
-              ))}
+              {priceSheet.map((item) => {
+                const isTasting = item.id === 'tasting-set';
+                const rowFlash = isTasting && priceFlash;
+                const rowEdited = isTasting && priceEdited && !priceFlash;
+                return (
+                  <div
+                    key={item.id}
+                    className={`-mx-3 flex items-center justify-between gap-4 rounded-xl px-3 py-4 text-sm transition-colors duration-700 ease-press ${
+                      rowFlash
+                        ? 'bg-accent/15'
+                        : rowEdited
+                          ? 'bg-accent/[0.07]'
+                          : 'bg-transparent'
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-2 text-ink">
+                      {itemNames[item.id] ?? item.name}
+                      {isTasting && priceEdited && (
+                        <span
+                          aria-hidden="true"
+                          className="h-2 w-2 shrink-0 rounded-full bg-accent"
+                        />
+                      )}
+                    </span>
+                    <span
+                      className={`min-w-[5.5rem] text-right font-mono font-medium tabular-nums shrink-0 ${
+                        isTasting && priceEdited ? 'font-semibold text-accent' : 'text-ink'
+                      }`}
+                    >
+                      {formatPhpPrice(item.price)}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
 
             <div className="mt-6 pt-6 border-t border-line">
@@ -149,7 +251,13 @@ export function InteractiveDemo({
               >
                 {copy.priceLabel}
               </label>
-              <div className="mt-2 flex min-h-[48px] items-center rounded-2xl border border-line bg-canvas px-4 py-2 focus-within:border-accent transition-colors duration-state ease-press">
+              <div
+                className={`mt-2 flex min-h-[48px] items-center rounded-2xl border bg-canvas px-4 py-2 transition-[border-color,box-shadow] duration-state ease-press ${
+                  priceDirty
+                    ? 'border-accent shadow-[0_0_0_3px_rgba(183,140,255,0.22)] focus-within:border-accent'
+                    : 'border-line focus-within:border-accent'
+                }`}
+              >
                 <span className="font-mono text-base text-accent mr-2" aria-hidden="true">
                   ₱
                 </span>
@@ -162,13 +270,23 @@ export function InteractiveDemo({
                   className="w-full bg-transparent font-mono text-base tabular-nums text-ink focus:outline-none"
                   aria-label={copy.priceAria}
                 />
+                {priceDirty && (
+                  <span
+                    aria-hidden="true"
+                    className="ml-2 h-2 w-2 shrink-0 rounded-full bg-accent"
+                  />
+                )}
               </div>
 
               <div className="mt-4 flex flex-wrap gap-3">
                 <button
                   type="button"
                   onClick={handleAskAgain}
-                  className="min-h-[44px] min-w-[44px] rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                  className={`min-h-[44px] min-w-[44px] rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform,box-shadow] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
+                    priceDirty
+                      ? 'shadow-[0_0_0_3px_rgba(183,140,255,0.30),0_10px_28px_-10px_rgba(132,55,220,0.55)]'
+                      : ''
+                  }`}
                 >
                   {copy.askAgainBtn}
                 </button>
@@ -191,7 +309,7 @@ export function InteractiveDemo({
           </div>
 
           {/* Right: Messenger Preview */}
-          <div className="card-lift lg:col-span-7 rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)]">
+          <div className="card-lift lg:col-span-7 rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[inset_0_1px_0_rgba(248,249,253,0.06),0_24px_56px_-16px_rgba(8,3,20,0.72)]">
             <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-line">
               <div className="flex items-center gap-3">
                 <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-muted">
@@ -237,6 +355,17 @@ export function InteractiveDemo({
 
             {/* Step progression indicator: strictly Name -> Mobile -> Schedule */}
             <div className="mt-4 rounded-2xl border border-line bg-canvas p-4">
+              <div
+                aria-hidden="true"
+                className="mb-3 h-1 overflow-hidden rounded-full bg-line/50"
+              >
+                <div
+                  className="h-full rounded-full bg-[image:var(--background-image-brand-gradient)] transition-[width] duration-500 ease-press"
+                  style={{
+                    width: `${Math.max(0, ((activeStepIndex + 1) / BOOKING_STAGES.length) * 100)}%`,
+                  }}
+                />
+              </div>
               <div className="flex flex-wrap items-center gap-2">
                 {BOOKING_STAGES.map(({ stage: stepStage, index }) => {
                   const reached = activeStepIndex >= index;
@@ -261,43 +390,62 @@ export function InteractiveDemo({
                 })}
               </div>
               <p
-                className={`mt-3 text-xs font-medium ${
-                  conversation.confirmed ? 'text-accent' : 'text-muted'
+                className={`mt-3 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors duration-state ease-press ${
+                  conversation.confirmed
+                    ? 'border-accent/45 bg-accent/10 text-accent'
+                    : 'border-line bg-surface text-muted'
                 }`}
                 data-testid="demo-booking-status"
               >
+                <span
+                  aria-hidden="true"
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                    conversation.confirmed ? 'bg-accent' : 'bg-muted'
+                  }`}
+                />
                 {stageStatusText}
               </p>
             </div>
 
             <div className="mt-6 space-y-4" data-testid="demo-chat-messages">
-              {conversation.messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`bubble-in flex flex-col ${
-                    msg.sender === 'customer' ? 'items-end' : 'items-start'
-                  }`}
-                >
+              {(botTyping
+                ? conversation.messages.slice(0, -1)
+                : conversation.messages
+              ).map((msg) => {
+                const quotesPrice =
+                  msg.sender === 'bot' && msg.text.includes(formattedQuotedPrice);
+                const bubbleFlash = quotesPrice && priceFlash;
+                return (
                   <div
-                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-                      msg.sender === 'customer'
-                        ? 'bg-surface text-ink'
-                        : 'border border-line bg-canvas text-ink'
+                    key={msg.id}
+                    className={`bubble-in flex flex-col ${
+                      msg.sender === 'customer' ? 'items-end' : 'items-start'
                     }`}
                   >
-                    {msg.text}
+                    <div
+                      className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed transition-colors duration-700 ease-press ${
+                        msg.sender === 'customer'
+                          ? 'border border-line/70 bg-surface text-ink shadow-[0_10px_28px_-14px_rgba(0,0,0,0.7)]'
+                          : bubbleFlash
+                            ? 'border border-accent/60 bg-accent/15 text-ink shadow-[0_10px_28px_-14px_rgba(0,0,0,0.7)]'
+                            : 'border border-line bg-canvas text-ink shadow-[0_10px_28px_-14px_rgba(0,0,0,0.7)]'
+                      }`}
+                    >
+                      {msg.text}
+                    </div>
+                    <span className="mt-1.5 font-mono text-xs tabular-nums text-muted">
+                      {msg.sender === 'customer' ? copy.customerLabel : copy.botLabel} ·{' '}
+                      {msg.timestamp}
+                    </span>
                   </div>
-                  <span className="mt-1.5 font-mono text-xs tabular-nums text-muted">
-                    {msg.sender === 'customer' ? copy.customerLabel : copy.botLabel} ·{' '}
-                    {msg.timestamp}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
+              {botTyping && <DemoTypingBubble />}
             </div>
 
-            {conversation.confirmed && conversation.sync && (
+            {conversation.confirmed && conversation.sync && !botTyping && (
               <div
-                className="bubble-in mt-6 rounded-2xl border border-accent/35 bg-canvas p-4 sm:p-5 space-y-3"
+                className="bubble-in mt-6 rounded-2xl border border-accent/35 bg-canvas p-4 sm:p-5 space-y-3 shadow-[inset_0_1px_0_rgba(248,249,253,0.05),0_18px_44px_-18px_rgba(8,3,20,0.8)]"
                 data-testid="demo-booking-sync"
               >
                 <p className="text-xs font-semibold text-accent">{copy.syncHeading}</p>

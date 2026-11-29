@@ -41,6 +41,16 @@ interface ChatWidgetProps {
   to the Supabase leads table when configured (GT-236); the closing
   summary reports the true outcome, sent to the team, or, when delivery
   is unavailable, plainly on device only with the support email.
+
+  GT-238: presentation pass on the widget chrome only. The panel carries
+  the surface gradient hairline frame, the header avatar is the mark at
+  full tile size with the presence dot, same-role messages group with
+  tighter spacing, visitor bubbles take the brand gradient, and the
+  composer reads as one control whose focus state follows .field-input
+  (accent border, soft accent ring). The greeting bubble is capped
+  narrower on phones and lifted clear of the floating button tap zone,
+  with a full 44px dismiss target. Behavior, copy, timing, and the lead
+  flow are unchanged.
 */
 
 const GREETING_STORAGE_KEY = 'chatsuki_greeting_seen';
@@ -225,9 +235,12 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
 
   return (
     <>
-      {/* Greeting bubble, once per session */}
+      {/* Greeting bubble, once per session. On phones it is capped to
+          240px and lifted to bottom-25 so it stays on the right third of
+          the screen, clear of the hero text column, the sample booking
+          card content, and the floating button tap zone below it. */}
       {greetingVisible && !open && (
-        <div className="bubble-in fixed bottom-24 right-4 sm:right-5 z-40 max-w-[260px] rounded-2xl rounded-br-sm border border-line bg-card p-4 pr-10 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)]">
+        <div className="bubble-in fixed bottom-25 right-4 sm:bottom-24 sm:right-5 z-40 w-[min(15rem,calc(100vw-7rem))] sm:w-auto sm:max-w-[260px] rounded-2xl rounded-br-sm border border-line bg-card p-3.5 pr-13 sm:p-4 sm:pr-13 shadow-card">
           <button
             type="button"
             onClick={openPanel}
@@ -235,12 +248,12 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
             aria-label={copy.openLabel}
             tabIndex={-1}
           />
-          <p className="relative text-sm leading-relaxed text-ink">{copy.greeting}</p>
+          <p className="relative text-sm leading-snug text-ink">{copy.greeting}</p>
           <button
             type="button"
             onClick={markGreetingSeen}
             aria-label={copy.dismissLabel}
-            className="absolute right-2 top-2 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-ink active:scale-[0.95] transition-[color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="absolute right-0.5 top-0.5 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-ink active:scale-[0.95] transition-[background-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -253,7 +266,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
         onClick={() => (open ? setOpen(false) : openPanel())}
         aria-label={open ? copy.closeLabel : copy.openLabel}
         aria-expanded={open}
-        className={`fixed bottom-5 right-4 sm:right-5 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full shadow-[0_16px_40px_-8px_rgba(8,3,20,0.7)] active:translate-y-[1px] active:scale-[0.97] transition-[filter,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
+        className={`fixed bottom-5 right-4 sm:right-5 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full ring-1 ring-inset ring-white/25 shadow-[0_18px_44px_-10px_rgba(8,3,20,0.72),0_10px_32px_-8px_rgba(132,55,220,0.5)] active:translate-y-[1px] active:scale-[0.97] transition-[filter,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
           open
             ? 'bg-brand-gradient text-white hover:brightness-110'
             : 'overflow-hidden hover:brightness-105'
@@ -298,16 +311,16 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
       {open && (
         <section
           aria-label={copy.title}
-          className="fixed z-50 left-3 right-3 bottom-3 flex h-[min(600px,82dvh)] flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_28px_72px_rgba(0,0,0,0.82)] sm:left-auto sm:right-5 sm:bottom-24 sm:h-[560px] sm:max-h-[78dvh] sm:w-[380px]"
+          className="bubble-in border-gradient-hairline border-gradient-hairline-surface fixed z-50 left-3 right-3 bottom-3 flex h-[min(600px,82dvh)] flex-col overflow-hidden rounded-3xl bg-surface shadow-modal sm:left-auto sm:right-5 sm:bottom-24 sm:h-[560px] sm:max-h-[78dvh] sm:w-[380px]"
         >
-          <header className="flex items-center gap-3 border-b border-line px-5 py-4">
-            <span className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-accent/40 bg-card text-accent">
+          <header className="flex items-center gap-3 border-b border-line px-5 py-3.5 shadow-[inset_0_1px_0_rgba(248,249,253,0.06)]">
+            <span className="relative inline-flex h-11 w-11 shrink-0">
               <img
                 src="/brand/icon-192.png"
                 alt=""
                 width={192}
                 height={192}
-                className="h-8 w-8 rounded-lg"
+                className="h-full w-full rounded-[0.8rem] object-cover ring-1 ring-white/20"
               />
               <span
                 aria-hidden="true"
@@ -320,14 +333,17 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
               </span>
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-ink">{copy.title}</p>
-              <p className="text-xs font-medium text-muted">{copy.onlineLabel}</p>
+              <p className="truncate text-sm font-semibold leading-snug tracking-[-0.01em] text-ink">{copy.title}</p>
+              <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium leading-snug text-muted">
+                <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                {copy.onlineLabel}
+              </p>
             </div>
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label={copy.closeLabel}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted hover:text-ink active:scale-[0.95] transition-[color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-card hover:text-ink active:scale-[0.95] transition-[background-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <X className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -335,27 +351,33 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
 
           <div
             ref={scrollRef}
-            className="flex-1 space-y-3 overflow-y-auto px-4 py-4"
+            className="flex-1 overflow-y-auto px-4 py-4"
             aria-live="polite"
           >
-            {messages.map((message, index) => (
-              <div
-                key={index}
-                className={`bubble-in flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
-              >
+            {messages.map((message, index) => {
+              const grouped =
+                index > 0 && messages[index - 1].role === message.role;
+              return (
                 <div
-                  className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-                    message.role === 'user'
-                      ? 'rounded-br-sm bg-card text-ink'
-                      : 'rounded-bl-sm border border-line bg-canvas text-ink'
+                  key={index}
+                  className={`bubble-in flex ${message.role === 'user' ? 'justify-end' : 'justify-start'} ${
+                    index === 0 ? '' : grouped ? 'mt-1.5' : 'mt-3.5'
                   }`}
                 >
-                  {message.text}
+                  <div
+                    className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-[1.55] ${
+                      message.role === 'user'
+                        ? 'rounded-br-sm bg-brand-gradient text-white shadow-[0_10px_24px_-10px_rgba(132,55,220,0.55)]'
+                        : 'rounded-bl-sm border border-line bg-canvas text-ink shadow-[0_6px_18px_-10px_rgba(8,3,20,0.6)]'
+                    }`}
+                  >
+                    {message.text}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
             {sending && (
-              <div className="flex justify-start" aria-hidden="true">
+              <div className="mt-3.5 flex justify-start" aria-hidden="true">
                 <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-line bg-canvas px-4 py-3">
                   <span className="typing-dot" />
                   <span className="typing-dot" style={{ animationDelay: '150ms' }} />
@@ -374,7 +396,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
                     setLeadStep(null);
                     pushBot(leadCancelled(language));
                   }}
-                  className="min-h-[44px] rounded-full border border-line bg-card px-4 py-2 text-xs font-semibold text-muted hover:border-accent/45 hover:text-ink active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="min-h-[44px] rounded-full border border-line bg-card px-4 py-2 text-xs font-semibold text-muted hover:border-accent/45 hover:bg-surface hover:text-ink active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   {copy.leadCancelLabel}
                 </button>
@@ -386,7 +408,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
                     key={chip.label}
                     type="button"
                     onClick={chip.action}
-                    className="min-h-[44px] rounded-full border border-line bg-card px-4 py-2 text-xs font-semibold text-muted hover:border-accent/45 hover:text-ink active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="min-h-[44px] rounded-full border border-line bg-card px-4 py-2 text-xs font-semibold text-muted hover:border-accent/45 hover:bg-surface hover:text-ink active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     {chip.label}
                   </button>
@@ -407,7 +429,17 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
               </div>
             ) : null}
 
-            <form onSubmit={handleSubmit} className="flex items-center gap-2">
+            {/* One designed control: the shell carries the border and
+                the focus state (accent border plus soft ring, following
+                .field-input), the field itself is borderless inside it,
+                and the send action sits in the same pill. The send
+                button keeps .btn-primary, so its disabled state (flat
+                card fill, muted icon, not-allowed cursor) stays clearly
+                distinct from the enabled gradient state. */}
+            <form
+              onSubmit={handleSubmit}
+              className="flex items-center gap-1.5 rounded-[1.375rem] border border-line bg-canvas p-1.5 transition-[border-color,box-shadow] duration-state ease-press focus-within:border-accent focus-within:shadow-[0_0_0_3px_rgba(183,140,255,0.22)]"
+            >
               <label htmlFor="chatsuki-widget-input" className="sr-only">
                 {copy.inputLabel}
               </label>
@@ -419,15 +451,15 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
                 onChange={(event) => setInput(event.target.value)}
                 placeholder={copy.inputPlaceholder}
                 autoComplete="off"
-                className="field-input px-4 text-sm"
+                className="min-h-[44px] min-w-0 flex-1 bg-transparent px-3 text-sm text-ink placeholder:text-muted focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={sending || input.trim().length === 0}
                 aria-label={copy.sendLabel}
-                className="btn-primary inline-flex shrink-0 items-center justify-center px-3.5"
+                className="btn-primary inline-flex h-12 w-12 shrink-0 items-center justify-center p-0"
               >
-                <Send className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <Send className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
               </button>
             </form>
           </div>

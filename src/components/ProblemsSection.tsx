@@ -38,24 +38,34 @@ export function ProblemsSection({ copy }: ProblemsSectionProps) {
   return (
     <section
       id="problems"
-      className="py-20 sm:py-28 border-t border-line bg-canvas"
+      className="py-16 sm:py-24 border-t border-line bg-canvas"
       data-testid="problems-section"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* Asymmetric 12-column editorial split */}
         <div className="grid gap-8 lg:gap-12 lg:grid-cols-12 items-start">
           <div className="lg:col-span-5 lg:sticky lg:top-28">
-            <h2 className="text-3xl sm:text-4xl font-semibold text-ink">
+            <h2 className="text-heading-md sm:text-heading-lg font-semibold text-ink">
               {copy.heading}
             </h2>
           </div>
 
-          <div className="card-lift lg:col-span-7 divide-y divide-line rounded-3xl border border-line bg-card px-6 sm:px-8">
+          {/* GT-238: the problem list is now a numbered ledger inside a
+              gradient hairline panel, so the five rows read as one grouped
+              instrument instead of a flat divided list. Row numbers are
+              decorative structure; the copy strings are unchanged. */}
+          <div className="card-lift border-gradient-hairline shadow-card lg:col-span-7 divide-y divide-line rounded-3xl px-6 sm:px-8">
             {copy.items.map((item, idx) => {
               const Icon = PROBLEM_ICONS[idx] ?? MessageSquare;
               return (
-                <article key={item.problem} className="py-6 flex items-start gap-4">
-                  <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-muted">
+                <article key={item.problem} className="py-5 sm:py-6 flex items-start gap-4">
+                  <span
+                    aria-hidden="true"
+                    className="mt-1 w-7 shrink-0 font-mono text-xs font-medium tabular-nums text-accent"
+                  >
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-accent">
                     <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                   </span>
                   <p className="text-base leading-relaxed text-muted">
@@ -69,13 +79,13 @@ export function ProblemsSection({ copy }: ProblemsSectionProps) {
         </div>
 
         {/* Offset asymmetric 12-col composition for 10 business types */}
-        <div className="mt-16 sm:mt-20 pt-16 border-t border-line">
-          <h3 className="text-2xl sm:text-3xl font-semibold text-ink">
+        <div className="mt-14 sm:mt-16 pt-14 sm:pt-16 border-t border-line">
+          <h3 className="text-heading-sm sm:text-heading-md font-semibold text-ink">
             {copy.gridHeading}
           </h3>
 
           <div
-            className="mt-10 grid gap-4 sm:gap-6 md:grid-cols-12"
+            className="mt-8 sm:mt-10 grid gap-4 sm:gap-5 md:grid-cols-12"
             data-testid="business-types-grid"
           >
             {copy.businessTypes.map((biz, idx) => {
@@ -84,15 +94,23 @@ export function ProblemsSection({ copy }: ProblemsSectionProps) {
               return (
                 <div
                   key={biz.type}
-                  className={`card-lift flex items-start gap-4 rounded-2xl border border-line p-6 ${spanClass}`}
+                  className={`card-lift shadow-card flex items-start gap-4 rounded-2xl border border-line p-5 sm:p-6 ${spanClass}`}
                 >
-                  <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-canvas text-muted">
+                  <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-canvas text-accent">
                     <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </span>
-                  <p className="text-sm sm:text-base leading-relaxed text-muted">
-                    <span className="font-semibold text-ink">{biz.type}:</span>{' '}
-                    {biz.description}
-                  </p>
+                  <div className="min-w-0">
+                    <span
+                      aria-hidden="true"
+                      className="font-mono text-micro font-medium tabular-nums text-accent"
+                    >
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <p className="mt-1 text-sm sm:text-base leading-relaxed text-muted">
+                      <span className="font-semibold text-ink">{biz.type}:</span>{' '}
+                      {biz.description}
+                    </p>
+                  </div>
                 </div>
               );
             })}

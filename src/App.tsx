@@ -268,24 +268,23 @@ export default function App() {
       <main>
         {/* Hero Section */}
         <section className="relative overflow-hidden py-6 sm:py-16 lg:py-24 bg-canvas">
-          {/* Graded Hero Backdrop: cafe photo graded into the deep violet brand field.
-              GT-233 raised the photo to 0.55 opacity, but three scrims still
-              stacked on top of it, so the preview render read near-black
-              (effective visibility at the right edge about 0.14). Owner
-              delegated the verdict Nov 29 ("Ikaw na bahala diha"); this pass
-              fixes the stack math: the photo runs at 0.85 with its warm
-              color intact, the dark soft-light wash is gone (a whisper of
-              tint remains), the vertical scrim opens in the
-              middle, and the horizontal scrim keeps the left text zone
-              heavy (0.95 to 0.88) while opening to 0.18 at the right edge.
-              Effective visibility at the right edge is now about 0.54. The
-              showcase cards are opaque, so no text sits directly on the
-              photo, and headline text stays over the heavy left scrim at
-              its measured contrast floors (ink 17.11:1, muted 5.65:1).
-              GT-237 re-graded the same stack to the brand field: scrims
-              use the new canvas rgb (27, 16, 53), the warm tint is now
-              violet, and the floors on the new canvas measure ink
-              17.03:1 and muted 8.97:1. */}
+          {/* Graded Hero Backdrop: cafe photo duotoned into the violet field.
+              GT-238 replaces the flat scrim stack with a designed grade.
+              The photo is desaturated and deepened by the hero-photo-grade
+              filter chain in index.css, then a brand gradient layer in
+              mix-blend-color colorizes it blue to violet to magenta, and a
+              deep violet multiply wash seats it in the field. Two radial
+              glows (brand blue upper right, brand magenta lower right) sit
+              behind the showcase so the right side reads as lit atmosphere
+              instead of darkness. The two scrims stay last and keep the
+              left text zone heavy: the horizontal scrim runs 0.96 to 0.90
+              across the text column before opening to 0.18 at the right
+              edge. Worst-case math for the text zone, a pure white photo
+              pixel under the 0.96 scrim alone, gives an effective
+              background of rgb(35, 24, 60), where ink measures 15.75:1,
+              muted 8.30:1, and accent 6.48:1. The showcase cards are
+              opaque, so no text sits directly on the photo. Earlier stack
+              history is in the GT-233 and GT-237 job reports. */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 overflow-hidden bg-gradient-to-br from-surface via-canvas to-card"
@@ -301,15 +300,12 @@ export default function App() {
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
               }}
-              className="h-full w-full object-cover object-center opacity-[0.85] saturate-[1.05] contrast-[1.05] brightness-[1.02]"
+              className="hero-photo-grade h-full w-full object-cover object-center opacity-[0.85]"
             />
-            <div
-              className="absolute inset-0 mix-blend-soft-light"
-              style={{
-                background:
-                  'linear-gradient(135deg, rgba(132, 55, 220, 0.12) 0%, rgba(220, 20, 148, 0.06) 54%, rgba(27, 16, 53, 0.25) 100%)',
-              }}
-            />
+            <div className="absolute inset-0 bg-[image:var(--background-image-brand-gradient)] opacity-[0.32] mix-blend-color" />
+            <div className="absolute inset-0 bg-brand-deep opacity-25 mix-blend-multiply" />
+            <div className="hero-glow-blue hero-glow-breathe absolute -top-32 right-[-10%] h-[480px] w-[480px] rounded-full opacity-50 mix-blend-screen" />
+            <div className="hero-glow-magenta absolute bottom-[-20%] right-[22%] h-[420px] w-[420px] rounded-full opacity-40 mix-blend-screen" />
             <div
               className="absolute inset-0"
               style={{
@@ -321,7 +317,7 @@ export default function App() {
               className="absolute inset-0"
               style={{
                 background:
-                  'linear-gradient(90deg, rgba(27, 16, 53, 0.95) 0%, rgba(27, 16, 53, 0.88) 38%, rgba(27, 16, 53, 0.18) 100%)',
+                  'linear-gradient(90deg, rgba(27, 16, 53, 0.96) 0%, rgba(27, 16, 53, 0.90) 38%, rgba(27, 16, 53, 0.18) 100%)',
               }}
             />
           </div>
@@ -410,17 +406,21 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-line bg-surface py-16 sm:py-20">
+      <footer className="border-t border-line bg-surface py-footer sm:py-footer-lg">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 text-center space-y-4 text-sm text-muted">
-          <p className="inline-flex flex-wrap items-center justify-center gap-2.5 font-medium text-ink">
+          <div
+            aria-hidden="true"
+            className="mx-auto h-px w-24 rounded-full bg-[image:var(--background-image-brand-gradient)] opacity-70"
+          />
+          <p className="flex flex-col items-center justify-center gap-3 font-medium text-ink">
             <img
               src="/brand/icon-192.png"
               alt=""
               width={192}
               height={192}
-              className="h-7 w-7 rounded-lg shrink-0"
+              className="h-10 w-10 rounded-xl shrink-0"
             />
-            <span>{copy.footer.mainLine}</span>
+            <span className="font-serif text-lg">{copy.footer.mainLine}</span>
           </p>
           <p className="flex flex-wrap items-center justify-center gap-2">
             <span>{copy.footer.madeBy}</span>

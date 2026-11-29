@@ -57,7 +57,7 @@ function useManilaTime(): string {
 function TypingIndicator() {
   return (
     <div className="flex flex-col items-start" aria-hidden="true">
-      <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-line bg-canvas px-4 py-3">
+      <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-line bg-canvas px-4 py-3 shadow-[0_10px_28px_-14px_rgba(0,0,0,0.7)]">
         <span className="typing-dot" />
         <span className="typing-dot" style={{ animationDelay: '150ms' }} />
         <span className="typing-dot" style={{ animationDelay: '300ms' }} />
@@ -186,13 +186,29 @@ export function HeroShowcase({ copy }: HeroShowcaseProps) {
         }}
       />
 
-      {/* Messenger Conversation Card. Kept deliberately quiet: neutral border
-          at rest and on hover, so the single accent edge on the confirmation
-          card below reads as the payoff. */}
-      <div className="relative rounded-3xl border border-line bg-surface p-5 sm:p-7 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.82)]">
+      {/* GT-238 floor shadow: a soft dark ellipse pooled under the stacked
+          cards. Decorative only; it grounds the composition on the bright
+          right side of the duotone photo where the scrims open up. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-8 left-[8%] right-[4%] h-16 rounded-[100%]"
+        style={{
+          background:
+            'radial-gradient(ellipse 100% 100% at 50% 50%, rgba(8, 3, 20, 0.55) 0%, transparent 70%)',
+          filter: 'blur(6px)',
+        }}
+      />
+
+      {/* Messenger Conversation Card. GT-238 depth pass: the frame is now
+          the 1px brand gradient hairline over the surface tone, and the
+          shadow stacks an inset top highlight, the deep drop, and a soft
+          violet ambient cast, so the card lifts off the duotone photo
+          backdrop instead of sitting in it. The confirmation card below
+          keeps the stronger magenta cast, so it still reads as the payoff. */}
+      <div className="border-gradient-hairline border-gradient-hairline-surface relative rounded-3xl bg-surface p-5 sm:p-7 shadow-[inset_0_1px_0_rgba(248,249,253,0.07),0_24px_64px_-16px_rgba(0,0,0,0.82),0_0_88px_-28px_rgba(132,55,220,0.45)]">
         <div className="flex items-center justify-between gap-4 pb-4 border-b border-line">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-card text-muted">
+            <span className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-card text-muted shadow-[inset_0_1px_0_rgba(248,249,253,0.08)]">
               <MessageSquare className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
               <span
                 aria-hidden="true"
@@ -224,7 +240,7 @@ export function HeroShowcase({ copy }: HeroShowcaseProps) {
           {/* Customer price inquiry, typed in live */}
           {shown >= 1 && (
             <div className="flex flex-col items-end">
-              <div className="max-w-[88%] rounded-2xl rounded-br-sm bg-card px-4 py-2.5 text-ink">
+              <div className="max-w-[88%] rounded-2xl rounded-br-sm border border-line/70 bg-card px-4 py-2.5 text-ink shadow-[0_10px_28px_-14px_rgba(0,0,0,0.7)]">
                 {quoteText}
                 {phase === 1 && typedQuote < copy.customerQuote.length && (
                   <span className="type-caret" aria-hidden="true" />
@@ -237,7 +253,7 @@ export function HeroShowcase({ copy }: HeroShowcaseProps) {
           {shown === 3 && <TypingIndicator />}
           {shown >= 4 && (
             <div className="bubble-in flex flex-col items-start">
-              <div className="max-w-[92%] rounded-2xl rounded-bl-sm border border-line bg-canvas px-4 py-2.5 text-ink">
+              <div className="max-w-[92%] rounded-2xl rounded-bl-sm border border-line bg-canvas px-4 py-2.5 text-ink shadow-[0_10px_28px_-14px_rgba(0,0,0,0.7)]">
                 {copy.botQuote}
               </div>
             </div>
@@ -246,7 +262,7 @@ export function HeroShowcase({ copy }: HeroShowcaseProps) {
           {/* Customer sends name, mobile, schedule, typed in live */}
           {shown >= 5 && (
             <div className="flex flex-col items-end">
-              <div className="max-w-[92%] rounded-2xl rounded-br-sm bg-card px-4 py-2.5 text-ink font-mono text-xs tabular-nums">
+              <div className="max-w-[92%] rounded-2xl rounded-br-sm border border-line/70 bg-card px-4 py-2.5 text-ink font-mono text-xs tabular-nums shadow-[0_10px_28px_-14px_rgba(0,0,0,0.7)]">
                 {bookingText}
                 {phase === 5 && typedBooking < copy.customerBooking.length && (
                   <span className="type-caret" aria-hidden="true" />
@@ -259,7 +275,7 @@ export function HeroShowcase({ copy }: HeroShowcaseProps) {
           {shown === 7 && <TypingIndicator />}
           {shown >= 8 && (
             <div className="bubble-in flex flex-col items-start">
-              <div className="max-w-[92%] rounded-2xl rounded-bl-sm border border-line bg-canvas px-4 py-2.5 text-ink">
+              <div className="max-w-[92%] rounded-2xl rounded-bl-sm border border-line bg-canvas px-4 py-2.5 text-ink shadow-[0_10px_28px_-14px_rgba(0,0,0,0.7)]">
                 {copy.botConfirmed}
               </div>
               <span className="mt-1.5 font-mono text-xs tabular-nums text-muted">
@@ -277,7 +293,7 @@ export function HeroShowcase({ copy }: HeroShowcaseProps) {
           Calendar, then Sheet, then Telegram, then the chip. */}
       {shown >= 9 && (
         <div
-          className="hero-confirm-sequence hero-stage-fade relative ml-3 sm:ml-12 mt-5 sm:mt-6 rounded-2xl border border-accent/40 bg-card p-4 sm:p-6 shadow-[0_28px_72px_-12px_rgba(0,0,0,0.88)]"
+          className="hero-confirm-sequence hero-stage-fade border-gradient-hairline relative ml-3 sm:ml-12 mt-5 sm:mt-6 rounded-2xl bg-card p-4 sm:p-6 shadow-[inset_0_1px_0_rgba(248,249,253,0.07),0_28px_72px_-12px_rgba(0,0,0,0.88),0_0_72px_-22px_rgba(220,20,148,0.4)]"
           style={{ opacity: stageOpacity }}
         >
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-line">
