@@ -135,6 +135,12 @@
     text-wrap: balance;
   }
 
+  /* Display line height comes from the display token, so an unsized h1 does
+     not contradict the 1.04 the hero declares (Typography pass, GT-232). */
+  h1 {
+    line-height: var(--text-display-2xl--line-height);
+  }
+
   h3 {
     letter-spacing: var(--tracking-heading);
   }
