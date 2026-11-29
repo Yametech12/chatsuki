@@ -206,6 +206,7 @@ export async function createPriceItem(
 
 export async function updatePriceItem(
   client: SupabaseClient,
+  businessId: string,
   id: string,
   updates: UpdatePriceItemInput,
 ): Promise<PriceSheetItemRow> {
@@ -213,6 +214,7 @@ export async function updatePriceItem(
     .from('price_sheet_items')
     .update(updates)
     .eq('id', id)
+    .eq('business_id', businessId)
     .select('*')
     .single();
   throwIfError(error);
@@ -221,18 +223,20 @@ export async function updatePriceItem(
 
 export async function setPriceItemActive(
   client: SupabaseClient,
+  businessId: string,
   id: string,
   isActive: boolean,
 ): Promise<PriceSheetItemRow> {
-  return updatePriceItem(client, id, { is_active: isActive });
+  return updatePriceItem(client, businessId, id, { is_active: isActive });
 }
 
 export async function updatePriceItemSortOrder(
   client: SupabaseClient,
+  businessId: string,
   id: string,
   sortOrder: number,
 ): Promise<PriceSheetItemRow> {
-  return updatePriceItem(client, id, { sort_order: sortOrder });
+  return updatePriceItem(client, businessId, id, { sort_order: sortOrder });
 }
 
 export async function listConnections(

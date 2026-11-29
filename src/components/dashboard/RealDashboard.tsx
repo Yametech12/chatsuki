@@ -568,7 +568,7 @@ function PriceSheetEditor({
     const fields = draftFields(editDraft);
     if (!fields) return;
     void runAction(async () => {
-      await updatePriceItem(client, id, fields);
+      await updatePriceItem(client, businessId, id, fields);
       setEditingId(null);
     });
   };
@@ -578,7 +578,7 @@ function PriceSheetEditor({
     if (!updates) return;
     void runAction(async () => {
       for (const update of updates) {
-        await updatePriceItemSortOrder(client, update.id, update.sortOrder);
+        await updatePriceItemSortOrder(client, businessId, update.id, update.sortOrder);
       }
     });
   };
@@ -664,7 +664,7 @@ function PriceSheetEditor({
                       disabled={busy}
                       onClick={() =>
                         void runAction(async () => {
-                          await setPriceItemActive(client, item.id, !item.is_active);
+                          await setPriceItemActive(client, businessId, item.id, !item.is_active);
                         })
                       }
                       className={smallBtnClass}

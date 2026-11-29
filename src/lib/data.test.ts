@@ -6,6 +6,7 @@ import {
   listActivePriceItems,
   listConnections,
   mapPriceSheetItemRowToDemoItem,
+  updatePriceItem,
   type PriceSheetItemRow,
 } from './data';
 
@@ -205,6 +206,21 @@ test('listActivePriceItems returns only active items for the business, in sort o
   });
   const items = await listActivePriceItems(client, 'biz-1');
   assert.deepEqual(items.map((i) => i.id), ['a', 'b']);
+});
+
+test('updatePriceItem is scoped by business: a same-id row in another business is untouched', async () => {
+  const { client, store } = createFakeClient({
+    price_sheet_items: [
+      priceRow({ id: 'shared-id', business_id: 'biz-1', name: 'Mine' }),
+      priceRow({ id: 'shared-id', business_id: 'biz-2', name: 'Theirs' }),
+    ],
+  });
+  const updated = await updatePriceItem(client, 'biz-1', 'shared-id', { price: 999 });
+  assert.equal(updated.price, 999);
+  assert.equal(updated.business_id, 'biz-1');
+  const rows = store.get('price_sheet_items') as Row[];
+  const theirs = rows.find((r) => r.business_id === 'biz-2');
+  assert.equal(theirs?.price, 1500);
 });
 
 test('listConnections never selects access_token', async () => {
