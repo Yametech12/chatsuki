@@ -33,7 +33,7 @@ const BOOKING_STAGES: Array<{ stage: Exclude<BookingStage, 'quote'>; index: numb
 function DemoTypingBubble() {
   return (
     <div className="flex flex-col items-start" aria-hidden="true">
-      <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-line bg-canvas px-4 py-3 shadow-[0_10px_28px_-14px_rgba(0,0,0,0.7)]">
+      <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-line bg-canvas px-4 py-3 shadow-[0_10px_28px_-14px_rgba(82,32,129,0.16)]">
         <span className="typing-dot" />
         <span className="typing-dot" style={{ animationDelay: '150ms' }} />
         <span className="typing-dot" style={{ animationDelay: '300ms' }} />
@@ -198,7 +198,7 @@ export function InteractiveDemo({
 
         <div className="mt-12 sm:mt-16 grid gap-6 lg:gap-8 lg:grid-cols-12 items-start">
           {/* Left: Price Sheet + Controls */}
-          <div className="card-lift border-gradient-hairline lg:col-span-5 rounded-3xl bg-card p-6 sm:p-8 shadow-[inset_0_1px_0_rgba(248,249,253,0.06),0_24px_56px_-16px_rgba(8,3,20,0.72)]">
+          <div className="card-lift border-gradient-hairline lg:col-span-5 rounded-3xl bg-card p-6 sm:p-8 shadow-[inset_0_1px_0_rgba(248,249,253,0.06),0_24px_56px_-16px_rgba(82,32,129,0.20)]">
             <div className="flex items-center justify-between gap-4 pb-4 border-b border-line">
               <div className="flex items-center gap-2.5">
                 <Tag className="h-4 w-4 text-muted shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -254,7 +254,7 @@ export function InteractiveDemo({
               <div
                 className={`mt-2 flex min-h-[48px] items-center rounded-2xl border bg-canvas px-4 py-2 transition-[border-color,box-shadow] duration-state ease-press ${
                   priceDirty
-                    ? 'border-accent shadow-[0_0_0_3px_rgba(183,140,255,0.22)] focus-within:border-accent'
+                    ? 'border-accent shadow-[0_0_0_3px_rgba(82,32,129,0.16)] focus-within:border-accent'
                     : 'border-line focus-within:border-accent'
                 }`}
               >
@@ -284,7 +284,7 @@ export function InteractiveDemo({
                   onClick={handleAskAgain}
                   className={`min-h-[44px] min-w-[44px] rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform,box-shadow] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
                     priceDirty
-                      ? 'shadow-[0_0_0_3px_rgba(183,140,255,0.30),0_10px_28px_-10px_rgba(132,55,220,0.55)]'
+                      ? 'shadow-[0_0_0_3px_rgba(82,32,129,0.22),0_10px_28px_-10px_rgba(82,32,129,0.35)]'
                       : ''
                   }`}
                 >
@@ -309,7 +309,7 @@ export function InteractiveDemo({
           </div>
 
           {/* Right: Messenger Preview */}
-          <div className="card-lift lg:col-span-7 rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[inset_0_1px_0_rgba(248,249,253,0.06),0_24px_56px_-16px_rgba(8,3,20,0.72)]">
+          <div className="card-lift lg:col-span-7 rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[inset_0_1px_0_rgba(248,249,253,0.06),0_24px_56px_-16px_rgba(82,32,129,0.20)]">
             <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-line">
               <div className="flex items-center gap-3">
                 <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-muted">
@@ -360,7 +360,7 @@ export function InteractiveDemo({
                 className="mb-3 h-1 overflow-hidden rounded-full bg-line/50"
               >
                 <div
-                  className="h-full rounded-full bg-[image:var(--background-image-brand-gradient)] transition-[width] duration-500 ease-press"
+                  className="h-full rounded-full bg-accent transition-[width] duration-500 ease-press"
                   style={{
                     width: `${Math.max(0, ((activeStepIndex + 1) / BOOKING_STAGES.length) * 100)}%`,
                   }}
@@ -425,10 +425,10 @@ export function InteractiveDemo({
                     <div
                       className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed transition-colors duration-700 ease-press ${
                         msg.sender === 'customer'
-                          ? 'border border-line/70 bg-surface text-ink shadow-[0_10px_28px_-14px_rgba(0,0,0,0.7)]'
+                          ? 'border border-line/70 bg-surface text-ink shadow-[0_10px_28px_-14px_rgba(82,32,129,0.16)]'
                           : bubbleFlash
-                            ? 'border border-accent/60 bg-accent/15 text-ink shadow-[0_10px_28px_-14px_rgba(0,0,0,0.7)]'
-                            : 'border border-line bg-canvas text-ink shadow-[0_10px_28px_-14px_rgba(0,0,0,0.7)]'
+                            ? 'border border-accent/60 bg-accent/15 text-ink shadow-[0_10px_28px_-14px_rgba(82,32,129,0.16)]'
+                            : 'border border-line bg-canvas text-ink shadow-[0_10px_28px_-14px_rgba(82,32,129,0.16)]'
                       }`}
                     >
                       {msg.text}
@@ -445,7 +445,7 @@ export function InteractiveDemo({
 
             {conversation.confirmed && conversation.sync && !botTyping && (
               <div
-                className="bubble-in mt-6 rounded-2xl border border-accent/35 bg-canvas p-4 sm:p-5 space-y-3 shadow-[inset_0_1px_0_rgba(248,249,253,0.05),0_18px_44px_-18px_rgba(8,3,20,0.8)]"
+                className="bubble-in mt-6 rounded-2xl border border-accent/35 bg-canvas p-4 sm:p-5 space-y-3 shadow-[inset_0_1px_0_rgba(248,249,253,0.05),0_18px_44px_-18px_rgba(82,32,129,0.22)]"
                 data-testid="demo-booking-sync"
               >
                 <p className="text-xs font-semibold text-accent">{copy.syncHeading}</p>

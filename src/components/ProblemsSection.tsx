@@ -38,10 +38,22 @@ export function ProblemsSection({ copy }: ProblemsSectionProps) {
   return (
     <section
       id="problems"
-      className="py-16 sm:py-24 border-t border-line bg-canvas"
+      className="relative overflow-hidden py-16 sm:py-24 border-t border-line bg-canvas"
       data-testid="problems-section"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      {/* GT-239 flat decoration: a masked dot grid in the upper right
+          corner, the hero's geometry echoed at section scale. */}
+      <div
+        aria-hidden="true"
+        className="dot-grid absolute right-0 top-0 h-44 w-72"
+        style={{
+          maskImage:
+            'radial-gradient(closest-side at 100% 0%, black, transparent)',
+          WebkitMaskImage:
+            'radial-gradient(closest-side at 100% 0%, black, transparent)',
+        }}
+      />
+      <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
         {/* Asymmetric 12-column editorial split */}
         <div className="grid gap-8 lg:gap-12 lg:grid-cols-12 items-start">
           <div className="lg:col-span-5 lg:sticky lg:top-28">
@@ -51,10 +63,11 @@ export function ProblemsSection({ copy }: ProblemsSectionProps) {
           </div>
 
           {/* GT-238: the problem list is now a numbered ledger inside a
-              gradient hairline panel, so the five rows read as one grouped
+              hairline panel (GT-239: the frame is a flat deep purple
+              hairline), so the five rows read as one grouped
               instrument instead of a flat divided list. Row numbers are
               decorative structure; the copy strings are unchanged. */}
-          <div className="card-lift border-gradient-hairline shadow-card lg:col-span-7 divide-y divide-line rounded-3xl px-6 sm:px-8">
+          <div className="card-lift border-gradient-hairline bg-card shadow-card lg:col-span-7 divide-y divide-line rounded-3xl px-6 sm:px-8">
             {copy.items.map((item, idx) => {
               const Icon = PROBLEM_ICONS[idx] ?? MessageSquare;
               return (

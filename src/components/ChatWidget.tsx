@@ -43,9 +43,10 @@ interface ChatWidgetProps {
   is unavailable, plainly on device only with the support email.
 
   GT-238: presentation pass on the widget chrome only. The panel carries
-  the surface gradient hairline frame, the header avatar is the mark at
-  full tile size with the presence dot, same-role messages group with
-  tighter spacing, visitor bubbles take the brand gradient, and the
+  the surface hairline frame (GT-239: flat deep purple), the header
+  avatar is the white bubble mark with the presence dot, same-role
+  messages group with tighter spacing, visitor bubbles take the solid
+  deep purple accent, and the
   composer reads as one control whose focus state follows .field-input
   (accent border, soft accent ring). The greeting bubble is capped
   narrower on phones and lifted clear of the floating button tap zone,
@@ -266,10 +267,10 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
         onClick={() => (open ? setOpen(false) : openPanel())}
         aria-label={open ? copy.closeLabel : copy.openLabel}
         aria-expanded={open}
-        className={`fixed bottom-5 right-4 sm:right-5 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full ring-1 ring-inset ring-white/25 shadow-[0_18px_44px_-10px_rgba(8,3,20,0.72),0_10px_32px_-8px_rgba(132,55,220,0.5)] active:translate-y-[1px] active:scale-[0.97] transition-[filter,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
+        className={`fixed bottom-5 right-4 sm:right-5 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full ring-1 ring-inset ring-line shadow-[0_18px_44px_-10px_rgba(82,32,129,0.28),0_10px_32px_-8px_rgba(82,32,129,0.30)] active:translate-y-[1px] active:scale-[0.97] transition-[filter,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
           open
-            ? 'bg-brand-gradient text-white hover:brightness-110'
-            : 'overflow-hidden hover:brightness-105'
+            ? 'bg-accent text-white hover:bg-accent-hover'
+            : 'overflow-hidden bg-white hover:brightness-[1.02]'
         }`}
       >
         {open ? (
@@ -280,7 +281,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
             alt=""
             width={192}
             height={192}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover p-1"
           />
         )}
         {!open && (
@@ -303,7 +304,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
           aria-hidden="true"
           tabIndex={-1}
           onClick={() => setOpen(false)}
-          className="fixed inset-0 z-40 bg-black/60 cursor-default sm:hidden"
+          className="fixed inset-0 z-40 bg-brand-deep/50 cursor-default sm:hidden"
         />
       )}
 
@@ -320,7 +321,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
                 alt=""
                 width={192}
                 height={192}
-                className="h-full w-full rounded-[0.8rem] object-cover ring-1 ring-white/20"
+                className="h-full w-full rounded-[0.8rem] object-cover bg-white ring-1 ring-line"
               />
               <span
                 aria-hidden="true"
@@ -367,8 +368,8 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-[1.55] ${
                       message.role === 'user'
-                        ? 'rounded-br-sm bg-brand-gradient text-white shadow-[0_10px_24px_-10px_rgba(132,55,220,0.55)]'
-                        : 'rounded-bl-sm border border-line bg-canvas text-ink shadow-[0_6px_18px_-10px_rgba(8,3,20,0.6)]'
+                        ? 'rounded-br-sm bg-accent text-white shadow-[0_10px_24px_-10px_rgba(82,32,129,0.35)]'
+                        : 'rounded-bl-sm border border-line bg-canvas text-ink shadow-[0_6px_18px_-10px_rgba(82,32,129,0.14)]'
                     }`}
                   >
                     {message.text}
@@ -435,10 +436,10 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
                 and the send action sits in the same pill. The send
                 button keeps .btn-primary, so its disabled state (flat
                 card fill, muted icon, not-allowed cursor) stays clearly
-                distinct from the enabled gradient state. */}
+                distinct from the enabled solid purple state. */}
             <form
               onSubmit={handleSubmit}
-              className="flex items-center gap-1.5 rounded-[1.375rem] border border-line bg-canvas p-1.5 transition-[border-color,box-shadow] duration-state ease-press focus-within:border-accent focus-within:shadow-[0_0_0_3px_rgba(183,140,255,0.22)]"
+              className="flex items-center gap-1.5 rounded-[1.375rem] border border-line bg-canvas p-1.5 transition-[border-color,box-shadow] duration-state ease-press focus-within:border-accent focus-within:shadow-[0_0_0_3px_rgba(82,32,129,0.16)]"
             >
               <label htmlFor="chatsuki-widget-input" className="sr-only">
                 {copy.inputLabel}

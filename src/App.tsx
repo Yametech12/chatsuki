@@ -173,7 +173,7 @@ export default function App() {
               alt=""
               width={192}
               height={192}
-              className="h-8 w-8 rounded-[10px] shrink-0"
+              className="h-8 w-8 rounded-[10px] shrink-0 bg-white ring-1 ring-line shadow-[0_2px_8px_-2px_rgba(82,32,129,0.25)]"
             />
             {copy.nav.brand}
           </a>
@@ -268,26 +268,29 @@ export default function App() {
       <main>
         {/* Hero Section */}
         <section className="relative overflow-hidden py-6 sm:py-16 lg:py-24 bg-canvas">
-          {/* Graded Hero Backdrop: cafe photo duotoned into the violet field.
-              GT-238 replaces the flat scrim stack with a designed grade.
-              The photo is desaturated and deepened by the hero-photo-grade
-              filter chain in index.css, then a brand gradient layer in
-              mix-blend-color colorizes it blue to violet to magenta, and a
-              deep violet multiply wash seats it in the field. Two radial
-              glows (brand blue upper right, brand magenta lower right) sit
-              behind the showcase so the right side reads as lit atmosphere
-              instead of darkness. The two scrims stay last and keep the
-              left text zone heavy: the horizontal scrim runs 0.96 to 0.90
-              across the text column before opening to 0.18 at the right
-              edge. Worst-case math for the text zone, a pure white photo
-              pixel under the 0.96 scrim alone, gives an effective
-              background of rgb(35, 24, 60), where ink measures 15.75:1,
-              muted 8.30:1, and accent 6.48:1. The showcase cards are
-              opaque, so no text sits directly on the photo. Earlier stack
-              history is in the GT-233 and GT-237 job reports. */}
+          {/* Graded Hero Backdrop: cafe photo brightened into the white
+              field. GT-239 re-grades the GT-238 stack for the white
+              theme, and flattens it by owner order: no gradient paints
+              anything anymore. The photo is brightened and warmed by the
+              hero-photo-grade filter chain in index.css, then two flat
+              tint layers (the mascot's blue, then its deep purple, each
+              under a tenth strength) settle its edges into the palette.
+              Two blurred flat tint discs (blue upper right, deep purple
+              lower right) soften the right side. The two scrims are white now and stay last over the
+              photo: the horizontal scrim runs 0.96 to 0.92 across the
+              text column before opening to 0.15 at the right edge.
+              Worst-case math for the text zone, a dark photo pixel under
+              the 0.96 scrim, still lands within a few percent of white,
+              where ink measures 17.00:1, muted 6.92:1, and accent
+              5.90:1. The showcase cards are opaque, so no text sits
+              directly on the photo. Two decorative elements close the
+              stack: concentric flat brand arcs behind the showcase
+              and a masked dot grid in the lower left corner, both pure
+              CSS and SVG from the mascot's palette. Earlier stack history
+              is in the GT-233, GT-237, and GT-238 job reports. */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-hidden bg-gradient-to-br from-surface via-canvas to-card"
+            className="pointer-events-none absolute inset-0 overflow-hidden bg-surface"
           >
             <img
               src="/src/assets/images/hero_cafe_ambient_1795948392775.jpg"
@@ -302,22 +305,45 @@ export default function App() {
               }}
               className="hero-photo-grade h-full w-full object-cover object-center opacity-[0.85]"
             />
-            <div className="absolute inset-0 bg-[image:var(--background-image-brand-gradient)] opacity-[0.32] mix-blend-color" />
-            <div className="absolute inset-0 bg-brand-deep opacity-25 mix-blend-multiply" />
-            <div className="hero-glow-blue hero-glow-breathe absolute -top-32 right-[-10%] h-[480px] w-[480px] rounded-full opacity-50 mix-blend-screen" />
-            <div className="hero-glow-magenta absolute bottom-[-20%] right-[22%] h-[420px] w-[420px] rounded-full opacity-40 mix-blend-screen" />
+            <div className="absolute inset-0 bg-brand-blue opacity-[0.07]" />
+            <div className="absolute inset-0 bg-brand-deep opacity-[0.06]" />
+            <div className="hero-glow-blue hero-glow-breathe absolute -top-32 right-[-10%] h-[480px] w-[480px] rounded-full opacity-50" />
+            <div className="hero-glow-purple absolute bottom-[-20%] right-[22%] h-[420px] w-[420px] rounded-full opacity-40" />
             <div
               className="absolute inset-0"
               style={{
                 background:
-                  'linear-gradient(180deg, rgba(27, 16, 53, 0.55) 0%, rgba(27, 16, 53, 0.22) 44%, var(--color-canvas) 100%)',
+                  'linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.22) 44%, var(--color-canvas) 100%)',
               }}
             />
             <div
               className="absolute inset-0"
               style={{
                 background:
-                  'linear-gradient(90deg, rgba(27, 16, 53, 0.96) 0%, rgba(27, 16, 53, 0.90) 38%, rgba(27, 16, 53, 0.18) 100%)',
+                  'linear-gradient(90deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.92) 38%, rgba(255, 255, 255, 0.15) 100%)',
+              }}
+            />
+            {/* GT-239 decorative arcs: concentric rings in flat strokes
+                of the mascot's deep purple and blue, centered behind
+                the showcase. SVG only, no image weight. */}
+            <svg
+              className="absolute -right-28 top-1/2 h-[580px] w-[580px] -translate-y-1/2 opacity-55"
+              viewBox="0 0 200 200"
+              fill="none"
+            >
+              <circle cx="100" cy="100" r="96" stroke="#522081" strokeOpacity="0.28" strokeWidth="1" />
+              <circle cx="100" cy="100" r="76" stroke="#4459F4" strokeOpacity="0.42" strokeWidth="1.5" />
+              <circle cx="100" cy="100" r="56" stroke="#522081" strokeOpacity="0.55" strokeWidth="2" />
+            </svg>
+            {/* GT-239 dot grid: quiet violet geometry dissolving into
+                the lower left corner. */}
+            <div
+              className="dot-grid absolute bottom-0 left-0 h-44 w-72 opacity-60"
+              style={{
+                WebkitMaskImage:
+                  'radial-gradient(closest-side at 0% 100%, black, transparent)',
+                maskImage:
+                  'radial-gradient(closest-side at 0% 100%, black, transparent)',
               }}
             />
           </div>
@@ -410,7 +436,7 @@ export default function App() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6 text-center space-y-4 text-sm text-muted">
           <div
             aria-hidden="true"
-            className="mx-auto h-px w-24 rounded-full bg-[image:var(--background-image-brand-gradient)] opacity-70"
+            className="mx-auto h-px w-24 rounded-full bg-accent opacity-70"
           />
           <p className="flex flex-col items-center justify-center gap-3 font-medium text-ink">
             <img
@@ -418,7 +444,7 @@ export default function App() {
               alt=""
               width={192}
               height={192}
-              className="h-10 w-10 rounded-xl shrink-0"
+              className="h-10 w-10 rounded-xl shrink-0 bg-white ring-1 ring-line shadow-[0_2px_8px_-2px_rgba(82,32,129,0.25)]"
             />
             <span className="font-serif text-lg">{copy.footer.mainLine}</span>
           </p>

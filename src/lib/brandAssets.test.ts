@@ -49,7 +49,7 @@ test('index.html references the favicon set and the OG image', () => {
   }
   assert.ok(html.includes('property="og:image"'), 'og:image meta is missing');
   assert.ok(
-    html.includes('content="#1B1035"'),
+    html.includes('content="#FFFFFF"'),
     'theme-color meta does not match the brand canvas',
   );
 });
@@ -57,8 +57,8 @@ test('index.html references the favicon set and the OG image', () => {
 test('theme tokens carry the brand mark palette', () => {
   const css = readRepoFile('src/index.css');
   for (const token of [
-    '--color-canvas: #1B1035',
-    '--color-ink: #F8F9FD',
+    '--color-canvas: #FFFFFF',
+    '--color-ink: #221243',
     '--color-brand-blue: #4459F4',
     '--color-brand-sky: #59A6F1',
     '--color-brand-violet: #8437DC',

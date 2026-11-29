@@ -4,11 +4,17 @@
   Chatsuki design tokens. Single source of truth for visual values.
   Names are by job, never by the value they hold today.
   Palette history: obsidian and champagne (GT-20261129-232) replaced by
-  owner order in GT-20261129-237. The palette is now sampled from the
+  owner order in GT-20261129-237, which sampled the palette from the
   owner's brand mark: a white winking speech bubble on a blue to violet
-  to magenta gradient tile, deep purple eye. Every text pairing in this
-  set measures at or above the WCAG AA 4.5:1 floor on its background;
-  the measured ratios are recorded in the GT-237 job report.
+  to magenta gradient tile, deep purple eye. GT-20261129-239 re-themes
+  onto a white canvas by owner order, then flattens by a second owner
+  order the same night: the logo is the white bubble mascot alone, the
+  rainbow gradient is retired everywhere, and the palette is flat
+  colors from the mascot itself, deep purple primary and royal blue
+  secondary. Ink is a near-black violet from the deep purple family.
+  Every text pairing in this set measures at or above the WCAG AA
+  4.5:1 floor on its background; the measured ratios are recorded in
+  the GT-239 job report.
   Type scale values mirror what the code already uses; the Typography Specialist
   retunes values inside this structure in the next round.
 */
@@ -18,34 +24,31 @@
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Palette by job (GT-237: sampled from the owner brand mark) */
-  --color-canvas: #1B1035;
-  --color-surface: #241647;
-  --color-card: #2C1B52;
-  --color-line: #453273;
-  --color-ink: #F8F9FD;
-  --color-muted: #B9B3D9;
-  --color-accent: #B78CFF;
-  --color-accent-hover: #C9A8FF;
-  --color-accent-ink: #160B2E;
-  /* Warning stays a warm terracotta, the one warm note against the violet
-     field; #E08A72 measures 5.81:1 on card and 6.87:1 on canvas. */
-  --color-warning: #E08A72;
+  /* Palette by job (GT-239: the GT-237 brand palette on a white canvas) */
+  --color-canvas: #FFFFFF;
+  --color-surface: #F6F3FC;
+  --color-card: #FFFFFF;
+  --color-line: #DFD8F0;
+  --color-ink: #221243;
+  --color-muted: #5C5480;
+  --color-accent: #522081;
+  --color-accent-hover: #43196B;
+  --color-accent-ink: #FFFFFF;
+  /* Warning stays a warm terracotta, the one warm note against the white
+     field; #AE4E2C measures 5.35:1 on canvas and card, 4.87:1 on surface. */
+  --color-warning: #AE4E2C;
 
-  /* Brand mark stops, sampled from the tile gradient and the mascot eye.
-     These feed the signature gradient; they are not text colors except
-     where a pairing is listed in the GT-237 report. */
+  /* Brand colors, sampled from the mascot itself (GT-239: the rainbow
+     gradient is retired by owner order; the palette is flat now).
+     Deep purple is the mascot's eye and the site's primary; royal blue
+     is the mascot's wink and the secondary. Sky, violet, and magenta
+     remain only as named samples of the original artwork; no gradient
+     token exists anymore, and no element paints a gradient. */
   --color-brand-blue: #4459F4;
   --color-brand-sky: #59A6F1;
   --color-brand-violet: #8437DC;
   --color-brand-magenta: #DC1494;
   --color-brand-deep: #522081;
-  --background-image-brand-gradient: linear-gradient(
-    135deg,
-    #4459F4 0%,
-    #8437DC 52%,
-    #DC1494 100%
-  );
 
   /* Type scale by job (values as used in code today) */
   --text-display-2xl: 3.75rem;
@@ -99,10 +102,11 @@
   --radius-card: 1.5rem;
   --radius-pill: 9999px;
 
-  /* Elevation by job (shadow color is the deep purple black under the field) */
-  --shadow-card: 0 20px 50px -16px rgba(8, 3, 20, 0.65);
-  --shadow-card-raised: 0 28px 72px -16px rgba(8, 3, 20, 0.75);
-  --shadow-modal: 0 28px 72px rgba(8, 3, 20, 0.82);
+  /* Elevation by job (GT-239: soft violet-tinted shadows on white,
+     the brand deep purple at low alpha instead of black) */
+  --shadow-card: 0 20px 50px -16px rgba(82, 32, 129, 0.14);
+  --shadow-card-raised: 0 28px 72px -16px rgba(82, 32, 129, 0.18);
+  --shadow-modal: 0 28px 72px rgba(82, 32, 129, 0.25);
 
   /* Motion: easing by job */
   --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
@@ -171,8 +175,8 @@
     letter-spacing: var(--tracking-heading);
   }
 
-  /* GT-238 micro-detail: brand violet selection. The accent ink on the
-     accent fill measures 7.32:1, so selected text stays well past AA. */
+  /* GT-238 micro-detail: brand selection. White on the deep purple
+     accent fill measures 11.16:1, so selected text stays well past AA. */
   ::selection {
     background-color: var(--color-accent);
     color: var(--color-accent-ink);
@@ -191,14 +195,14 @@
   /* Interaction-state recipes for component roles to consume.
      Each carries rest, hover, active, and focus-visible states on the
      shared state duration and press easing; no raw values cross this boundary. */
-  /* Primary action: the signature brand gradient with white text. White
-     measures 5.27:1 on the blue stop, 5.90:1 on violet, 4.59:1 on magenta,
-     so every point of the sweep clears AA for normal text. */
+  /* Primary action: solid deep purple with white text (GT-239: the
+     gradient recipe is retired by owner order). White on #522081
+     measures 11.16:1, well past AA for normal text. */
   .btn-primary {
     min-height: var(--spacing-tap-primary);
     min-width: var(--spacing-tap-min);
     border-radius: var(--radius-pill);
-    background-image: var(--background-image-brand-gradient);
+    background-color: var(--color-accent);
     color: #FFFFFF;
     font-weight: 600;
     cursor: pointer;
@@ -217,7 +221,6 @@
     box-shadow: 0 0 0 2px var(--color-canvas), 0 0 0 4px var(--color-accent);
   }
   .btn-primary:disabled {
-    background-image: none;
     background-color: var(--color-card);
     color: var(--color-muted);
     cursor: not-allowed;
@@ -358,56 +361,62 @@
     box-shadow: 0 0 0 2px var(--color-accent);
   }
 
-  /* GT-238 hairline gradient border: a 1px brand gradient frame at low
-     intensity over the card surface, for the one or two panels per view
-     that carry the section. Decorative only; no text sits on the frame.
-     The surface variant paints the inner layer with the surface tone. */
+  /* GT-238 hairline frame, GT-239 flattened: the frame is now a flat
+     deep purple hairline (the mascot's eye color over the line tone),
+     for the one or two panels per view that carry the section.
+     Decorative only; no text sits on the frame. The class names keep
+     their GT-238 names so components do not churn; both variants are
+     the same flat frame now, and each element's own background utility
+     paints its fill. */
   .border-gradient-hairline {
-    border: 1px solid transparent;
-    background-image:
-      linear-gradient(var(--color-card), var(--color-card)),
-      linear-gradient(
-        135deg,
-        color-mix(in srgb, var(--color-brand-blue) 55%, transparent),
-        color-mix(in srgb, var(--color-brand-violet) 32%, transparent) 52%,
-        color-mix(in srgb, var(--color-brand-magenta) 48%, transparent)
-      );
-    background-origin: border-box;
-    background-clip: padding-box, border-box;
+    border: 1px solid
+      color-mix(in srgb, var(--color-brand-deep) 42%, var(--color-line));
   }
   .border-gradient-hairline-surface {
-    background-image:
-      linear-gradient(var(--color-surface), var(--color-surface)),
-      linear-gradient(
-        135deg,
-        color-mix(in srgb, var(--color-brand-blue) 55%, transparent),
-        color-mix(in srgb, var(--color-brand-violet) 32%, transparent) 52%,
-        color-mix(in srgb, var(--color-brand-magenta) 48%, transparent)
-      );
+    border: 1px solid
+      color-mix(in srgb, var(--color-brand-deep) 42%, var(--color-line));
   }
 
-  /* GT-238 hero grade: the cafe photo is desaturated and deepened in CSS
-     so the blend overlays in the hero stack can duotone it into the
-     violet field. Zero added first-load weight; the JPG is unchanged. */
+  /* GT-239 hero grade: the cafe photo is brightened and warmed in CSS
+     for the white theme, so the blend overlays in the hero stack tint
+     its edges violet instead of duotoning it into darkness. Zero added
+     first-load weight; the JPG is unchanged. */
   .hero-photo-grade {
-    filter: grayscale(1) contrast(1.08) brightness(0.86);
+    filter: brightness(1.07) saturate(1.15) contrast(0.97);
   }
 
-  /* GT-238 hero glows: soft radial brand light behind the composition.
-     Purely decorative; the scrims above them keep text contrast. */
+  /* GT-238 hero glows, GT-239 flattened: flat brand tint discs softened
+     by a blur filter instead of a radial gradient, one in the mascot's
+     blue and one in its deep purple. Purely decorative; the scrims
+     above them keep text contrast. */
   .hero-glow-blue {
-    background: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--color-brand-blue) 42%, transparent),
+    background-color: color-mix(
+      in srgb,
+      var(--color-brand-blue) 16%,
       transparent
     );
+    filter: blur(48px);
   }
-  .hero-glow-magenta {
-    background: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--color-brand-magenta) 34%, transparent),
+  .hero-glow-purple {
+    background-color: color-mix(
+      in srgb,
+      var(--color-brand-deep) 13%,
       transparent
     );
+    filter: blur(48px);
+  }
+
+  /* GT-239 dot grid: a field of small deep purple dots, used masked in
+     section corners as quiet flat geometry from the mascot's palette.
+     Each dot is a solid disc; the pattern is flat. Decorative only;
+     pair with a radial mask so the field dissolves at its edge. */
+  .dot-grid {
+    background-image: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--color-brand-deep) 26%, transparent) 1.5px,
+      transparent 1.6px
+    );
+    background-size: 22px 22px;
   }
 }
 

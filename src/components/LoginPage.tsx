@@ -55,7 +55,7 @@ export function LoginPage({
               alt=""
               width={192}
               height={192}
-              className="h-8 w-8 rounded-[10px] shrink-0"
+              className="h-8 w-8 rounded-[10px] shrink-0 bg-white ring-1 ring-line shadow-[0_2px_8px_-2px_rgba(82,32,129,0.25)]"
             />
             {brand}
           </button>
@@ -107,7 +107,7 @@ export function LoginPage({
       </header>
 
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-16">
-        <div className="w-full max-w-md rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_28px_72px_-16px_rgba(0,0,0,0.8)] transition-[border-color] duration-state ease-press hover:border-accent/35">
+        <div className="w-full max-w-md rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_28px_72px_-16px_rgba(82,32,129,0.26)] transition-[border-color] duration-state ease-press hover:border-accent/35">
           <p className="text-xs font-semibold uppercase tracking-eyebrow text-muted">
             {copy.eyebrow}
           </p>

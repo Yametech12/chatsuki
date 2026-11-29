@@ -60,7 +60,7 @@ export function DashboardPage({
               alt=""
               width={192}
               height={192}
-              className="h-8 w-8 rounded-[10px] shrink-0"
+              className="h-8 w-8 rounded-[10px] shrink-0 bg-white ring-1 ring-line shadow-[0_2px_8px_-2px_rgba(82,32,129,0.25)]"
             />
             {brand}
           </button>
@@ -152,7 +152,7 @@ export function DashboardPage({
           {/* Left column: 3 sequential account connection rows */}
           <div className="lg:col-span-7 space-y-6">
             {/* 1. Facebook Page */}
-            <article className="rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)] transition-[border-color] duration-state ease-press hover:border-accent/35">
+            <article className="rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(82,32,129,0.14)] transition-[border-color] duration-state ease-press hover:border-accent/35">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-3.5 min-w-0">
                   <span
@@ -215,7 +215,7 @@ export function DashboardPage({
             </article>
 
             {/* 2. Google Calendar & Sheet */}
-            <article className="rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)] transition-[border-color] duration-state ease-press hover:border-accent/35">
+            <article className="rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(82,32,129,0.14)] transition-[border-color] duration-state ease-press hover:border-accent/35">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex items-start gap-3.5 min-w-0 flex-1">
                   <span
@@ -267,7 +267,7 @@ export function DashboardPage({
             </article>
 
             {/* 3. Telegram Alerts */}
-            <article className="rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)] transition-[border-color] duration-state ease-press hover:border-accent/35">
+            <article className="rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(82,32,129,0.14)] transition-[border-color] duration-state ease-press hover:border-accent/35">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-3.5 min-w-0">
                   <span
@@ -331,7 +331,7 @@ export function DashboardPage({
           </div>
 
           {/* Right column: Share price list & Confirm Pilot */}
-          <aside className="lg:col-span-5 rounded-3xl border border-line bg-card p-6 sm:p-8 space-y-6 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)] transition-[border-color] duration-state ease-press hover:border-accent/35">
+          <aside className="lg:col-span-5 rounded-3xl border border-line bg-card p-6 sm:p-8 space-y-6 shadow-[0_20px_50px_-16px_rgba(82,32,129,0.14)] transition-[border-color] duration-state ease-press hover:border-accent/35">
             <div className="space-y-3">
               <h2 className="text-xl font-semibold text-ink">{copy.shareHeading}</h2>
               <p className="text-sm text-muted">{copy.shareBody}</p>

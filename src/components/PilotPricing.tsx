@@ -12,9 +12,21 @@ export function PilotPricing({ copy, onStartPilot }: PilotPricingProps) {
   return (
     <section
       id="pricing"
-      className="py-16 sm:py-24 border-t border-line bg-canvas"
+      className="relative overflow-hidden py-16 sm:py-24 border-t border-line bg-canvas"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      {/* GT-239 flat decoration: concentric arcs in flat deep purple
+          and blue strokes behind the heading, echoing the hero. */}
+      <svg
+        aria-hidden="true"
+        className="absolute -left-44 top-6 h-[400px] w-[400px] opacity-45"
+        viewBox="0 0 200 200"
+        fill="none"
+      >
+        <circle cx="100" cy="100" r="96" stroke="#522081" strokeOpacity="0.25" strokeWidth="1" />
+        <circle cx="100" cy="100" r="76" stroke="#4459F4" strokeOpacity="0.38" strokeWidth="1.5" />
+        <circle cx="100" cy="100" r="56" stroke="#522081" strokeOpacity="0.50" strokeWidth="2" />
+      </svg>
+      <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
           <h2 className="text-heading-md sm:text-heading-lg font-semibold text-ink">
             {copy.heading}
@@ -44,11 +56,11 @@ export function PilotPricing({ copy, onStartPilot }: PilotPricingProps) {
             })}
           </div>
 
-          {/* Right: Dominant ₱5,500 Pilot Commitment Panel. GT-238: the
-              brand gradient is spent in exactly two places here, the
+          {/* Right: Dominant ₱5,500 Pilot Commitment Panel. GT-239: the
+              flat deep purple is spent in exactly two places here, the
               hairline frame and the primary CTA, so the price figure in
               plain ink stays the loudest element. Prices are unchanged. */}
-          <div className="card-lift border-gradient-hairline lg:col-span-6 rounded-3xl p-6 sm:p-8 shadow-card-raised">
+          <div className="card-lift border-gradient-hairline bg-card lg:col-span-6 rounded-3xl p-6 sm:p-8 shadow-card-raised">
             <div className="flex flex-wrap items-baseline gap-3">
               <span className="font-serif text-price font-semibold tracking-display tabular-nums text-ink">
                 {copy.pilotAmount}
