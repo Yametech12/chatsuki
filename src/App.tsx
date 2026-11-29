@@ -262,13 +262,19 @@ export default function App() {
         {/* Hero Section */}
         <section className="relative overflow-hidden py-6 sm:py-16 lg:py-24 bg-canvas">
           {/* Graded Hero Backdrop: cafe photo graded into deep warm obsidian.
-              GT-233 defect fix: the GT-232 grade buried the photo (0.32
-              opacity under three scrims read as near-black). The photo now
-              carries real presence on the right and lower hero, while the
-              left text zone keeps a heavy scrim so headline, subtext, and
-              muted lines stay at or above their measured contrast floors
-              (ink on canvas 17.11:1, muted on canvas 5.65:1). The showcase
-              cards are opaque, so no text sits directly on the photo. */}
+              GT-233 raised the photo to 0.55 opacity, but three scrims still
+              stacked on top of it, so the preview render read near-black
+              (effective visibility at the right edge about 0.14). Owner
+              delegated the verdict Nov 29 ("Ikaw na bahala diha"); this pass
+              fixes the stack math: the photo runs at 0.85 with its warm
+              color intact, the dark soft-light wash is gone (a whisper of
+              champagne tint remains), the vertical scrim opens in the
+              middle, and the horizontal scrim keeps the left text zone
+              heavy (0.95 to 0.88) while opening to 0.18 at the right edge.
+              Effective visibility at the right edge is now about 0.54. The
+              showcase cards are opaque, so no text sits directly on the
+              photo, and headline text stays over the heavy left scrim at
+              its measured contrast floors (ink 17.11:1, muted 5.65:1). */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 overflow-hidden bg-gradient-to-br from-surface via-canvas to-card"
@@ -284,27 +290,27 @@ export default function App() {
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
               }}
-              className="h-full w-full object-cover object-center opacity-[0.55] grayscale-[30%] sepia-[20%] contrast-[1.06] brightness-[0.95]"
+              className="h-full w-full object-cover object-center opacity-[0.85] sepia-[10%] contrast-[1.05] brightness-[1.02]"
             />
             <div
               className="absolute inset-0 mix-blend-soft-light"
               style={{
                 background:
-                  'linear-gradient(135deg, rgba(14, 14, 16, 0.86) 0%, rgba(212, 175, 106, 0.08) 54%, rgba(26, 26, 31, 0.9) 100%)',
+                  'linear-gradient(135deg, rgba(212, 175, 106, 0.10) 0%, rgba(212, 175, 106, 0.05) 54%, rgba(26, 26, 31, 0.25) 100%)',
               }}
             />
             <div
               className="absolute inset-0"
               style={{
                 background:
-                  'linear-gradient(180deg, rgba(14, 14, 16, 0.78) 0%, rgba(14, 14, 16, 0.4) 44%, var(--color-canvas) 100%)',
+                  'linear-gradient(180deg, rgba(14, 14, 16, 0.55) 0%, rgba(14, 14, 16, 0.22) 44%, var(--color-canvas) 100%)',
               }}
             />
             <div
               className="absolute inset-0"
               style={{
                 background:
-                  'linear-gradient(90deg, rgba(14, 14, 16, 0.95) 0%, rgba(14, 14, 16, 0.84) 50%, rgba(14, 14, 16, 0.58) 100%)',
+                  'linear-gradient(90deg, rgba(14, 14, 16, 0.95) 0%, rgba(14, 14, 16, 0.88) 38%, rgba(14, 14, 16, 0.18) 100%)',
               }}
             />
           </div>
