@@ -42,7 +42,7 @@ export function PilotPricing({ copy, onStartPilot }: PilotPricingProps) {
           </div>
 
           {/* Right: Dominant ₱5,500 Pilot Commitment Panel */}
-          <div className="lg:col-span-6 rounded-3xl border border-accent/40 bg-card p-6 sm:p-8 shadow-[0_28px_72px_-16px_rgba(0,0,0,0.75)] transition-[border-color] duration-state ease-press hover:border-accent/65">
+          <div className="card-lift lg:col-span-6 rounded-3xl border border-accent/40 bg-card p-6 sm:p-8 shadow-[0_28px_72px_-16px_rgba(0,0,0,0.75)]">
             <div className="flex flex-wrap items-baseline gap-3">
               <span className="font-serif text-5xl font-semibold tracking-display tabular-nums text-ink">
                 {copy.pilotAmount}

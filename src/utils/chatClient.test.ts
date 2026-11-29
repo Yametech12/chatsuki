@@ -1,0 +1,101 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  CHAT_HISTORY_LIMIT,
+  CHAT_MESSAGE_LIMIT,
+  buildChatRequest,
+  getBotReply,
+  parseChatResponse,
+  type ChatFetcher,
+  type ChatTurn,
+} from './chatClient';
+
+const history: ChatTurn[] = [
+  { role: 'bot', text: 'Hello' },
+  { role: 'user', text: 'How much is the pilot?' },
+];
+
+test('buildChatRequest maps bot turns to model and keeps lang', () => {
+  const body = buildChatRequest(
+    [
+      { role: 'user', text: 'Hi' },
+      { role: 'bot', text: 'Hello' },
+      { role: 'user', text: 'How much is the pilot?' },
+    ],
+    'tl',
+  );
+  assert.equal(body.lang, 'tl');
+  assert.deepEqual(body.messages, [
+    { role: 'user', text: 'Hi' },
+    { role: 'model', text: 'Hello' },
+    { role: 'user', text: 'How much is the pilot?' },
+  ]);
+});
+
+test('buildChatRequest drops a leading bot greeting', () => {
+  const body = buildChatRequest(history, 'en');
+  assert.deepEqual(body.messages, [{ role: 'user', text: 'How much is the pilot?' }]);
+});
+
+test('buildChatRequest caps history at the limit and truncates long messages', () => {
+  const long: ChatTurn[] = Array.from({ length: 30 }, (_, i) => ({
+    role: 'user' as const,
+    text: `message ${i} ${'x'.repeat(600)}`,
+  }));
+  const body = buildChatRequest(long, 'en');
+  assert.equal(body.messages.length, CHAT_HISTORY_LIMIT);
+  assert.ok(body.messages[0].text.startsWith('message 18'));
+  for (const message of body.messages) {
+    assert.ok(message.text.length <= CHAT_MESSAGE_LIMIT);
+  }
+});
+
+test('parseChatResponse accepts a reply and rejects junk', () => {
+  assert.equal(parseChatResponse({ reply: 'Kumusta' }), 'Kumusta');
+  assert.equal(parseChatResponse({ reply: '   ' }), null);
+  assert.equal(parseChatResponse({ error: 'nope' }), null);
+  assert.equal(parseChatResponse(null), null);
+  assert.equal(parseChatResponse('reply'), null);
+});
+
+test('getBotReply uses the Gemini path when the fetcher succeeds', async () => {
+  const fetcher: ChatFetcher = async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ reply: 'Live answer' }),
+  });
+  const result = await getBotReply(history, 'en', fetcher);
+  assert.equal(result.source, 'gemini');
+  assert.equal(result.text, 'Live answer');
+});
+
+test('getBotReply surfaces the polite busy reply on a 429', async () => {
+  const fetcher: ChatFetcher = async () => ({
+    ok: false,
+    status: 429,
+    json: async () => ({ reply: 'Busy right now, one moment.' }),
+  });
+  const result = await getBotReply(history, 'en', fetcher);
+  assert.equal(result.source, 'gemini');
+  assert.equal(result.text, 'Busy right now, one moment.');
+});
+
+test('getBotReply falls back to siteBot when the API fails', async () => {
+  const fetcher: ChatFetcher = async () => {
+    throw new Error('network down');
+  };
+  const result = await getBotReply(history, 'en', fetcher);
+  assert.equal(result.source, 'fallback');
+  assert.ok(result.text.includes('₱5,500'));
+});
+
+test('getBotReply falls back when the API returns a non-200 without a reply', async () => {
+  const fetcher: ChatFetcher = async () => ({
+    ok: false,
+    status: 503,
+    json: async () => ({ error: 'not_configured' }),
+  });
+  const result = await getBotReply(history, 'tl', fetcher);
+  assert.equal(result.source, 'fallback');
+  assert.ok(result.text.includes('₱5,500'));
+});
