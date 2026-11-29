@@ -1,14 +1,27 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Check, FileSpreadsheet, MessageSquare } from 'lucide-react';
-import { DashboardPage } from './components/DashboardPage';
 import { HeroShowcase } from './components/HeroShowcase';
 import { HowItWorks } from './components/HowItWorks';
 import { InteractiveDemo } from './components/InteractiveDemo';
-import { LegalModal } from './components/LegalModal';
-import { LoginPage } from './components/LoginPage';
 import { PilotPricing } from './components/PilotPricing';
 import { ProblemsSection } from './components/ProblemsSection';
 import { getCopy, type SiteLanguage } from './i18n/copy';
+
+// Route-level views and the legal modal are code-split (Phase 3, GT-232):
+// the landing page ships without them; each loads on first navigation.
+const LoginPage = lazy(() =>
+  import('./components/LoginPage').then((m) => ({ default: m.LoginPage })),
+);
+const DashboardPage = lazy(() =>
+  import('./components/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+);
+const LegalModal = lazy(() =>
+  import('./components/LegalModal').then((m) => ({ default: m.LegalModal })),
+);
+
+function ViewFallback() {
+  return <div className="min-h-screen bg-canvas" aria-hidden="true" />;
+}
 
 type AppView = 'landing' | 'login' | 'dashboard';
 
@@ -53,7 +66,8 @@ export default function App() {
 
   if (view === 'login') {
     return (
-      <LoginPage
+      <Suspense fallback={<ViewFallback />}>
+        <LoginPage
         copy={copy.login}
         trustItems={copy.hero.trustItems}
         brand={copy.nav.brand}
@@ -66,13 +80,15 @@ export default function App() {
           setView('dashboard');
           window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
         }}
-      />
+        />
+      </Suspense>
     );
   }
 
   if (view === 'dashboard') {
     return (
-      <DashboardPage
+      <Suspense fallback={<ViewFallback />}>
+        <DashboardPage
         copy={copy.dashboard}
         brand={copy.nav.brand}
         language={language}
@@ -81,7 +97,8 @@ export default function App() {
         businessName={businessName}
         onBackToSite={() => setView('landing')}
         onLogout={() => setView('landing')}
-      />
+        />
+      </Suspense>
     );
   }
 
@@ -353,7 +370,9 @@ export default function App() {
         </div>
       </footer>
 
-      <LegalModal doc={legalDoc} copy={copy.legal} onClose={() => setLegalDoc(null)} />
+      <Suspense fallback={null}>
+        <LegalModal doc={legalDoc} copy={copy.legal} onClose={() => setLegalDoc(null)} />
+      </Suspense>
     </div>
   );
 }
