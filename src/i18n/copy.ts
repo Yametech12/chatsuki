@@ -184,6 +184,23 @@ export interface SiteCopy {
     privacyParagraphs: [string, string, string];
     termsParagraphs: [string, string, string];
   };
+  widget: {
+    openLabel: string;
+    closeLabel: string;
+    dismissLabel: string;
+    title: string;
+    onlineLabel: string;
+    greeting: string;
+    chipsPrices: string;
+    chipsHow: string;
+    chipsWho: string;
+    chipsStart: string;
+    leadCancelLabel: string;
+    inputPlaceholder: string;
+    inputLabel: string;
+    sendLabel: string;
+    capReached: string;
+  };
 }
 
 export const EN_COPY: SiteCopy = {
@@ -482,12 +499,31 @@ export const EN_COPY: SiteCopy = {
       'Support and inquiries: epimetheus.support@gmail.com.',
     ],
   },
+  widget: {
+    openLabel: 'Chat with Chatsuki',
+    closeLabel: 'Close chat',
+    dismissLabel: 'Dismiss greeting',
+    title: 'Chatsuki',
+    onlineLabel: 'Online now',
+    greeting:
+      'Hi, I am Chatsuki, the front desk of this site. Ask me about prices, how it works, or starting a pilot.',
+    chipsPrices: 'Prices',
+    chipsHow: 'How it works',
+    chipsWho: 'Who it is for',
+    chipsStart: 'Start a pilot',
+    leadCancelLabel: 'Cancel',
+    inputPlaceholder: 'Type your message…',
+    inputLabel: 'Message Chatsuki',
+    sendLabel: 'Send',
+    capReached:
+      'We have covered a lot in this chat. For anything else, email epimetheus.support@gmail.com or tap Start a pilot and we will set up a call.',
+  },
 };
 
 export const TL_COPY: SiteCopy = {
   nav: {
     brand: 'Chatsuki',
-    demo: 'Demo',
+    demo: 'Ang Demo',
     problems: 'Solusyon',
     howItWorks: 'Paano gumagana',
     pricing: 'Presyo ng pilot',
@@ -538,7 +574,7 @@ export const TL_COPY: SiteCopy = {
     heading: 'Tingnan kung paano mag-quote ang bot mula sa sheet mo',
     subtitle:
       'Sample demo na may sample na presyo. Palitan ang presyo ng tasting set sa baba at magtanong ulit para makita ang updated na sagot ng bot.',
-    sheetTitle: 'Sample Price Sheet',
+    sheetTitle: 'Halimbawang Listahan ng Presyo',
     sheetTag: 'Sample ng cafe',
     priceLabel: 'SAMPLE PRESYO NG TASTING SET',
     priceAria: 'Sample presyo ng tasting set sa piso',
@@ -557,7 +593,7 @@ export const TL_COPY: SiteCopy = {
     confirmedStatus: 'Kumpleto na ang tatlo. Confirmed ang booking at naka-set ang reminder.',
     syncHeading: 'Awtomatikong ipinapadala pagka-confirm',
     sheetSyncLabel: 'Booking sheet:',
-    calendarSyncLabel: 'Calendar event:',
+    calendarSyncLabel: 'Event sa calendar:',
     telegramSyncLabel: 'Telegram alert:',
     reminderSyncLabel: 'Reminder card:',
     belowPrimary:
@@ -697,8 +733,8 @@ export const TL_COPY: SiteCopy = {
     mainLine:
       'Chatsuki. Ginawa para sa mga local business sa Pilipinas: cafe, restaurant, salon, spa, shop, at clinic.',
     madeBy: 'Ginawa ni Mohammad Sidique Ibrahim',
-    privacy: 'Privacy',
-    terms: 'Terms',
+    privacy: 'Pribasiya',
+    terms: 'Mga Tuntunin',
     ownershipLine:
       'Mananatiling sa iyo ang mga account mo. Pwedeng i-disconnect si Chatsuki kahit kailan sa Facebook Settings at sa Google Account mo.',
   },
@@ -710,7 +746,7 @@ export const TL_COPY: SiteCopy = {
       'Mag-sign in para ikonekta ang Facebook Page, Google Calendar & Sheet, at Telegram alerts mo. Libre ang pag-log in, at magbabayad ka lang kapag kinumpirma mo ang ₱5,500 pilot.',
     businessLabel: 'Pangalan ng negosyo',
     businessPlaceholder: 'hal. Kape Kalma Cafe',
-    emailLabel: 'Google account email',
+    emailLabel: 'Email ng Google account',
     emailPlaceholder: 'ikaw@gmail.com',
     submitBtn: 'Magpatuloy gamit ang Google',
     errorMissingBusiness: 'Ilagay muna ang pangalan ng negosyo mo.',
@@ -719,7 +755,7 @@ export const TL_COPY: SiteCopy = {
   dashboard: {
     backToSite: 'Bumalik sa site',
     logout: 'Mag-log out',
-    eyebrow: 'Pilot setup dashboard',
+    eyebrow: 'Dashboard ng pilot setup',
     heading: 'Ang tatlong koneksyon mo',
     subtitleSuffix: 'Tapusin ang pagkonekta ng mga account sa baba. Libre ang pag-log in at pag-connect.',
     connectedCounterSuffix: 'sa 3 nakakonekta',
@@ -741,7 +777,7 @@ export const TL_COPY: SiteCopy = {
         disconnectBtn: 'I-disconnect ang Google',
       },
       telegram: {
-        title: '3. Telegram Alerts',
+        title: '3. Mga Alerto sa Telegram',
         body: 'Nagpapadala ng agarang booking alert at reminder update direkta sa phone mo.',
         inputLabel: 'Telegram username',
         connectBtn: 'Ikonekta ang Telegram',
@@ -779,6 +815,25 @@ export const TL_COPY: SiteCopy = {
       'Kung ano lang ang nakasulat sa nakakonektang price sheet mo ang binabanggit ng bot, at hindi ito nagko-confirm ng booking hangga’t hindi ibinibigay ng customer ang pangalan, mobile number, at gustong schedule.',
       'Suporta at mga tanong: epimetheus.support@gmail.com.',
     ],
+  },
+  widget: {
+    openLabel: 'Makipag-chat kay Chatsuki',
+    closeLabel: 'Isara ang chat',
+    dismissLabel: 'Isara ang pagbati',
+    title: 'Chatsuki',
+    onlineLabel: 'Online ngayon',
+    greeting:
+      'Kumusta, ako si Chatsuki, ang front desk ng site na ito. Magtanong ka tungkol sa presyo, paano ito gumagana, o paano simulan ang pilot.',
+    chipsPrices: 'Presyo',
+    chipsHow: 'Paano gumagana',
+    chipsWho: 'Para kanino',
+    chipsStart: 'Simulan ang pilot',
+    leadCancelLabel: 'Kanselahin',
+    inputPlaceholder: 'I-type ang mensahe mo…',
+    inputLabel: 'Mensahe kay Chatsuki',
+    sendLabel: 'Ipadala',
+    capReached:
+      'Marami na tayong napag-usapan sa chat na ito. Para sa iba pa, mag-email sa epimetheus.support@gmail.com o pindutin ang Simulan ang pilot at magse-set up tayo ng tawag.',
   },
 };
 

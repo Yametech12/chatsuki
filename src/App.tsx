@@ -18,9 +18,55 @@ const DashboardPage = lazy(() =>
 const LegalModal = lazy(() =>
   import('./components/LegalModal').then((m) => ({ default: m.LegalModal })),
 );
+// The in-site front desk widget is code-split too (GT-233): the landing
+// page ships only its floating button weight inside the main bundle's lazy
+// boundary; the panel and chat logic load on first paint of the widget.
+const ChatWidget = lazy(() =>
+  import('./components/ChatWidget').then((m) => ({ default: m.ChatWidget })),
+);
 
 function ViewFallback() {
   return <div className="min-h-screen bg-canvas" aria-hidden="true" />;
+}
+
+/*
+  GT-233 sign of life: one business type at a time, rotating through the
+  same ten names the Problems section lists (the copy's own strings, so the
+  rotation follows the language toggle and invents nothing). Decorative:
+  the full list is readable in the Problems section, so this is aria-hidden.
+  Under reduced motion it rests on the first type.
+*/
+function BusinessTypeRotator({ types }: { types: string[] }) {
+  const [index, setIndex] = useState(0);
+  const [reducedMotion] = useState<boolean>(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+
+  useEffect(() => {
+    if (reducedMotion || types.length < 2) return;
+    const id = window.setInterval(() => {
+      if (!document.hidden) {
+        setIndex((current) => (current + 1) % types.length);
+      }
+    }, 2400);
+    return () => window.clearInterval(id);
+  }, [reducedMotion, types.length]);
+
+  return (
+    <div className="mt-6 flex min-h-7 items-center gap-3" aria-hidden="true">
+      <span className="pulse-dot">
+        <span className="pulse-ring" />
+      </span>
+      <span
+        key={`${types[0] ?? ''}-${index}`}
+        className="rotator-word font-serif text-xl leading-snug text-ink"
+      >
+        {types[index]}
+      </span>
+    </div>
+  );
 }
 
 type AppView = 'landing' | 'login' | 'dashboard';
@@ -42,6 +88,7 @@ export default function App() {
   const [language, setLanguage] = useState<SiteLanguage>(readInitialLanguage);
   const [userEmail, setUserEmail] = useState('owner@kapekalma.ph');
   const [businessName, setBusinessName] = useState('Kape Kalma Cafe');
+  const [signedIn, setSignedIn] = useState(false);
   const [legalDoc, setLegalDoc] = useState<'privacy' | 'terms' | null>(null);
 
   const copy = getCopy(language);
@@ -60,7 +107,13 @@ export default function App() {
   };
 
   const openLogin = () => {
-    setView('login');
+    // GT-233 defect fix: once the demo sign-in has happened, the entry
+    // points lead to the Dashboard instead of asking for a login again.
+    if (signedIn) {
+      setView('dashboard');
+    } else {
+      setView('login');
+    }
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
 
@@ -77,6 +130,7 @@ export default function App() {
         onSuccess={(email, bizName) => {
           setUserEmail(email);
           setBusinessName(bizName);
+          setSignedIn(true);
           setView('dashboard');
           window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
         }}
@@ -96,7 +150,10 @@ export default function App() {
         userEmail={userEmail}
         businessName={businessName}
         onBackToSite={() => setView('landing')}
-        onLogout={() => setView('landing')}
+        onLogout={() => {
+          setSignedIn(false);
+          setView('landing');
+        }}
         />
       </Suspense>
     );
@@ -147,7 +204,11 @@ export default function App() {
               onClick={openLogin}
               className="min-h-[44px] min-w-[44px] inline-flex items-center px-2 hover:text-accent hover:underline underline-offset-4 active:scale-[0.98] transition-[color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
             >
-              {copy.nav.login}
+              {signedIn ? (
+                <span className="max-w-[180px] truncate">{businessName}</span>
+              ) : (
+                copy.nav.login
+              )}
             </button>
           </nav>
 
@@ -200,7 +261,14 @@ export default function App() {
       <main>
         {/* Hero Section */}
         <section className="relative overflow-hidden py-6 sm:py-16 lg:py-24 bg-canvas">
-          {/* Graded Hero Backdrop: cafe photo graded into deep warm obsidian with quiet highlight tone + readability scrim */}
+          {/* Graded Hero Backdrop: cafe photo graded into deep warm obsidian.
+              GT-233 defect fix: the GT-232 grade buried the photo (0.32
+              opacity under three scrims read as near-black). The photo now
+              carries real presence on the right and lower hero, while the
+              left text zone keeps a heavy scrim so headline, subtext, and
+              muted lines stay at or above their measured contrast floors
+              (ink on canvas 17.11:1, muted on canvas 5.65:1). The showcase
+              cards are opaque, so no text sits directly on the photo. */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 overflow-hidden bg-gradient-to-br from-surface via-canvas to-card"
@@ -216,7 +284,7 @@ export default function App() {
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
               }}
-              className="h-full w-full object-cover object-center opacity-[0.32] grayscale-[60%] sepia-[22%] contrast-[1.1] brightness-[0.78]"
+              className="h-full w-full object-cover object-center opacity-[0.55] grayscale-[30%] sepia-[20%] contrast-[1.06] brightness-[0.95]"
             />
             <div
               className="absolute inset-0 mix-blend-soft-light"
@@ -229,14 +297,14 @@ export default function App() {
               className="absolute inset-0"
               style={{
                 background:
-                  'linear-gradient(180deg, rgba(14, 14, 16, 0.8) 0%, rgba(14, 14, 16, 0.58) 44%, var(--color-canvas) 100%)',
+                  'linear-gradient(180deg, rgba(14, 14, 16, 0.78) 0%, rgba(14, 14, 16, 0.4) 44%, var(--color-canvas) 100%)',
               }}
             />
             <div
               className="absolute inset-0"
               style={{
                 background:
-                  'linear-gradient(90deg, rgba(14, 14, 16, 0.94) 0%, rgba(14, 14, 16, 0.78) 54%, rgba(14, 14, 16, 0.84) 100%)',
+                  'linear-gradient(90deg, rgba(14, 14, 16, 0.95) 0%, rgba(14, 14, 16, 0.84) 50%, rgba(14, 14, 16, 0.58) 100%)',
               }}
             />
           </div>
@@ -305,6 +373,10 @@ export default function App() {
                     </li>
                   ))}
                 </ul>
+
+                <BusinessTypeRotator
+                  types={copy.problems.businessTypes.map((biz) => biz.type)}
+                />
               </div>
             </div>
           </div>
@@ -372,6 +444,10 @@ export default function App() {
 
       <Suspense fallback={null}>
         <LegalModal doc={legalDoc} copy={copy.legal} onClose={() => setLegalDoc(null)} />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <ChatWidget copy={copy.widget} language={language} onStartPilot={openLogin} />
       </Suspense>
     </div>
   );

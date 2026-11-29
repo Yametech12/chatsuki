@@ -50,7 +50,7 @@ export function ProblemsSection({ copy }: ProblemsSectionProps) {
             </h2>
           </div>
 
-          <div className="lg:col-span-7 divide-y divide-line rounded-3xl border border-line bg-card px-6 sm:px-8 transition-[border-color] duration-state ease-press hover:border-accent/35">
+          <div className="card-lift lg:col-span-7 divide-y divide-line rounded-3xl border border-line bg-card px-6 sm:px-8">
             {copy.items.map((item, idx) => {
               const Icon = PROBLEM_ICONS[idx] ?? MessageSquare;
               return (
@@ -84,7 +84,7 @@ export function ProblemsSection({ copy }: ProblemsSectionProps) {
               return (
                 <div
                   key={biz.type}
-                  className={`flex items-start gap-4 rounded-2xl border border-line p-6 transition-[border-color] duration-state ease-press hover:border-accent/35 ${spanClass}`}
+                  className={`card-lift flex items-start gap-4 rounded-2xl border border-line p-6 ${spanClass}`}
                 >
                   <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-canvas text-muted">
                     <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />

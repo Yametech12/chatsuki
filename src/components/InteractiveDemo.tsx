@@ -119,7 +119,7 @@ export function InteractiveDemo({
 
         <div className="mt-12 sm:mt-16 grid gap-6 lg:gap-8 lg:grid-cols-12 items-start">
           {/* Left: Price Sheet + Controls */}
-          <div className="lg:col-span-5 rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)] transition-[border-color] duration-state ease-press hover:border-accent/35">
+          <div className="card-lift lg:col-span-5 rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)]">
             <div className="flex items-center justify-between gap-4 pb-4 border-b border-line">
               <div className="flex items-center gap-2.5">
                 <Tag className="h-4 w-4 text-muted shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -191,7 +191,7 @@ export function InteractiveDemo({
           </div>
 
           {/* Right: Messenger Preview */}
-          <div className="lg:col-span-7 rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)] transition-[border-color] duration-state ease-press hover:border-accent/35">
+          <div className="card-lift lg:col-span-7 rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)]">
             <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-line">
               <div className="flex items-center gap-3">
                 <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-muted">
@@ -247,7 +247,7 @@ export function InteractiveDemo({
                       type="button"
                       onClick={() => handleSelectBookingStep(stepStage)}
                       aria-pressed={isCurrent}
-                      className={`min-h-[44px] min-w-[44px] rounded-full px-4 py-2 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                      className={`min-h-[44px] min-w-[44px] rounded-full px-4 py-2 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${isCurrent ? 'chip-pop' : ''} ${
                         isCurrent
                           ? 'border border-accent/80 bg-card text-accent'
                           : reached
@@ -274,7 +274,7 @@ export function InteractiveDemo({
               {conversation.messages.map((msg) => (
                 <div
                   key={msg.id}
-                  className={`flex flex-col ${
+                  className={`bubble-in flex flex-col ${
                     msg.sender === 'customer' ? 'items-end' : 'items-start'
                   }`}
                 >
@@ -297,7 +297,7 @@ export function InteractiveDemo({
 
             {conversation.confirmed && conversation.sync && (
               <div
-                className="mt-6 rounded-2xl border border-accent/35 bg-canvas p-4 sm:p-5 space-y-3"
+                className="bubble-in mt-6 rounded-2xl border border-accent/35 bg-canvas p-4 sm:p-5 space-y-3"
                 data-testid="demo-booking-sync"
               >
                 <p className="text-xs font-semibold text-accent">{copy.syncHeading}</p>

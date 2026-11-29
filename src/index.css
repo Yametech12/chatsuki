@@ -89,6 +89,7 @@
   /* Motion: easing by job */
   --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-press: cubic-bezier(0, 0, 0.2, 1);
+  --ease-breathe: cubic-bezier(0.37, 0, 0.63, 1);
 
   /* Motion: durations by job (generates duration-state for components;
      added in the UI pass so component transitions consume a token) */
@@ -252,6 +253,21 @@
     border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
   }
 
+  /* GT-233: physical hover lift for cards, desktop pointers only. Touch and
+     keyboard users get the resting state; nothing here moves layout. */
+  .card-lift {
+    transition-property: transform, box-shadow, border-color;
+    transition-duration: var(--motion-duration-state);
+    transition-timing-function: var(--ease-press);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .card-lift:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-card-raised);
+      border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
+    }
+  }
+
   .field-input {
     min-height: var(--spacing-tap-min);
     width: 100%;
@@ -345,6 +361,200 @@
 
   .hero-confirm-chip {
     animation: chatsuki-chip-settle var(--motion-duration-chip) var(--ease-editorial) var(--motion-delay-chip) both;
+  }
+}
+
+/* GT-233 living front desk: the hero demo plays as a real conversation loop.
+   Every animation below is gated to no-preference; the global reduce rule at
+   the end of this file is the second lock, and the HeroShowcase state machine
+   renders the completed state statically under reduced motion. */
+
+/* Chat bubbles and the demo sync panel rise in as they land */
+@keyframes chatsuki-bubble-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Bot typing indicator dots */
+@keyframes chatsuki-typing-dot {
+  0% {
+    opacity: 0.35;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+/* Caret while the customer message types in */
+@keyframes chatsuki-caret {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.1;
+  }
+}
+
+/* Presence ring on the bot avatar and the business type rotator */
+@keyframes chatsuki-pulse-ring {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+/* Slow champagne breathing behind the hero composition */
+@keyframes chatsuki-breathe {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+/* Sync rows on the confirmation card light up one by one */
+@keyframes chatsuki-row-pop {
+  0% {
+    transform: scale(1);
+  }
+  55% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Demo step chips pop when they become the current step */
+@keyframes chatsuki-chip-pop {
+  0% {
+    transform: scale(0.88);
+  }
+  55% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Rotating business type word swaps */
+@keyframes chatsuki-word-swap {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.bubble-in {
+  opacity: 1;
+}
+
+.typing-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: var(--color-muted);
+}
+
+.pulse-dot {
+  position: relative;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background-color: var(--color-accent);
+}
+
+.pulse-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 1.5px solid var(--color-accent);
+  pointer-events: none;
+}
+
+/* Confirmation card sync rows: dim until their turn in the sequence */
+.sync-row {
+  opacity: 0.38;
+  transition-property: opacity;
+  transition-duration: 320ms;
+  transition-timing-function: var(--ease-editorial);
+}
+.sync-row.is-lit {
+  opacity: 1;
+}
+
+/* The stage fades out as one piece when the loop resets */
+.hero-stage-fade {
+  transition-property: opacity;
+  transition-duration: 420ms;
+  transition-timing-function: var(--ease-editorial);
+}
+
+.rotator-word {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bubble-in {
+    animation: chatsuki-bubble-in 380ms var(--ease-editorial) both;
+  }
+
+  .typing-dot {
+    animation: chatsuki-typing-dot 450ms var(--ease-editorial) infinite alternate;
+  }
+
+  .type-caret {
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    margin-left: 2px;
+    vertical-align: -0.15em;
+    background-color: var(--color-accent);
+    animation: chatsuki-caret 450ms var(--ease-editorial) infinite alternate;
+  }
+
+  .pulse-ring {
+    animation: chatsuki-pulse-ring 2400ms var(--ease-editorial) infinite;
+  }
+
+  .hero-glow-breathe {
+    transform-origin: 55% 45%;
+    animation: chatsuki-breathe 7000ms var(--ease-breathe) infinite alternate;
+  }
+
+  .sync-row.is-lit .sync-row-icon {
+    animation: chatsuki-row-pop 320ms var(--ease-editorial) both;
+  }
+
+  .chip-pop {
+    animation: chatsuki-chip-pop 260ms var(--ease-editorial) both;
+  }
+
+  .rotator-word {
+    animation: chatsuki-word-swap 450ms var(--ease-editorial) both;
   }
 }
 
