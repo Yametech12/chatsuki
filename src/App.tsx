@@ -226,9 +226,9 @@ export default function App() {
 
           <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
             {/* Phone: Headline -> Layered 2D Showcase (visible first screen) -> Details/CTAs. Desktop: 2-column split */}
-            <div className="grid gap-y-6 lg:gap-y-6 gap-x-12 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:items-start">
+            <div className="grid gap-y-6 lg:gap-y-6 gap-x-10 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:items-start">
               {/* Headline block */}
-              <div className="lg:col-span-6 lg:col-start-1 lg:row-start-1 text-left">
+              <div className="lg:col-span-5 lg:col-start-1 lg:row-start-1 text-left">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#D4AF6A]">
                   {copy.hero.eyebrow}
                 </p>
@@ -238,18 +238,20 @@ export default function App() {
                 </h1>
               </div>
 
-              {/* Hero Engine: Layered 2D Composition */}
-              <div className="lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:row-span-2 lg:pt-1">
+              {/* Hero Engine: Layered 2D Composition. The showcase takes 7 of
+                  12 columns (was 6) so the proof, not the pitch, is the
+                  largest object in the first screen. */}
+              <div className="lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:row-span-2 lg:pt-1">
                 <HeroShowcase copy={copy.hero.showcase} />
               </div>
 
               {/* Supporting copy, CTAs, and trust lines */}
-              <div className="lg:col-span-6 lg:col-start-1 lg:row-start-2 text-left">
+              <div className="lg:col-span-5 lg:col-start-1 lg:row-start-2 text-left">
                 <p className="text-base sm:text-lg leading-relaxed text-[#F5F1E8]/90">
                   {copy.hero.subtext}
                 </p>
 
-                <p className="mt-4 text-base font-medium text-[#D4AF6A]">{copy.hero.localLine}</p>
+                <p className="mt-4 text-base font-medium text-[#F5F1E8]">{copy.hero.localLine}</p>
 
                 <p className="mt-2 text-sm text-[#8E8B80]">{copy.hero.audienceLine}</p>
 
