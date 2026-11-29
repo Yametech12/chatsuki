@@ -1,0 +1,176 @@
+import { useState } from 'react';
+import { AlertCircle, ArrowLeft, Check } from 'lucide-react';
+import type { SiteCopy, SiteLanguage } from '../i18n/copy';
+
+interface LoginPageProps {
+  copy: SiteCopy['login'];
+  trustItems: SiteCopy['hero']['trustItems'];
+  brand: string;
+  language: SiteLanguage;
+  onLanguageChange: (language: SiteLanguage) => void;
+  onSuccess: (email: string, businessName: string) => void;
+  onBack: () => void;
+}
+
+export function LoginPage({
+  copy,
+  trustItems,
+  brand,
+  language,
+  onLanguageChange,
+  onSuccess,
+  onBack,
+}: LoginPageProps) {
+  const [businessName, setBusinessName] = useState('Kape Kalma Cafe');
+  const [email, setEmail] = useState('owner@kapekalma.ph');
+  const [error, setError] = useState('');
+
+  const handleContinue = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanEmail = email.trim();
+    const cleanBusiness = businessName.trim();
+    if (!cleanBusiness) {
+      setError(copy.errorMissingBusiness);
+      return;
+    }
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setError(copy.errorInvalidEmail);
+      return;
+    }
+    setError('');
+    onSuccess(cleanEmail, cleanBusiness);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0E0E10] text-[#F5F1E8] flex flex-col">
+      <header className="border-b border-[#2C2C33] bg-[#1A1A1F]/92 backdrop-blur-md">
+        <div className="mx-auto max-w-6xl px-3 min-[375px]:px-4 sm:px-6 py-3 flex flex-wrap min-[360px]:flex-nowrap items-center justify-between gap-2 sm:gap-4">
+          <button
+            type="button"
+            onClick={onBack}
+            className="min-h-[44px] inline-flex items-center font-serif text-base min-[375px]:text-lg font-semibold tracking-tight text-[#F5F1E8] hover:text-[#D4AF6A] active:scale-[0.98] transition-[color,transform] duration-200 ease-out cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1A1F] rounded px-1"
+          >
+            {brand}
+          </button>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div
+              className="inline-flex items-center gap-1 rounded-full border border-[#2C2C33] bg-[#0E0E10] p-1"
+              role="group"
+              aria-label="Site language"
+            >
+              <button
+                type="button"
+                onClick={() => onLanguageChange('en')}
+                aria-pressed={language === 'en'}
+                className={`min-h-[44px] min-w-[44px] rounded-full px-2.5 sm:px-3 py-2 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] ${
+                  language === 'en'
+                    ? 'border border-[#D4AF6A]/65 bg-[#232329] text-[#D4AF6A]'
+                    : 'border border-transparent text-[#8E8B80] hover:text-[#F5F1E8]'
+                }`}
+              >
+                <span className="sm:hidden">EN</span>
+                <span className="hidden sm:inline">English</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onLanguageChange('tl')}
+                aria-pressed={language === 'tl'}
+                className={`min-h-[44px] min-w-[44px] rounded-full px-2.5 sm:px-3 py-2 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] ${
+                  language === 'tl'
+                    ? 'border border-[#D4AF6A]/65 bg-[#232329] text-[#D4AF6A]'
+                    : 'border border-transparent text-[#8E8B80] hover:text-[#F5F1E8]'
+                }`}
+              >
+                <span className="sm:hidden">TL</span>
+                <span className="hidden sm:inline">Tagalog</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={onBack}
+              className="min-h-[44px] min-w-[44px] inline-flex items-center gap-1.5 px-2 text-xs sm:text-sm font-medium text-[#8E8B80] hover:text-[#D4AF6A] active:scale-[0.98] transition-[color,transform] duration-200 ease-out cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1A1F] rounded"
+            >
+              <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>{copy.backToSite}</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-16">
+        <div className="w-full max-w-md rounded-3xl border border-[#2C2C33] bg-[#232329] p-6 sm:p-8 shadow-[0_28px_72px_-16px_rgba(0,0,0,0.8)] transition-[border-color] duration-200 ease-out hover:border-[#D4AF6A]/35">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8E8B80]">
+            {copy.eyebrow}
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold text-[#F5F1E8]">{copy.heading}</h1>
+          <p className="mt-3 text-sm leading-relaxed text-[#8E8B80]">{copy.subtitle}</p>
+
+          <form onSubmit={handleContinue} className="mt-6 space-y-4">
+            <div>
+              <label
+                htmlFor="login-business-name"
+                className="block text-xs font-medium text-[#8E8B80]"
+              >
+                {copy.businessLabel}
+              </label>
+              <input
+                id="login-business-name"
+                type="text"
+                value={businessName}
+                onChange={(e) => setBusinessName(e.target.value)}
+                placeholder={copy.businessPlaceholder}
+                className="mt-2 min-h-[44px] w-full rounded-2xl border border-[#2C2C33] bg-[#0E0E10] px-4 py-2.5 text-sm text-[#F5F1E8] placeholder:text-[#8E8B80] focus:border-[#D4AF6A] focus:outline-none transition-colors duration-200 ease-out"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="login-google-email"
+                className="block text-xs font-medium text-[#8E8B80]"
+              >
+                {copy.emailLabel}
+              </label>
+              <input
+                id="login-google-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={copy.emailPlaceholder}
+                className="mt-2 min-h-[44px] w-full rounded-2xl border border-[#2C2C33] bg-[#0E0E10] px-4 py-2.5 text-sm text-[#F5F1E8] placeholder:text-[#8E8B80] focus:border-[#D4AF6A] focus:outline-none transition-colors duration-200 ease-out"
+              />
+            </div>
+
+            {error && (
+              <p role="alert" className="flex items-center gap-2 text-xs font-medium text-[#C9715C]">
+                <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span>{error}</span>
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="mt-2 min-h-[48px] w-full rounded-full bg-[#D4AF6A] px-6 py-3 text-sm font-semibold text-[#141310] hover:bg-[#E2C182] active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform] duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#232329]"
+            >
+              {copy.submitBtn}
+            </button>
+          </form>
+
+          <ul className="mt-6 pt-6 border-t border-[#2C2C33] space-y-2.5 text-xs text-[#8E8B80]">
+            {trustItems.map((item) => (
+              <li key={item} className="flex items-center gap-2">
+                <Check
+                  className="h-4 w-4 text-[#D4AF6A] shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </main>
+    </div>
+  );
+}

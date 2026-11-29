@@ -1,0 +1,6 @@
+{
+  "name": "Chatsuki",
+  "description": "Messenger front desk for Philippine local businesses: answer prices from your sheet, collect bookings, and send calendar, booking sheet, and Telegram alerts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
