@@ -1,0 +1,61 @@
+# Chatsuki Supabase keep-alive (GitHub Actions side).
+# Install at: .github/workflows/supabase-keepalive.yml in the Chatsuki repo.
+# Required repo secrets: SUPABASE_URL, SUPABASE_ANON_KEY (anon key only, never service_role).
+# Runs every 2 days, well inside Supabase's 7-day inactivity window.
+# Fails loudly on any error; HTTP 540 means the project is already paused
+# and only the owner can restore it from the Supabase dashboard.
+
+name: Supabase Keep Alive
+
+on:
+  schedule:
+    - cron: "0 8 */2 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check secrets are set
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "ERROR: SUPABASE_URL or SUPABASE_ANON_KEY secret is missing. Failing loudly on purpose."
+            exit 1
+          fi
+
+      - name: Real database query (SELECT + INSERT on keepalive)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -e
+          READ_CODE=$(curl -s -o /tmp/read.json -w "%{http_code}" \
+            "$SUPABASE_URL/rest/v1/keepalive?select=id,pinged_at&order=id.desc&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+          echo "SELECT http=$READ_CODE body=$(cat /tmp/read.json)"
+          if [ "$READ_CODE" = "540" ]; then
+            echo "ERROR: Project is PAUSED (HTTP 540). A workflow cannot unpause it. Owner: open the Supabase dashboard and click Restore project."
+            exit 1
+          fi
+          if [ "$READ_CODE" != "200" ]; then
+            echo "ERROR: SELECT failed with HTTP $READ_CODE"
+            exit 1
+          fi
+
+          WRITE_CODE=$(curl -s -o /tmp/write.json -w "%{http_code}" \
+            -X POST "$SUPABASE_URL/rest/v1/keepalive" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            -H "Prefer: return=minimal" \
+            -d '{"source":"github-actions"}')
+          echo "INSERT http=$WRITE_CODE"
+          if [ "$WRITE_CODE" != "201" ]; then
+            echo "ERROR: INSERT failed with HTTP $WRITE_CODE body=$(cat /tmp/write.json)"
+            exit 1
+          fi
+          echo "Keep-alive OK: real database activity recorded."
