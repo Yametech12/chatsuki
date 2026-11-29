@@ -1,4 +1,5 @@
 import { Bell, Calendar, FileSpreadsheet, MessageSquare, Tag } from 'lucide-react';
+import { SectionChip } from './BubbleMark';
 import type { SiteCopy } from '../i18n/copy';
 
 interface ProblemsSectionProps {
@@ -38,7 +39,7 @@ export function ProblemsSection({ copy }: ProblemsSectionProps) {
   return (
     <section
       id="problems"
-      className="relative overflow-hidden py-16 sm:py-24 border-t border-line bg-canvas"
+      className="relative overflow-hidden py-section sm:py-section-lg bg-canvas"
       data-testid="problems-section"
     >
       {/* GT-239 flat decoration: a masked dot grid in the upper right
@@ -57,7 +58,11 @@ export function ProblemsSection({ copy }: ProblemsSectionProps) {
         {/* Asymmetric 12-column editorial split */}
         <div className="grid gap-8 lg:gap-12 lg:grid-cols-12 items-start">
           <div className="lg:col-span-5 lg:sticky lg:top-28">
-            <h2 className="text-heading-md sm:text-heading-lg font-semibold text-ink">
+            <div className="flex items-center gap-3">
+              <SectionChip num="02" />
+              <span aria-hidden="true" className="h-px w-16 bg-line" />
+            </div>
+            <h2 className="mt-5 text-heading-md sm:text-heading-lg font-semibold text-ink">
               {copy.heading}
             </h2>
           </div>
@@ -72,10 +77,7 @@ export function ProblemsSection({ copy }: ProblemsSectionProps) {
               const Icon = PROBLEM_ICONS[idx] ?? MessageSquare;
               return (
                 <article key={item.problem} className="py-5 sm:py-6 flex items-start gap-4">
-                  <span
-                    aria-hidden="true"
-                    className="mt-1 w-7 shrink-0 font-mono text-xs font-medium tabular-nums text-accent"
-                  >
+                  <span aria-hidden="true" className="bubble-num mt-0.5 h-7 min-w-7 px-1 text-xs">
                     {String(idx + 1).padStart(2, '0')}
                   </span>
                   <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-accent">
@@ -104,23 +106,47 @@ export function ProblemsSection({ copy }: ProblemsSectionProps) {
             {copy.businessTypes.map((biz, idx) => {
               const Icon = BUSINESS_TYPE_ICONS[idx] ?? MessageSquare;
               const spanClass = BUSINESS_LAYOUT_SPANS[idx] ?? 'md:col-span-6 bg-card';
+              // GT-242: the lead tile (Cafes, the widest span) takes the
+              // flat accent ground, so the ten tiles stop reading as one
+              // repeated kit: one tile carries the brand at full strength
+              // and the other nine stay quiet. Its text tones are the
+              // measured on-accent pair (11.16 and 7.75 to 1).
+              const lead = idx === 0;
               return (
                 <div
                   key={biz.type}
-                  className={`card-lift shadow-card flex items-start gap-4 rounded-2xl border border-line p-5 sm:p-6 ${spanClass}`}
+                  className={`card-lift flex items-start gap-4 rounded-2xl border p-5 sm:p-6 ${
+                    lead
+                      ? 'border-accent bg-accent shadow-card-raised md:col-span-7'
+                      : `border-line shadow-card ${spanClass}`
+                  }`}
                 >
-                  <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-canvas text-accent">
+                  <span
+                    className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
+                      lead
+                        ? 'border-white/30 bg-white/10 text-white'
+                        : 'border-line bg-canvas text-accent'
+                    }`}
+                  >
                     <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
                     <span
                       aria-hidden="true"
-                      className="font-mono text-micro font-medium tabular-nums text-accent"
+                      className={`font-mono text-micro font-medium tabular-nums ${
+                        lead ? 'text-on-accent-muted' : 'text-accent'
+                      }`}
                     >
                       {String(idx + 1).padStart(2, '0')}
                     </span>
-                    <p className="mt-1 text-sm sm:text-base leading-relaxed text-muted">
-                      <span className="font-semibold text-ink">{biz.type}:</span>{' '}
+                    <p
+                      className={`mt-1 text-sm sm:text-base leading-relaxed ${
+                        lead ? 'text-on-accent-muted' : 'text-muted'
+                      }`}
+                    >
+                      <span className={`font-semibold ${lead ? 'text-white' : 'text-ink'}`}>
+                        {biz.type}:
+                      </span>{' '}
                       {biz.description}
                     </p>
                   </div>

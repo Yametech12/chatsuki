@@ -297,6 +297,17 @@ export function HeroShowcase({ copy }: HeroShowcaseProps) {
           className="hero-confirm-sequence hero-stage-fade border-gradient-hairline relative ml-3 sm:ml-12 mt-5 sm:mt-6 rounded-2xl bg-card p-4 sm:p-6 shadow-[inset_0_1px_0_rgba(248,249,253,0.07),0_28px_72px_-12px_rgba(82,32,129,0.30),0_0_72px_-22px_rgba(82,32,129,0.25)]"
           style={{ opacity: stageOpacity }}
         >
+          {/* GT-242: the confirmation is the desk's own message in the
+              composition, so it carries the bubble tail at its top edge,
+              in its own surface and frame tone. */}
+          <span
+            aria-hidden="true"
+            className="absolute -top-[9px] left-10 h-4 w-4 rotate-45 rounded-[4px] border-l border-t bg-card"
+            style={{
+              borderColor:
+                'color-mix(in srgb, var(--color-brand-deep) 42%, var(--color-line))',
+            }}
+          />
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-line">
             <div className="flex items-center gap-3 min-w-0">
               <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-accent/40 bg-surface text-accent">

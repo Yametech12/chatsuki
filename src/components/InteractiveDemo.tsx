@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bell, Calendar, FileSpreadsheet, MessageSquare, Send, Tag } from 'lucide-react';
+import { SectionChip } from './BubbleMark';
 import type { SiteCopy, SiteLanguage } from '../i18n/copy';
 import {
   DEFAULT_TASTING_PRICE,
@@ -186,14 +187,45 @@ export function InteractiveDemo({
   return (
     <section
       id="demo"
-      className="py-20 sm:py-28 border-t border-line bg-surface"
+      className="relative overflow-hidden py-section sm:py-section-lg bg-accent"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl sm:text-4xl font-semibold text-ink">
+      {/* GT-242: the demo section is the page's one full-bleed moment.
+          The product works on a stage of its own flat color, edge to
+          edge, and the two white instruments (price sheet, Messenger
+          preview) read as the lit desk on it. Decoration stays in the
+          product's own geometry: a white dot field dissolving at the
+          lower left and one oversized bubble outline at the upper
+          right, both at whisper strength. */}
+      <div
+        aria-hidden="true"
+        className="dot-grid-light absolute bottom-0 left-0 h-44 w-72 opacity-70"
+        style={{
+          maskImage:
+            'radial-gradient(closest-side at 0% 100%, black, transparent)',
+          WebkitMaskImage:
+            'radial-gradient(closest-side at 0% 100%, black, transparent)',
+        }}
+      />
+      <svg
+        aria-hidden="true"
+        className="absolute -right-16 -top-10 h-64 w-64 opacity-[0.10]"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="#FFFFFF"
+        strokeWidth="0.7"
+      >
+        <path d="M5.5 3h13A2.5 2.5 0 0 1 21 5.5v8a2.5 2.5 0 0 1-2.5 2.5H12l-5.2 4.2c-.35.28-.8.02-.8-.4V16H5.5A2.5 2.5 0 0 1 3 13.5v-8A2.5 2.5 0 0 1 5.5 3Z" />
+      </svg>
+      <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="max-w-2xl">
+          <div className="flex items-center gap-3">
+            <SectionChip num="01" tone="stage" />
+            <span aria-hidden="true" className="h-px flex-1 bg-white/25" />
+          </div>
+          <h2 className="mt-5 text-heading-md sm:text-heading-lg font-semibold text-on-accent">
             {copy.heading}
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-muted">{copy.subtitle}</p>
+          <p className="mt-4 text-lede leading-relaxed text-on-accent-muted">{copy.subtitle}</p>
         </div>
 
         <div className="mt-12 sm:mt-16 grid gap-6 lg:gap-8 lg:grid-cols-12 items-start">
@@ -282,7 +314,7 @@ export function InteractiveDemo({
                 <button
                   type="button"
                   onClick={handleAskAgain}
-                  className={`min-h-[44px] min-w-[44px] rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform,box-shadow] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
+                  className={`min-h-[44px] min-w-[44px] rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-accent-ink shadow-press hover:bg-accent-hover active:translate-y-[2px] active:shadow-press-active transition-[background-color,transform,box-shadow] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
                     priceDirty
                       ? 'shadow-[0_0_0_3px_rgba(82,32,129,0.22),0_10px_28px_-10px_rgba(82,32,129,0.35)]'
                       : ''
@@ -501,9 +533,9 @@ export function InteractiveDemo({
           </div>
         </div>
 
-        <div className="mx-auto mt-12 sm:mt-16 max-w-3xl text-center space-y-4 text-base leading-relaxed text-ink">
+        <div className="mx-auto mt-12 sm:mt-16 max-w-3xl text-center space-y-4 text-base leading-relaxed text-on-accent">
           <p>{copy.belowPrimary}</p>
-          <p className="text-sm text-muted">{copy.belowSecondary}</p>
+          <p className="text-sm text-on-accent-muted">{copy.belowSecondary}</p>
         </div>
       </div>
     </section>

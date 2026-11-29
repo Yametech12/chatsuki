@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Check, FileSpreadsheet } from 'lucide-react';
+import { BubbleGlyph } from './components/BubbleMark';
 import { HeroShowcase } from './components/HeroShowcase';
 import { HowItWorks } from './components/HowItWorks';
 import { InteractiveDemo } from './components/InteractiveDemo';
@@ -163,7 +164,10 @@ export default function App() {
     <div id="top" className="min-h-screen bg-canvas text-ink">
       {/* Top Navigation */}
       <header className="sticky top-0 z-40 border-b border-line bg-surface/92 backdrop-blur-md">
-        <div className="mx-auto max-w-6xl px-3 min-[375px]:px-4 sm:px-6 py-2.5 flex flex-wrap min-[360px]:flex-nowrap items-center justify-between gap-2 sm:gap-4">
+        {/* GT-242 masthead rule: a flat accent edge across the very top,
+            the letterhead device that opens the page. */}
+        <div aria-hidden="true" className="h-[3px] bg-accent" />
+        <div className="mx-auto max-w-6xl px-3 min-[375px]:px-4 sm:px-6 py-1.5 flex flex-wrap min-[360px]:flex-nowrap items-center justify-between gap-2 sm:gap-4">
           <a
             href="#top"
             className="min-h-[44px] inline-flex items-center gap-2.5 font-serif text-base min-[375px]:text-lg sm:text-xl font-semibold tracking-tight text-ink whitespace-nowrap shrink-0 hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded px-1"
@@ -184,32 +188,32 @@ export default function App() {
           >
             <a
               href="#demo"
-              className="min-h-[44px] inline-flex items-center px-2 hover:text-accent hover:underline underline-offset-4 active:scale-[0.98] transition-[color,transform] duration-state ease-press whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
+              className="min-h-[44px] inline-flex items-center px-2 hover:text-accent link-underline active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
             >
               {copy.nav.demo}
             </a>
             <a
               href="#problems"
-              className="min-h-[44px] inline-flex items-center px-2 hover:text-accent hover:underline underline-offset-4 active:scale-[0.98] transition-[color,transform] duration-state ease-press whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
+              className="min-h-[44px] inline-flex items-center px-2 hover:text-accent link-underline active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
             >
               {copy.nav.problems}
             </a>
             <a
               href="#how-it-works"
-              className="min-h-[44px] inline-flex items-center px-2 hover:text-accent hover:underline underline-offset-4 active:scale-[0.98] transition-[color,transform] duration-state ease-press whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
+              className="min-h-[44px] inline-flex items-center px-2 hover:text-accent link-underline active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
             >
               {copy.nav.howItWorks}
             </a>
             <a
               href="#pricing"
-              className="min-h-[44px] inline-flex items-center px-2 hover:text-accent hover:underline underline-offset-4 active:scale-[0.98] transition-[color,transform] duration-state ease-press whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
+              className="min-h-[44px] inline-flex items-center px-2 hover:text-accent link-underline active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
             >
               {copy.nav.pricing}
             </a>
             <button
               type="button"
               onClick={openLogin}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center px-2 hover:text-accent hover:underline underline-offset-4 active:scale-[0.98] transition-[color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center px-2 hover:text-accent link-underline active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
             >
               {signedIn ? (
                 <span className="max-w-[180px] truncate">{businessName}</span>
@@ -257,7 +261,7 @@ export default function App() {
             <button
               type="button"
               onClick={openLogin}
-              className="min-h-[44px] min-w-[44px] rounded-full bg-accent px-3 min-[375px]:px-4 sm:px-5 py-2.5 text-micro min-[375px]:text-xs sm:text-sm font-semibold text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+              className="min-h-[44px] min-w-[44px] rounded-full bg-accent px-3 min-[375px]:px-4 sm:px-5 py-2.5 text-micro min-[375px]:text-xs sm:text-sm font-semibold text-accent-ink shadow-press hover:bg-accent-hover active:translate-y-[2px] active:shadow-press-active transition-[background-color,box-shadow,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
             >
               {copy.nav.startPilot}
             </button>
@@ -272,7 +276,7 @@ export default function App() {
               field. GT-239 re-grades the GT-238 stack for the white
               theme, and flattens it by owner order: no gradient paints
               anything anymore. The photo is brightened and warmed by the
-              hero-photo-grade filter chain in index.css, then two flat
+              hero-photo-duotone filter chain in index.css (GT-242), then two flat
               tint layers (the mascot's blue, then its deep purple, each
               under a tenth strength) settle its edges into the palette.
               Two blurred flat tint discs (blue upper right, deep purple
@@ -303,10 +307,14 @@ export default function App() {
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
               }}
-              className="hero-photo-grade h-full w-full object-cover object-center opacity-[0.85]"
+              className="hero-photo-duotone h-full w-full object-cover object-center opacity-[0.9]"
             />
             <div className="absolute inset-0 bg-brand-blue opacity-[0.07]" />
             <div className="absolute inset-0 bg-brand-deep opacity-[0.06]" />
+            {/* GT-242 duotone cast: one flat deep purple layer blended
+                as pure color over the half-grayscaled photo, so the
+                plate reads art-directed into the mascot's palette. */}
+            <div className="absolute inset-0 bg-brand-deep opacity-[0.16] mix-blend-color" />
             <div className="hero-glow-blue hero-glow-breathe absolute -top-32 right-[-10%] h-[480px] w-[480px] rounded-full opacity-50" />
             <div className="hero-glow-purple absolute bottom-[-20%] right-[22%] h-[420px] w-[420px] rounded-full opacity-40" />
             <div
@@ -353,11 +361,15 @@ export default function App() {
             <div className="grid gap-y-6 lg:gap-y-6 gap-x-10 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:items-start">
               {/* Headline block */}
               <div className="lg:col-span-5 lg:col-start-1 lg:row-start-1 text-left">
-                <p className="text-xs font-semibold uppercase tracking-eyebrow text-accent">
+                {/* GT-242: the eyebrow loses its tracked all-caps chrome
+                    and takes the product's own marker instead, the flat
+                    bubble glyph beside the authored label. */}
+                <p className="flex items-center gap-2 text-xs font-semibold text-accent">
+                  <BubbleGlyph className="h-4 w-4 shrink-0" />
                   {copy.hero.eyebrow}
                 </p>
 
-                <h1 className="mt-3 text-display-lg sm:text-display-xl lg:text-display-2xl font-semibold tracking-display text-ink">
+                <h1 className="mt-4 text-display-lg sm:text-display-xl lg:text-display-hero font-semibold tracking-display text-ink">
                   {copy.hero.headline}
                 </h1>
               </div>
@@ -383,7 +395,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={openLogin}
-                    className="min-h-[48px] min-w-[44px] rounded-full bg-accent px-8 py-3 text-base font-semibold text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                    className="min-h-[48px] min-w-[44px] rounded-full bg-accent px-8 py-3 text-base font-semibold text-accent-ink shadow-press hover:bg-accent-hover active:translate-y-[2px] active:shadow-press-active transition-[background-color,box-shadow,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
                   >
                     {copy.hero.primaryCta}
                   </button>
@@ -433,56 +445,66 @@ export default function App() {
 
       {/* Footer */}
       <footer className="border-t border-line bg-surface py-footer sm:py-footer-lg">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 text-center space-y-4 text-sm text-muted">
-          <div
-            aria-hidden="true"
-            className="mx-auto h-px w-24 rounded-full bg-accent opacity-70"
-          />
-          <p className="flex flex-col items-center justify-center gap-3 font-medium text-ink">
-            <img
-              src="/brand/icon-192.png"
-              alt=""
-              width={192}
-              height={192}
-              className="h-10 w-10 rounded-xl shrink-0 bg-white ring-1 ring-line shadow-[0_2px_8px_-2px_rgba(82,32,129,0.25)]"
-            />
-            <span className="font-serif text-lg">{copy.footer.mainLine}</span>
-          </p>
-          <p className="flex flex-wrap items-center justify-center gap-2">
-            <span>{copy.footer.madeBy}</span>
-            <span className="text-muted" aria-hidden="true">
-              ·
-            </span>
-            <button
-              type="button"
-              onClick={() => setLegalDoc('privacy')}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-2 underline underline-offset-4 hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
-            >
-              <FileSpreadsheet
-                className="h-4 w-4 text-muted"
-                strokeWidth={1.75}
+        {/* GT-242: the footer becomes a company colophon. Brand block on
+            the left, legal links on the right, and a ruled bottom row
+            carrying the credit and the ownership line. Same strings,
+            editorial arrangement. */}
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 text-sm text-muted">
+          <div className="flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
+            <div className="space-y-4">
+              <div
                 aria-hidden="true"
+                className="h-[3px] w-24 rounded-full bg-accent"
               />
-              <span>{copy.footer.privacy}</span>
-            </button>
-            <span className="text-muted" aria-hidden="true">
-              ·
-            </span>
-            <button
-              type="button"
-              onClick={() => setLegalDoc('terms')}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-2 underline underline-offset-4 hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
+              <p className="flex items-center gap-3 font-medium text-ink">
+                <img
+                  src="/brand/icon-192.png"
+                  alt=""
+                  width={192}
+                  height={192}
+                  className="h-10 w-10 rounded-xl shrink-0 bg-white ring-1 ring-line shadow-[0_2px_8px_-2px_rgba(82,32,129,0.25)]"
+                />
+                <span className="font-serif text-lg">{copy.footer.mainLine}</span>
+              </p>
+              <p className="text-xs text-muted max-w-md leading-relaxed">
+                {copy.footer.ownershipLine}
+              </p>
+            </div>
+            <nav
+              aria-label="Legal"
+              className="flex flex-wrap items-center gap-2 sm:justify-end"
             >
-              <FileSpreadsheet
-                className="h-4 w-4 text-muted"
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              <span>{copy.footer.terms}</span>
-            </button>
-          </p>
-          <p className="text-xs text-muted max-w-xl mx-auto leading-relaxed">
-            {copy.footer.ownershipLine}
+              <button
+                type="button"
+                onClick={() => setLegalDoc('privacy')}
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-2 underline underline-offset-4 hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
+              >
+                <FileSpreadsheet
+                  className="h-4 w-4 text-muted"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span>{copy.footer.privacy}</span>
+              </button>
+              <span className="text-muted" aria-hidden="true">
+                ·
+              </span>
+              <button
+                type="button"
+                onClick={() => setLegalDoc('terms')}
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-2 underline underline-offset-4 hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
+              >
+                <FileSpreadsheet
+                  className="h-4 w-4 text-muted"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span>{copy.footer.terms}</span>
+              </button>
+            </nav>
+          </div>
+          <p className="mt-10 border-t border-line pt-6 text-xs text-muted">
+            {copy.footer.madeBy}
           </p>
         </div>
       </footer>

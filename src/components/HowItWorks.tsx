@@ -1,4 +1,5 @@
 import { Bell, Calendar, MessageSquare } from 'lucide-react';
+import { BubbleGlyph, SectionChip } from './BubbleMark';
 import type { SiteCopy } from '../i18n/copy';
 
 interface HowItWorksProps {
@@ -11,36 +12,49 @@ export function HowItWorks({ copy }: HowItWorksProps) {
   return (
     <section
       id="how-it-works"
-      className="py-16 sm:py-24 border-t border-line bg-surface"
+      className="py-section sm:py-section-lg border-t border-line bg-surface"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid gap-8 lg:gap-12 lg:grid-cols-12 items-start">
           {/* Left editorial lead */}
           <div className="lg:col-span-5 lg:sticky lg:top-28">
-            <p className="text-xs font-semibold uppercase tracking-eyebrow text-muted">
-              {copy.eyebrow}
-            </p>
-            <h2 className="mt-3 text-heading-md sm:text-heading-lg font-semibold text-ink">
+            <div className="flex items-center gap-3">
+              <SectionChip num="03" />
+              <p className="flex items-center gap-2 text-xs font-semibold text-muted">
+                <BubbleGlyph className="h-3.5 w-3.5 shrink-0 text-accent" />
+                {copy.eyebrow}
+              </p>
+            </div>
+            <h2 className="mt-5 text-heading-md sm:text-heading-lg font-semibold text-ink">
               {copy.heading}
             </h2>
           </div>
 
-          {/* Right sequenced 3-step rail. GT-238: each step is now a canvas
-              depth card sunk into the surface section, with the step number
-              promoted to a large serif numeral so the sequence reads at a
-              glance. Copy strings are unchanged. */}
-          <ol className="lg:col-span-7 space-y-4 sm:space-y-5">
+          {/* Right sequenced 3-step rail. GT-242: the three steps stop
+              sharing one card recipe. The first step, where the product
+              connects, spans the rail at full width with the hairline
+              frame and a larger title; the two steps it feeds sit side
+              by side below it at standard weight. The sequence is real,
+              so the big serif numerals stay. Copy strings are unchanged. */}
+          <ol className="lg:col-span-7 grid gap-4 sm:gap-5 md:grid-cols-2">
             {copy.steps.map((step, idx) => {
               const Icon = STEP_ICONS[idx] ?? MessageSquare;
+              const lead = idx === 0;
               return (
                 <li
                   key={step.num}
-                  className="card-lift shadow-card rounded-3xl border border-line bg-canvas p-5 sm:p-6"
+                  className={`card-lift shadow-card rounded-3xl border bg-canvas ${
+                    lead
+                      ? 'border-gradient-hairline md:col-span-2 p-6 sm:p-8'
+                      : 'border-line p-5 sm:p-6'
+                  }`}
                 >
                   <div className="flex items-start gap-4 sm:gap-5">
                     <span
                       aria-hidden="true"
-                      className="font-serif text-heading-lg font-semibold tabular-nums leading-none text-accent"
+                      className={`font-serif font-semibold tabular-nums leading-none text-accent ${
+                        lead ? 'text-display-lg' : 'text-heading-lg'
+                      }`}
                     >
                       {step.num}
                     </span>
@@ -49,7 +63,13 @@ export function HowItWorks({ copy }: HowItWorksProps) {
                         <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-card text-accent">
                           <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                         </span>
-                        <h3 className="text-title font-semibold text-ink">{step.title}</h3>
+                        <h3
+                          className={`font-semibold text-ink ${
+                            lead ? 'text-heading-sm' : 'text-title'
+                          }`}
+                        >
+                          {step.title}
+                        </h3>
                       </div>
                       <p className="mt-3 text-base leading-relaxed text-muted">{step.body}</p>
                     </div>

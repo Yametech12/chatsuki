@@ -1,4 +1,5 @@
 import { CalendarCheck2, FileSpreadsheet, Mail, Tag } from 'lucide-react';
+import { SectionChip } from './BubbleMark';
 import type { SiteCopy } from '../i18n/copy';
 
 interface PilotPricingProps {
@@ -12,13 +13,15 @@ export function PilotPricing({ copy, onStartPilot }: PilotPricingProps) {
   return (
     <section
       id="pricing"
-      className="relative overflow-hidden py-16 sm:py-24 border-t border-line bg-canvas"
+      className="relative overflow-hidden py-section sm:py-section-lg border-t border-line bg-canvas"
     >
-      {/* GT-239 flat decoration: concentric arcs in flat deep purple
-          and blue strokes behind the heading, echoing the hero. */}
+      {/* GT-239 flat decoration, GT-242 placement: concentric arcs in
+          flat deep purple and blue strokes, pushed into the section's
+          top corner at whisper strength so they texture the margin
+          instead of crossing the heading and subtitle. */}
       <svg
         aria-hidden="true"
-        className="absolute -left-44 top-6 h-[400px] w-[400px] opacity-45"
+        className="absolute -left-56 -top-24 h-[400px] w-[400px] opacity-30"
         viewBox="0 0 200 200"
         fill="none"
       >
@@ -28,7 +31,11 @@ export function PilotPricing({ copy, onStartPilot }: PilotPricingProps) {
       </svg>
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
-          <h2 className="text-heading-md sm:text-heading-lg font-semibold text-ink">
+          <div className="flex items-center gap-3">
+            <SectionChip num="04" />
+            <span aria-hidden="true" className="h-px w-16 bg-line" />
+          </div>
+          <h2 className="mt-5 text-heading-md sm:text-heading-lg font-semibold text-ink">
             {copy.heading}
           </h2>
           <p className="mt-4 text-lede text-muted">{copy.subtitle}</p>
@@ -42,13 +49,22 @@ export function PilotPricing({ copy, onStartPilot }: PilotPricingProps) {
             {copy.parts.map((part, idx) => {
               const Icon = PHASE_ICONS[idx] ?? FileSpreadsheet;
               return (
-                <article key={part.label} className="py-5 sm:py-6 flex items-start gap-4">
+                <article
+                  key={part.label}
+                  className={`flex items-start gap-4 ${idx === 0 ? 'py-7 sm:py-8' : 'py-5 sm:py-6'}`}
+                >
                   <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-card text-accent">
                     <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
                     <p className="font-mono text-xs font-medium text-accent">{part.label}</p>
-                    <h3 className="mt-1 text-title font-semibold text-ink">{part.title}</h3>
+                    <h3
+                      className={`mt-1 font-semibold text-ink ${
+                        idx === 0 ? 'text-heading-sm' : 'text-title'
+                      }`}
+                    >
+                      {part.title}
+                    </h3>
                     <p className="mt-2 text-base leading-relaxed text-muted">{part.body}</p>
                   </div>
                 </article>
@@ -60,9 +76,20 @@ export function PilotPricing({ copy, onStartPilot }: PilotPricingProps) {
               flat deep purple is spent in exactly two places here, the
               hairline frame and the primary CTA, so the price figure in
               plain ink stays the loudest element. Prices are unchanged. */}
-          <div className="card-lift border-gradient-hairline bg-card lg:col-span-6 rounded-3xl p-6 sm:p-8 shadow-card-raised">
+          <div className="card-lift border-gradient-hairline relative bg-card lg:col-span-6 rounded-3xl p-6 sm:p-8 shadow-card-raised">
+            {/* GT-242: the commitment panel speaks, so it gets the
+                bubble's tail: one small rotated square at its top edge
+                in the panel's own surface and frame tone. */}
+            <span
+              aria-hidden="true"
+              className="absolute -top-[9px] left-12 h-4 w-4 rotate-45 rounded-[4px] border-l border-t bg-card"
+              style={{
+                borderColor:
+                  'color-mix(in srgb, var(--color-brand-deep) 42%, var(--color-line))',
+              }}
+            />
             <div className="flex flex-wrap items-baseline gap-3">
-              <span className="font-serif text-price font-semibold tracking-display tabular-nums text-ink">
+              <span className="font-serif text-price sm:text-display-xl font-semibold tracking-display tabular-nums text-ink">
                 {copy.pilotAmount}
               </span>
               <span className="font-mono text-xs font-semibold text-accent">

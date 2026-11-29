@@ -1,6 +1,64 @@
 @import "tailwindcss";
 
 /*
+  GT-242: the three voices are self-hosted. Each file is a true static
+  instance (instanced locally from the variable masters, so no two
+  weights share a hash), subset to the glyphs the site's own copy uses,
+  peso sign included. Fraunces keeps its optical sizing axis, so the
+  display voice sharpens as it grows. Total payload for all seven
+  files: 132,972 bytes, under the 150 KB font cap.
+*/
+@font-face {
+  font-family: "Fraunces";
+  src: url("/fonts/fraunces-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fraunces";
+  src: url("/fonts/fraunces-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/jakarta-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/jakarta-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/jakarta-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+/*
   Chatsuki design tokens. Single source of truth for visual values.
   Names are by job, never by the value they hold today.
   Palette history: obsidian and champagne (GT-20261129-232) replaced by
@@ -34,6 +92,11 @@
   --color-accent: #522081;
   --color-accent-hover: #43196B;
   --color-accent-ink: #FFFFFF;
+  /* Text tones for the one full-bleed accent ground (the demo stage,
+     GT-242). White on #522081 measures 11.16:1; the muted lavender
+     #DAD3F2 measures 7.75:1 on it. Both pass AA for normal text. */
+  --color-on-accent: #FFFFFF;
+  --color-on-accent-muted: #DAD3F2;
   /* Warning stays a warm terracotta, the one warm note against the white
      field; #AE4E2C measures 5.35:1 on canvas and card, 4.87:1 on surface. */
   --color-warning: #AE4E2C;
@@ -51,6 +114,8 @@
   --color-brand-deep: #522081;
 
   /* Type scale by job (values as used in code today) */
+  --text-display-hero: 4.5rem;
+  --text-display-hero--line-height: 1;
   --text-display-2xl: 3.75rem;
   --text-display-2xl--line-height: 1.04;
   --text-display-xl: 3.5rem;
@@ -107,6 +172,13 @@
   --shadow-card: 0 20px 50px -16px rgba(82, 32, 129, 0.14);
   --shadow-card-raised: 0 28px 72px -16px rgba(82, 32, 129, 0.18);
   --shadow-modal: 0 28px 72px rgba(82, 32, 129, 0.25);
+  /* GT-242 button craft: the primary action carries a physical bottom
+     edge in the darker step of its own color; the press collapses the
+     edge as the button travels down onto it. One shadow token for the
+     resting state, one for the pressed state, shared by .btn-primary
+     and the hand-rolled primary buttons in the hero and demo. */
+  --shadow-press: 0 2px 0 0 #43196B, 0 14px 28px -12px rgba(82, 32, 129, 0.38);
+  --shadow-press-active: 0 0 0 0 #43196B, 0 4px 10px -6px rgba(82, 32, 129, 0.3);
 
   /* Motion: easing by job */
   --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
@@ -163,6 +235,9 @@
     letter-spacing: var(--tracking-display);
     line-height: 1.08;
     text-wrap: balance;
+    /* GT-242: the self-hosted Fraunces keeps its optical sizing axis;
+       let the browser pick the optical instance for the rendered size. */
+    font-optical-sizing: auto;
   }
 
   /* Display line height comes from the display token, so an unsized h1 does
@@ -206,26 +281,31 @@
     color: #FFFFFF;
     font-weight: 600;
     cursor: pointer;
-    transition-property: filter, transform;
+    box-shadow: var(--shadow-press);
+    transition-property: background-color, box-shadow, transform;
     transition-duration: var(--motion-duration-state);
     transition-timing-function: var(--ease-press);
   }
   .btn-primary:hover {
-    filter: brightness(1.08);
+    background-color: var(--color-accent-hover);
   }
   .btn-primary:active {
-    transform: translateY(1px) scale(0.98);
+    transform: translateY(2px);
+    box-shadow: var(--shadow-press-active);
   }
   .btn-primary:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px var(--color-canvas), 0 0 0 4px var(--color-accent);
+    box-shadow:
+      0 0 0 2px var(--color-canvas),
+      0 0 0 4px var(--color-accent),
+      var(--shadow-press);
   }
   .btn-primary:disabled {
     background-color: var(--color-card);
     color: var(--color-muted);
     cursor: not-allowed;
     transform: none;
-    filter: none;
+    box-shadow: none;
   }
 
   .btn-secondary {
@@ -377,12 +457,15 @@
       color-mix(in srgb, var(--color-brand-deep) 42%, var(--color-line));
   }
 
-  /* GT-239 hero grade: the cafe photo is brightened and warmed in CSS
-     for the white theme, so the blend overlays in the hero stack tint
-     its edges violet instead of duotoning it into darkness. Zero added
-     first-load weight; the JPG is unchanged. */
-  .hero-photo-grade {
-    filter: brightness(1.07) saturate(1.15) contrast(0.97);
+  /* GT-242 hero grade: the cafe photo is art-directed into the palette.
+     The filter chain pulls it halfway to grayscale and lifts it for the
+     white field; the flat deep purple layer above it in the hero stack
+     (mix-blend-mode: color) then re-hues what is left, so the photograph
+     reads as a deliberate flat-purple duotone plate instead of a stock
+     photo under a wash. Zero added first-load weight; the JPG is
+     unchanged. */
+  .hero-photo-duotone {
+    filter: grayscale(0.5) contrast(1.05) brightness(1.09) saturate(0.95);
   }
 
   /* GT-238 hero glows, GT-239 flattened: flat brand tint discs softened
@@ -417,6 +500,48 @@
       transparent 1.6px
     );
     background-size: 22px 22px;
+  }
+
+  /* GT-242: the same dot geometry in white, for the demo's purple stage.
+     Decorative only; pair with a radial mask so the field dissolves. */
+  .dot-grid-light {
+    background-image: radial-gradient(
+      circle,
+      rgba(255, 255, 255, 0.22) 1.5px,
+      transparent 1.6px
+    );
+    background-size: 22px 22px;
+  }
+
+  /* GT-242 bubble numeral: the section and ledger marker drawn from the
+     product's own shape. A filled speech bubble (three generous corners,
+     one tight tail corner, the same tail language as the chat bubbles)
+     carrying a white mono numeral on the flat accent. The marker system
+     for the whole page: sections, ledger rows, and step rails all read
+     their numbers from this one device. */
+  .bubble-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 9px 9px 9px 3px;
+    background-color: var(--color-accent);
+    color: #FFFFFF;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* GT-242 nav underline: a rule that grows from the left under the
+     label on hover, drawn as an inset shadow so it never shifts layout.
+     Pairs with the hover color change the nav links already carry. */
+  .link-underline {
+    transition-property: color, box-shadow, transform;
+    transition-duration: var(--motion-duration-state);
+    transition-timing-function: var(--ease-press);
+  }
+  .link-underline:hover {
+    box-shadow: inset 0 -2px 0 0 var(--color-accent);
   }
 }
 
