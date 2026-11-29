@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { AlertCircle, ArrowLeft, Check } from 'lucide-react';
 import type { SiteCopy, SiteLanguage } from '../i18n/copy';
+import { isSupabaseConfigured } from '../lib/supabaseClient';
+import { signInWithGoogle } from '../lib/auth';
 
 interface LoginPageProps {
   copy: SiteCopy['login'];
@@ -25,8 +27,15 @@ export function LoginPage({
   const [email, setEmail] = useState('owner@kapekalma.ph');
   const [error, setError] = useState('');
 
-  const handleContinue = (e: React.FormEvent) => {
+  const handleContinue = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSupabaseConfigured) {
+      const { error: oauthError } = await signInWithGoogle();
+      if (oauthError) {
+        setError(oauthError.message);
+      }
+      return;
+    }
     const cleanEmail = email.trim();
     const cleanBusiness = businessName.trim();
     if (!cleanBusiness) {

@@ -6,6 +6,9 @@ import { InteractiveDemo } from './components/InteractiveDemo';
 import { PilotPricing } from './components/PilotPricing';
 import { ProblemsSection } from './components/ProblemsSection';
 import { getCopy, type SiteLanguage } from './i18n/copy';
+import { isSupabaseConfigured, supabaseClient } from './lib/supabaseClient';
+import { getSession, onSessionChange, signOutSupabase } from './lib/auth';
+import { getOwnBusiness } from './lib/data';
 
 // Route-level views and the legal modal are code-split (Phase 3, GT-232):
 // the landing page ships without them; each loads on first navigation.
@@ -97,6 +100,37 @@ export default function App() {
     document.documentElement.lang = language === 'tl' ? 'tl' : 'en';
   }, [language]);
 
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabaseClient) return;
+    let cancelled = false;
+    const applySession = async (session: Awaited<ReturnType<typeof getSession>>) => {
+      if (cancelled) return;
+      if (!session) return;
+      setSignedIn(true);
+      if (session.user.email) setUserEmail(session.user.email);
+      if (supabaseClient && session.user.id) {
+        try {
+          const business = await getOwnBusiness(supabaseClient, session.user.id);
+          if (!cancelled && business?.name) setBusinessName(business.name);
+        } catch {
+          // Fall back gracefully to the current business name.
+        }
+      }
+    };
+    void getSession().then(applySession).catch(() => undefined);
+    const { unsubscribe } = onSessionChange((_event, session) => {
+      if (session) {
+        void applySession(session);
+      } else if (!cancelled) {
+        setSignedIn(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, []);
+
   const handleLanguageChange = (nextLanguage: SiteLanguage) => {
     setLanguage(nextLanguage);
     try {
@@ -139,6 +173,28 @@ export default function App() {
     );
   }
 
+  if (view === 'dashboard' && !signedIn) {
+    return (
+      <Suspense fallback={<ViewFallback />}>
+        <LoginPage
+          copy={copy.login}
+          trustItems={copy.hero.trustItems}
+          brand={copy.nav.brand}
+          language={language}
+          onLanguageChange={handleLanguageChange}
+          onBack={() => setView('landing')}
+          onSuccess={(email, bizName) => {
+            setUserEmail(email);
+            setBusinessName(bizName);
+            setSignedIn(true);
+            setView('dashboard');
+            window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   if (view === 'dashboard') {
     return (
       <Suspense fallback={<ViewFallback />}>
@@ -151,6 +207,9 @@ export default function App() {
         businessName={businessName}
         onBackToSite={() => setView('landing')}
         onLogout={() => {
+          if (isSupabaseConfigured) {
+            void signOutSupabase().catch(() => undefined);
+          }
           setSignedIn(false);
           setView('landing');
         }}
