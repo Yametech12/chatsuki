@@ -47,24 +47,24 @@ export function DashboardPage({
   };
 
   return (
-    <div className="min-h-screen bg-[#0E0E10] text-[#F5F1E8] flex flex-col">
-      <header className="border-b border-[#2C2C33] bg-[#1A1A1F]/92 backdrop-blur-md">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col">
+      <header className="border-b border-line bg-surface/92 backdrop-blur-md">
         <div className="mx-auto max-w-6xl px-3 min-[375px]:px-4 sm:px-6 py-3 flex flex-wrap min-[360px]:flex-nowrap items-center justify-between gap-2 sm:gap-3">
           <button
             type="button"
             onClick={onBackToSite}
-            className="min-h-[44px] inline-flex items-center font-serif text-base min-[375px]:text-lg font-semibold tracking-tight text-[#F5F1E8] hover:text-[#D4AF6A] active:scale-[0.98] transition-[color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1A1F] rounded px-1"
+            className="min-h-[44px] inline-flex items-center font-serif text-base min-[375px]:text-lg font-semibold tracking-tight text-ink hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded px-1"
           >
             {brand}
           </button>
 
           <div className="flex items-center gap-1.5 sm:gap-3 text-sm">
-            <span className="hidden md:inline text-[#8E8B80] truncate max-w-[200px]">
+            <span className="hidden md:inline text-muted truncate max-w-[200px]">
               {userEmail}
             </span>
 
             <div
-              className="inline-flex items-center gap-1 rounded-full border border-[#2C2C33] bg-[#0E0E10] p-1"
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas p-1"
               role="group"
               aria-label="Site language"
               data-testid="dashboard-language-toggle"
@@ -73,10 +73,10 @@ export function DashboardPage({
                 type="button"
                 onClick={() => onLanguageChange('en')}
                 aria-pressed={language === 'en'}
-                className={`min-h-[44px] min-w-[44px] rounded-full px-2.5 sm:px-3 py-2 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] ${
+                className={`min-h-[44px] min-w-[44px] rounded-full px-2.5 sm:px-3 py-2 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   language === 'en'
-                    ? 'border border-[#D4AF6A]/65 bg-[#232329] text-[#D4AF6A]'
-                    : 'border border-transparent text-[#8E8B80] hover:text-[#F5F1E8]'
+                    ? 'border border-accent/65 bg-card text-accent'
+                    : 'border border-transparent text-muted hover:text-ink'
                 }`}
               >
                 <span className="sm:hidden">EN</span>
@@ -86,10 +86,10 @@ export function DashboardPage({
                 type="button"
                 onClick={() => onLanguageChange('tl')}
                 aria-pressed={language === 'tl'}
-                className={`min-h-[44px] min-w-[44px] rounded-full px-2.5 sm:px-3 py-2 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] ${
+                className={`min-h-[44px] min-w-[44px] rounded-full px-2.5 sm:px-3 py-2 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   language === 'tl'
-                    ? 'border border-[#D4AF6A]/65 bg-[#232329] text-[#D4AF6A]'
-                    : 'border border-transparent text-[#8E8B80] hover:text-[#F5F1E8]'
+                    ? 'border border-accent/65 bg-card text-accent'
+                    : 'border border-transparent text-muted hover:text-ink'
                 }`}
               >
                 <span className="sm:hidden">TL</span>
@@ -100,7 +100,7 @@ export function DashboardPage({
             <button
               type="button"
               onClick={onBackToSite}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center gap-1.5 px-2 text-xs sm:text-sm font-medium text-[#8E8B80] hover:text-[#D4AF6A] active:scale-[0.98] transition-[color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1A1F] rounded"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center gap-1.5 px-2 text-xs sm:text-sm font-medium text-muted hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               <span className="hidden min-[375px]:inline">{copy.backToSite}</span>
@@ -110,7 +110,7 @@ export function DashboardPage({
               type="button"
               onClick={onLogout}
               aria-label={copy.logout}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 rounded-full border border-[#2C2C33] px-3 py-2 text-xs font-medium text-[#8E8B80] hover:border-[#D4AF6A]/60 hover:text-[#F5F1E8] active:scale-[0.98] transition-[border-color,color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1A1F]"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 rounded-full border border-line px-3 py-2 text-xs font-medium text-muted hover:border-accent/60 hover:text-ink active:scale-[0.98] transition-[border-color,color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
             >
               <LogOut className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               <span className="hidden sm:inline">{copy.logout}</span>
@@ -120,24 +120,24 @@ export function DashboardPage({
       </header>
 
       <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 py-12 sm:py-16">
-        <div className="flex flex-wrap items-end justify-between gap-4 pb-8 border-b border-[#2C2C33]">
+        <div className="flex flex-wrap items-end justify-between gap-4 pb-8 border-b border-line">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8E8B80]">
+            <p className="text-xs font-semibold uppercase tracking-eyebrow text-muted">
               {copy.eyebrow}
             </p>
-            <h1 className="mt-2 text-3xl sm:text-4xl font-semibold text-[#F5F1E8]">
+            <h1 className="mt-2 text-3xl sm:text-4xl font-semibold text-ink">
               {copy.heading}
             </h1>
-            <p className="mt-2 text-sm sm:text-base text-[#8E8B80]">
+            <p className="mt-2 text-sm sm:text-base text-muted">
               {businessName} · {copy.subtitleSuffix}
             </p>
           </div>
 
           <div className="text-left lg:text-right">
-            <p className="font-mono text-sm font-semibold tabular-nums text-[#D4AF6A]">
+            <p className="font-mono text-sm font-semibold tabular-nums text-accent">
               {connectedCount} {copy.connectedCounterSuffix}
             </p>
-            <p className="mt-1 text-xs text-[#8E8B80]">{copy.ownershipHint}</p>
+            <p className="mt-1 text-xs text-muted">{copy.ownershipHint}</p>
           </div>
         </div>
 
@@ -145,32 +145,32 @@ export function DashboardPage({
           {/* Left column: 3 sequential account connection rows */}
           <div className="lg:col-span-7 space-y-6">
             {/* 1. Facebook Page */}
-            <article className="rounded-3xl border border-[#2C2C33] bg-[#232329] p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)] transition-[border-color] duration-200 ease-out hover:border-[#D4AF6A]/35">
+            <article className="rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)] transition-[border-color] duration-state ease-press hover:border-accent/35">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-3.5 min-w-0">
                   <span
-                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border bg-[#1A1A1F] transition-colors duration-200 ease-out ${
+                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border bg-surface transition-colors duration-state ease-press ${
                       connections.facebook
-                        ? 'border-[#D4AF6A]/45 text-[#D4AF6A]'
-                        : 'border-[#2C2C33] text-[#8E8B80]'
+                        ? 'border-accent/45 text-accent'
+                        : 'border-line text-muted'
                     }`}
                   >
                     <MessageSquare className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-lg font-semibold text-[#F5F1E8]">
+                      <h2 className="text-lg font-semibold text-ink">
                         {copy.cards.facebook.title}
                       </h2>
                       <span
                         className={`text-xs font-semibold ${
-                          connections.facebook ? 'text-[#D4AF6A]' : 'text-[#8E8B80]'
+                          connections.facebook ? 'text-accent' : 'text-muted'
                         }`}
                       >
                         · {connections.facebook ? copy.connectedBadge : copy.notConnectedBadge}
                       </span>
                     </div>
-                    <p className="mt-1 text-sm leading-relaxed text-[#8E8B80]">
+                    <p className="mt-1 text-sm leading-relaxed text-muted">
                       {copy.cards.facebook.body}
                     </p>
                   </div>
@@ -179,7 +179,7 @@ export function DashboardPage({
 
               <div className="mt-4 flex flex-col sm:flex-row sm:items-end gap-3">
                 <div className="flex-1 min-w-0">
-                  <label htmlFor="fb-page-input" className="block text-xs font-medium text-[#8E8B80]">
+                  <label htmlFor="fb-page-input" className="block text-xs font-medium text-muted">
                     {copy.cards.facebook.inputLabel}
                   </label>
                   <input
@@ -187,17 +187,17 @@ export function DashboardPage({
                     type="text"
                     value={facebookPageName}
                     onChange={(e) => setFacebookPageName(e.target.value)}
-                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#2C2C33] bg-[#0E0E10] px-3 py-2 text-sm text-[#F5F1E8] focus:border-[#D4AF6A] focus:outline-none transition-colors duration-200 ease-out"
+                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none transition-colors duration-state ease-press"
                   />
                 </div>
 
                 <button
                   type="button"
                   onClick={() => toggleConnection('facebook')}
-                  className={`min-h-[44px] min-w-[44px] rounded-full px-5 py-2.5 text-xs font-semibold active:translate-y-[1px] active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#232329] ${
+                  className={`min-h-[44px] min-w-[44px] rounded-full px-5 py-2.5 text-xs font-semibold active:translate-y-[1px] active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
                     connections.facebook
-                      ? 'border border-[#2C2C33] bg-[#1A1A1F] text-[#F5F1E8] hover:border-[#D4AF6A]/60 hover:bg-[#0E0E10]'
-                      : 'bg-[#D4AF6A] text-[#141310] hover:bg-[#E2C182]'
+                      ? 'border border-line bg-surface text-ink hover:border-accent/60 hover:bg-canvas'
+                      : 'bg-accent text-accent-ink hover:bg-accent-hover'
                   }`}
                 >
                   {connections.facebook
@@ -208,32 +208,32 @@ export function DashboardPage({
             </article>
 
             {/* 2. Google Calendar & Sheet */}
-            <article className="rounded-3xl border border-[#2C2C33] bg-[#232329] p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)] transition-[border-color] duration-200 ease-out hover:border-[#D4AF6A]/35">
+            <article className="rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)] transition-[border-color] duration-state ease-press hover:border-accent/35">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex items-start gap-3.5 min-w-0 flex-1">
                   <span
-                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border bg-[#1A1A1F] transition-colors duration-200 ease-out ${
+                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border bg-surface transition-colors duration-state ease-press ${
                       connections.google
-                        ? 'border-[#D4AF6A]/45 text-[#D4AF6A]'
-                        : 'border-[#2C2C33] text-[#8E8B80]'
+                        ? 'border-accent/45 text-accent'
+                        : 'border-line text-muted'
                     }`}
                   >
                     <Calendar className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-lg font-semibold text-[#F5F1E8]">
+                      <h2 className="text-lg font-semibold text-ink">
                         {copy.cards.google.title}
                       </h2>
                       <span
                         className={`text-xs font-semibold ${
-                          connections.google ? 'text-[#D4AF6A]' : 'text-[#8E8B80]'
+                          connections.google ? 'text-accent' : 'text-muted'
                         }`}
                       >
                         · {connections.google ? copy.connectedBadge : copy.notConnectedBadge}
                       </span>
                     </div>
-                    <p className="mt-1 text-sm leading-relaxed text-[#8E8B80]">
+                    <p className="mt-1 text-sm leading-relaxed text-muted">
                       {copy.cards.google.body}
                     </p>
                   </div>
@@ -241,17 +241,17 @@ export function DashboardPage({
               </div>
 
               <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <p className="flex-1 min-w-0 rounded-xl border border-[#2C2C33] bg-[#0E0E10] px-3 py-3 text-xs text-[#F5F1E8] truncate">
+                <p className="flex-1 min-w-0 rounded-xl border border-line bg-canvas px-3 py-3 text-xs text-ink truncate">
                   {userEmail}
                 </p>
 
                 <button
                   type="button"
                   onClick={() => toggleConnection('google')}
-                  className={`min-h-[44px] min-w-[44px] rounded-full px-5 py-2.5 text-xs font-semibold active:translate-y-[1px] active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#232329] ${
+                  className={`min-h-[44px] min-w-[44px] rounded-full px-5 py-2.5 text-xs font-semibold active:translate-y-[1px] active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
                     connections.google
-                      ? 'border border-[#2C2C33] bg-[#1A1A1F] text-[#F5F1E8] hover:border-[#D4AF6A]/60 hover:bg-[#0E0E10]'
-                      : 'bg-[#D4AF6A] text-[#141310] hover:bg-[#E2C182]'
+                      ? 'border border-line bg-surface text-ink hover:border-accent/60 hover:bg-canvas'
+                      : 'bg-accent text-accent-ink hover:bg-accent-hover'
                   }`}
                 >
                   {connections.google ? copy.cards.google.disconnectBtn : copy.cards.google.connectBtn}
@@ -260,32 +260,32 @@ export function DashboardPage({
             </article>
 
             {/* 3. Telegram Alerts */}
-            <article className="rounded-3xl border border-[#2C2C33] bg-[#232329] p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)] transition-[border-color] duration-200 ease-out hover:border-[#D4AF6A]/35">
+            <article className="rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)] transition-[border-color] duration-state ease-press hover:border-accent/35">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-3.5 min-w-0">
                   <span
-                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border bg-[#1A1A1F] transition-colors duration-200 ease-out ${
+                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border bg-surface transition-colors duration-state ease-press ${
                       connections.telegram
-                        ? 'border-[#D4AF6A]/45 text-[#D4AF6A]'
-                        : 'border-[#2C2C33] text-[#8E8B80]'
+                        ? 'border-accent/45 text-accent'
+                        : 'border-line text-muted'
                     }`}
                   >
                     <Bell className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-lg font-semibold text-[#F5F1E8]">
+                      <h2 className="text-lg font-semibold text-ink">
                         {copy.cards.telegram.title}
                       </h2>
                       <span
                         className={`text-xs font-semibold ${
-                          connections.telegram ? 'text-[#D4AF6A]' : 'text-[#8E8B80]'
+                          connections.telegram ? 'text-accent' : 'text-muted'
                         }`}
                       >
                         · {connections.telegram ? copy.connectedBadge : copy.notConnectedBadge}
                       </span>
                     </div>
-                    <p className="mt-1 text-sm leading-relaxed text-[#8E8B80]">
+                    <p className="mt-1 text-sm leading-relaxed text-muted">
                       {copy.cards.telegram.body}
                     </p>
                   </div>
@@ -294,7 +294,7 @@ export function DashboardPage({
 
               <div className="mt-4 flex flex-col sm:flex-row sm:items-end gap-3">
                 <div className="flex-1 min-w-0">
-                  <label htmlFor="tg-handle-input" className="block text-xs font-medium text-[#8E8B80]">
+                  <label htmlFor="tg-handle-input" className="block text-xs font-medium text-muted">
                     {copy.cards.telegram.inputLabel}
                   </label>
                   <input
@@ -302,17 +302,17 @@ export function DashboardPage({
                     type="text"
                     value={telegramHandle}
                     onChange={(e) => setTelegramHandle(e.target.value)}
-                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#2C2C33] bg-[#0E0E10] px-3 py-2 text-sm text-[#F5F1E8] focus:border-[#D4AF6A] focus:outline-none transition-colors duration-200 ease-out"
+                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none transition-colors duration-state ease-press"
                   />
                 </div>
 
                 <button
                   type="button"
                   onClick={() => toggleConnection('telegram')}
-                  className={`min-h-[44px] min-w-[44px] rounded-full px-5 py-2.5 text-xs font-semibold active:translate-y-[1px] active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#232329] ${
+                  className={`min-h-[44px] min-w-[44px] rounded-full px-5 py-2.5 text-xs font-semibold active:translate-y-[1px] active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
                     connections.telegram
-                      ? 'border border-[#2C2C33] bg-[#1A1A1F] text-[#F5F1E8] hover:border-[#D4AF6A]/60 hover:bg-[#0E0E10]'
-                      : 'bg-[#D4AF6A] text-[#141310] hover:bg-[#E2C182]'
+                      ? 'border border-line bg-surface text-ink hover:border-accent/60 hover:bg-canvas'
+                      : 'bg-accent text-accent-ink hover:bg-accent-hover'
                   }`}
                 >
                   {connections.telegram
@@ -324,30 +324,30 @@ export function DashboardPage({
           </div>
 
           {/* Right column: Share price list & Confirm Pilot */}
-          <aside className="lg:col-span-5 rounded-3xl border border-[#2C2C33] bg-[#232329] p-6 sm:p-8 space-y-6 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)] transition-[border-color] duration-200 ease-out hover:border-[#D4AF6A]/35">
+          <aside className="lg:col-span-5 rounded-3xl border border-line bg-card p-6 sm:p-8 space-y-6 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)] transition-[border-color] duration-state ease-press hover:border-accent/35">
             <div className="space-y-3">
-              <h2 className="text-xl font-semibold text-[#F5F1E8]">{copy.shareHeading}</h2>
-              <p className="text-sm text-[#8E8B80]">{copy.shareBody}</p>
+              <h2 className="text-xl font-semibold text-ink">{copy.shareHeading}</h2>
+              <p className="text-sm text-muted">{copy.shareBody}</p>
               <textarea
                 rows={4}
                 value={priceListNote}
                 onChange={(e) => setPriceListNote(e.target.value)}
                 placeholder={copy.sharePlaceholder}
                 aria-label={copy.shareAria}
-                className="w-full rounded-2xl border border-[#2C2C33] bg-[#0E0E10] px-4 py-3 text-sm text-[#F5F1E8] placeholder:text-[#8E8B80] focus:border-[#D4AF6A] focus:outline-none transition-colors duration-200 ease-out"
+                className="w-full rounded-2xl border border-line bg-canvas px-4 py-3 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none transition-colors duration-state ease-press"
               />
             </div>
 
-            <div className="rounded-2xl border border-[#2C2C33] bg-[#1A1A1F] p-6">
-              <p className="font-mono text-xs font-semibold text-[#D4AF6A]">{copy.pilotBadge}</p>
-              <p className="mt-2 text-sm text-[#F5F1E8] tabular-nums">{copy.depositNote}</p>
+            <div className="rounded-2xl border border-line bg-surface p-6">
+              <p className="font-mono text-xs font-semibold text-accent">{copy.pilotBadge}</p>
+              <p className="mt-2 text-sm text-ink tabular-nums">{copy.depositNote}</p>
 
               {pilotConfirmed ? (
                 <div
-                  className="mt-5 rounded-2xl border border-[#D4AF6A]/40 bg-[#0E0E10] p-4 text-sm text-[#F5F1E8]"
+                  className="mt-5 rounded-2xl border border-accent/40 bg-canvas p-4 text-sm text-ink"
                   data-testid="pilot-confirmed-banner"
                 >
-                  <div className="flex items-center gap-2 font-semibold text-[#D4AF6A]">
+                  <div className="flex items-center gap-2 font-semibold text-accent">
                     <CheckCircle2
                       className="h-4 w-4 shrink-0"
                       strokeWidth={1.75}
@@ -355,7 +355,7 @@ export function DashboardPage({
                     />
                     {copy.confirmedTitle}
                   </div>
-                  <p className="mt-2 text-xs leading-relaxed text-[#8E8B80]">
+                  <p className="mt-2 text-xs leading-relaxed text-muted">
                     {copy.confirmedBodyPrefix} {userEmail} {copy.confirmedBodySuffix}
                   </p>
                 </div>
@@ -365,15 +365,15 @@ export function DashboardPage({
                     type="button"
                     disabled={!ready}
                     onClick={() => setPilotConfirmed(true)}
-                    className={`mt-5 min-h-[48px] w-full rounded-full px-5 py-3 text-sm font-semibold transition-[background-color,border-color,color,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1A1F] ${
+                    className={`mt-5 min-h-[48px] w-full rounded-full px-5 py-3 text-sm font-semibold transition-[background-color,border-color,color,transform] duration-state ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${
                       ready
-                        ? 'bg-[#D4AF6A] text-[#141310] hover:bg-[#E2C182] active:translate-y-[1px] active:scale-[0.98] cursor-pointer'
-                        : 'border border-[#2C2C33] bg-[#0E0E10] text-[#8E8B80] cursor-not-allowed'
+                        ? 'bg-accent text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] cursor-pointer'
+                        : 'border border-line bg-canvas text-muted cursor-not-allowed'
                     }`}
                   >
                     {copy.confirmBtn}
                   </button>
-                  <p className="mt-3 text-xs text-[#8E8B80]">
+                  <p className="mt-3 text-xs text-muted">
                     {ready
                       ? copy.readyNote
                       : `${copy.incompletePrefix}${connectedCount}${copy.incompleteSuffix}`}

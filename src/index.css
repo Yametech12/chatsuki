@@ -87,6 +87,10 @@
   --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-press: cubic-bezier(0, 0, 0.2, 1);
 
+  /* Motion: durations by job (generates duration-state for components;
+     added in the UI pass so component transitions consume a token) */
+  --transition-duration-state: 200ms;
+
   /* Orchestrated animations by job */
   --animate-confirm-enter: chatsuki-confirm-enter 560ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
   --animate-chip-settle: chatsuki-chip-settle 420ms cubic-bezier(0.16, 1, 0.3, 1) 300ms both;

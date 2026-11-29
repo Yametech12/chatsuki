@@ -11,16 +11,16 @@ export function HowItWorks({ copy }: HowItWorksProps) {
   return (
     <section
       id="how-it-works"
-      className="py-20 sm:py-28 border-t border-[#2C2C33] bg-[#1A1A1F]"
+      className="py-20 sm:py-28 border-t border-line bg-surface"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid gap-8 lg:gap-12 lg:grid-cols-12 items-start">
           {/* Left editorial lead */}
           <div className="lg:col-span-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8E8B80]">
+            <p className="text-xs font-semibold uppercase tracking-eyebrow text-muted">
               {copy.eyebrow}
             </p>
-            <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-[#F5F1E8]">
+            <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-ink">
               {copy.heading}
             </h2>
           </div>
@@ -32,22 +32,22 @@ export function HowItWorks({ copy }: HowItWorksProps) {
               return (
                 <li
                   key={step.num}
-                  className="border-t border-[#2C2C33] pt-6 first:border-t-0 first:pt-0"
+                  className="border-t border-line pt-6 first:border-t-0 first:pt-0"
                 >
                   <div className="flex items-start gap-4">
-                    <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#2C2C33] bg-[#232329] text-[#8E8B80]">
+                    <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-card text-muted">
                       <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
                       <div className="flex items-baseline gap-3">
-                        <span className="font-mono text-xs font-medium tabular-nums text-[#D4AF6A]">
+                        <span className="font-mono text-xs font-medium tabular-nums text-accent">
                           {step.num}
                         </span>
-                        <h3 className="text-lg sm:text-xl font-semibold text-[#F5F1E8]">
+                        <h3 className="text-lg sm:text-xl font-semibold text-ink">
                           {step.title}
                         </h3>
                       </div>
-                      <p className="mt-2 text-base leading-relaxed text-[#8E8B80]">{step.body}</p>
+                      <p className="mt-2 text-base leading-relaxed text-muted">{step.body}</p>
                     </div>
                   </div>
                 </li>

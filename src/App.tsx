@@ -86,49 +86,49 @@ export default function App() {
   }
 
   return (
-    <div id="top" className="min-h-screen bg-[#0E0E10] text-[#F5F1E8]">
+    <div id="top" className="min-h-screen bg-canvas text-ink">
       {/* Top Navigation */}
-      <header className="sticky top-0 z-40 border-b border-[#2C2C33] bg-[#1A1A1F]/92 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-line bg-surface/92 backdrop-blur-md">
         <div className="mx-auto max-w-6xl px-3 min-[375px]:px-4 sm:px-6 py-2.5 flex flex-wrap min-[360px]:flex-nowrap items-center justify-between gap-2 sm:gap-4">
           <a
             href="#top"
-            className="min-h-[44px] inline-flex items-center font-serif text-base min-[375px]:text-lg sm:text-xl font-semibold tracking-tight text-[#F5F1E8] whitespace-nowrap shrink-0 hover:text-[#D4AF6A] active:scale-[0.98] transition-[color,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1A1F] rounded px-1"
+            className="min-h-[44px] inline-flex items-center font-serif text-base min-[375px]:text-lg sm:text-xl font-semibold tracking-tight text-ink whitespace-nowrap shrink-0 hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded px-1"
           >
             {copy.nav.brand}
           </a>
 
           <nav
             aria-label="Primary navigation"
-            className="hidden lg:flex items-center gap-4 text-sm text-[#8E8B80]"
+            className="hidden lg:flex items-center gap-4 text-sm text-muted"
           >
             <a
               href="#demo"
-              className="min-h-[44px] inline-flex items-center px-2 hover:text-[#D4AF6A] hover:underline underline-offset-4 active:scale-[0.98] transition-[color,transform] duration-200 ease-out whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1A1F] rounded"
+              className="min-h-[44px] inline-flex items-center px-2 hover:text-accent hover:underline underline-offset-4 active:scale-[0.98] transition-[color,transform] duration-state ease-press whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
             >
               {copy.nav.demo}
             </a>
             <a
               href="#problems"
-              className="min-h-[44px] inline-flex items-center px-2 hover:text-[#D4AF6A] hover:underline underline-offset-4 active:scale-[0.98] transition-[color,transform] duration-200 ease-out whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1A1F] rounded"
+              className="min-h-[44px] inline-flex items-center px-2 hover:text-accent hover:underline underline-offset-4 active:scale-[0.98] transition-[color,transform] duration-state ease-press whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
             >
               {copy.nav.problems}
             </a>
             <a
               href="#how-it-works"
-              className="min-h-[44px] inline-flex items-center px-2 hover:text-[#D4AF6A] hover:underline underline-offset-4 active:scale-[0.98] transition-[color,transform] duration-200 ease-out whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1A1F] rounded"
+              className="min-h-[44px] inline-flex items-center px-2 hover:text-accent hover:underline underline-offset-4 active:scale-[0.98] transition-[color,transform] duration-state ease-press whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
             >
               {copy.nav.howItWorks}
             </a>
             <a
               href="#pricing"
-              className="min-h-[44px] inline-flex items-center px-2 hover:text-[#D4AF6A] hover:underline underline-offset-4 active:scale-[0.98] transition-[color,transform] duration-200 ease-out whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1A1F] rounded"
+              className="min-h-[44px] inline-flex items-center px-2 hover:text-accent hover:underline underline-offset-4 active:scale-[0.98] transition-[color,transform] duration-state ease-press whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
             >
               {copy.nav.pricing}
             </a>
             <button
               type="button"
               onClick={openLogin}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center px-2 hover:text-[#D4AF6A] hover:underline underline-offset-4 active:scale-[0.98] transition-[color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1A1F] rounded"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center px-2 hover:text-accent hover:underline underline-offset-4 active:scale-[0.98] transition-[color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
             >
               {copy.nav.login}
             </button>
@@ -136,7 +136,7 @@ export default function App() {
 
           <div className="flex items-center gap-1.5 min-[375px]:gap-2 sm:gap-3 shrink-0">
             <div
-              className="inline-flex items-center gap-1 rounded-full border border-[#2C2C33] bg-[#0E0E10] p-1"
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas p-1"
               role="group"
               aria-label="Site language"
               data-testid="site-language-toggle"
@@ -145,10 +145,10 @@ export default function App() {
                 type="button"
                 onClick={() => handleLanguageChange('en')}
                 aria-pressed={language === 'en'}
-                className={`min-h-[44px] min-w-[44px] rounded-full px-2.5 sm:px-3 py-2 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] ${
+                className={`min-h-[44px] min-w-[44px] rounded-full px-2.5 sm:px-3 py-2 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   language === 'en'
-                    ? 'border border-[#D4AF6A]/65 bg-[#232329] text-[#D4AF6A]'
-                    : 'border border-transparent text-[#8E8B80] hover:text-[#F5F1E8]'
+                    ? 'border border-accent/65 bg-card text-accent'
+                    : 'border border-transparent text-muted hover:text-ink'
                 }`}
               >
                 <span className="sm:hidden">EN</span>
@@ -158,10 +158,10 @@ export default function App() {
                 type="button"
                 onClick={() => handleLanguageChange('tl')}
                 aria-pressed={language === 'tl'}
-                className={`min-h-[44px] min-w-[44px] rounded-full px-2.5 sm:px-3 py-2 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] ${
+                className={`min-h-[44px] min-w-[44px] rounded-full px-2.5 sm:px-3 py-2 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   language === 'tl'
-                    ? 'border border-[#D4AF6A]/65 bg-[#232329] text-[#D4AF6A]'
-                    : 'border border-transparent text-[#8E8B80] hover:text-[#F5F1E8]'
+                    ? 'border border-accent/65 bg-card text-accent'
+                    : 'border border-transparent text-muted hover:text-ink'
                 }`}
               >
                 <span className="sm:hidden">TL</span>
@@ -172,7 +172,7 @@ export default function App() {
             <button
               type="button"
               onClick={openLogin}
-              className="min-h-[44px] min-w-[44px] rounded-full bg-[#D4AF6A] px-3 min-[375px]:px-4 sm:px-5 py-2.5 text-[11px] min-[375px]:text-xs sm:text-sm font-semibold text-[#141310] hover:bg-[#E2C182] active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1A1F]"
+              className="min-h-[44px] min-w-[44px] rounded-full bg-accent px-3 min-[375px]:px-4 sm:px-5 py-2.5 text-micro min-[375px]:text-xs sm:text-sm font-semibold text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
             >
               {copy.nav.startPilot}
             </button>
@@ -182,11 +182,11 @@ export default function App() {
 
       <main>
         {/* Hero Section */}
-        <section className="relative overflow-hidden py-6 sm:py-16 lg:py-24 bg-[#0E0E10]">
+        <section className="relative overflow-hidden py-6 sm:py-16 lg:py-24 bg-canvas">
           {/* Graded Hero Backdrop: cafe photo graded into deep warm obsidian with quiet highlight tone + readability scrim */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-hidden bg-gradient-to-br from-[#1A1A1F] via-[#0E0E10] to-[#232329]"
+            className="pointer-events-none absolute inset-0 overflow-hidden bg-gradient-to-br from-surface via-canvas to-card"
           >
             <img
               src="/src/assets/images/hero_cafe_ambient_1795948392775.jpg"
@@ -212,7 +212,7 @@ export default function App() {
               className="absolute inset-0"
               style={{
                 background:
-                  'linear-gradient(180deg, rgba(14, 14, 16, 0.8) 0%, rgba(14, 14, 16, 0.58) 44%, #0E0E10 100%)',
+                  'linear-gradient(180deg, rgba(14, 14, 16, 0.8) 0%, rgba(14, 14, 16, 0.58) 44%, var(--color-canvas) 100%)',
               }}
             />
             <div
@@ -229,11 +229,11 @@ export default function App() {
             <div className="grid gap-y-6 lg:gap-y-6 gap-x-10 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:items-start">
               {/* Headline block */}
               <div className="lg:col-span-5 lg:col-start-1 lg:row-start-1 text-left">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#D4AF6A]">
+                <p className="text-xs font-semibold uppercase tracking-eyebrow text-accent">
                   {copy.hero.eyebrow}
                 </p>
 
-                <h1 className="mt-3 text-[3rem] sm:text-[3.5rem] lg:text-[3.75rem] font-semibold leading-[1.04] tracking-[-0.035em] text-[#F5F1E8]">
+                <h1 className="mt-3 text-display-lg sm:text-display-xl lg:text-display-2xl font-semibold tracking-display text-ink">
                   {copy.hero.headline}
                 </h1>
               </div>
@@ -247,40 +247,40 @@ export default function App() {
 
               {/* Supporting copy, CTAs, and trust lines */}
               <div className="lg:col-span-5 lg:col-start-1 lg:row-start-2 text-left">
-                <p className="text-base sm:text-lg leading-relaxed text-[#F5F1E8]/90">
+                <p className="text-base sm:text-lg leading-relaxed text-ink/90">
                   {copy.hero.subtext}
                 </p>
 
-                <p className="mt-4 text-base font-medium text-[#F5F1E8]">{copy.hero.localLine}</p>
+                <p className="mt-4 text-base font-medium text-ink">{copy.hero.localLine}</p>
 
-                <p className="mt-2 text-sm text-[#8E8B80]">{copy.hero.audienceLine}</p>
+                <p className="mt-2 text-sm text-muted">{copy.hero.audienceLine}</p>
 
                 <div className="mt-6 flex flex-wrap items-center gap-4">
                   <button
                     type="button"
                     onClick={openLogin}
-                    className="min-h-[48px] min-w-[44px] rounded-full bg-[#D4AF6A] px-8 py-3 text-base font-semibold text-[#141310] hover:bg-[#E2C182] active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0E10]"
+                    className="min-h-[48px] min-w-[44px] rounded-full bg-accent px-8 py-3 text-base font-semibold text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
                   >
                     {copy.hero.primaryCta}
                   </button>
                   <a
                     href="#demo"
-                    className="min-h-[48px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-[#2C2C33] bg-[#232329] px-6 py-3 text-sm sm:text-base font-medium text-[#F5F1E8] hover:border-[#D4AF6A]/60 hover:bg-[#1A1A1F] active:translate-y-[1px] active:scale-[0.98] transition-[border-color,background-color,transform] duration-200 ease-out whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0E10]"
+                    className="min-h-[48px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-line bg-card px-6 py-3 text-sm sm:text-base font-medium text-ink hover:border-accent/60 hover:bg-surface active:translate-y-[1px] active:scale-[0.98] transition-[border-color,background-color,transform] duration-state ease-press whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
                   >
                     {copy.hero.secondaryCta}
                   </a>
                 </div>
 
-                <p className="mt-3 text-xs sm:text-sm font-medium text-[#F5F1E8]">
+                <p className="mt-3 text-xs sm:text-sm font-medium text-ink">
                   {copy.hero.setupCallNote}
                 </p>
-                <p className="mt-1.5 text-xs sm:text-sm text-[#8E8B80]">{copy.hero.pilotNote}</p>
+                <p className="mt-1.5 text-xs sm:text-sm text-muted">{copy.hero.pilotNote}</p>
 
-                <ul className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#F5F1E8]/90">
+                <ul className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-ink/90">
                   {copy.hero.trustItems.map((item) => (
                     <li key={item} className="inline-flex items-center gap-2">
                       <Check
-                        className="h-4 w-4 text-[#D4AF6A] shrink-0"
+                        className="h-4 w-4 text-accent shrink-0"
                         strokeWidth={1.75}
                         aria-hidden="true"
                       />
@@ -304,11 +304,11 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-[#2C2C33] bg-[#1A1A1F] py-16 sm:py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 text-center space-y-4 text-sm text-[#8E8B80]">
-          <p className="inline-flex flex-wrap items-center justify-center gap-2 font-medium text-[#F5F1E8]">
+      <footer className="border-t border-line bg-surface py-16 sm:py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 text-center space-y-4 text-sm text-muted">
+          <p className="inline-flex flex-wrap items-center justify-center gap-2 font-medium text-ink">
             <MessageSquare
-              className="h-4 w-4 text-[#D4AF6A] shrink-0"
+              className="h-4 w-4 text-accent shrink-0"
               strokeWidth={1.75}
               aria-hidden="true"
             />
@@ -316,38 +316,38 @@ export default function App() {
           </p>
           <p className="flex flex-wrap items-center justify-center gap-2">
             <span>{copy.footer.madeBy}</span>
-            <span className="text-[#8E8B80]" aria-hidden="true">
+            <span className="text-muted" aria-hidden="true">
               ·
             </span>
             <button
               type="button"
               onClick={() => setLegalDoc('privacy')}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-2 underline underline-offset-4 hover:text-[#D4AF6A] active:scale-[0.98] transition-[color,transform] duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1A1F] rounded"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-2 underline underline-offset-4 hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
             >
               <FileSpreadsheet
-                className="h-4 w-4 text-[#8E8B80]"
+                className="h-4 w-4 text-muted"
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
               <span>{copy.footer.privacy}</span>
             </button>
-            <span className="text-[#8E8B80]" aria-hidden="true">
+            <span className="text-muted" aria-hidden="true">
               ·
             </span>
             <button
               type="button"
               onClick={() => setLegalDoc('terms')}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-2 underline underline-offset-4 hover:text-[#D4AF6A] active:scale-[0.98] transition-[color,transform] duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1A1F] rounded"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-2 underline underline-offset-4 hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
             >
               <FileSpreadsheet
-                className="h-4 w-4 text-[#8E8B80]"
+                className="h-4 w-4 text-muted"
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
               <span>{copy.footer.terms}</span>
             </button>
           </p>
-          <p className="text-xs text-[#8E8B80] max-w-xl mx-auto leading-relaxed">
+          <p className="text-xs text-muted max-w-xl mx-auto leading-relaxed">
             {copy.footer.ownershipLine}
           </p>
         </div>

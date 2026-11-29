@@ -26,21 +26,21 @@ export function HeroShowcase({ copy }: HeroShowcaseProps) {
       {/* Back Layer (Surface): Messenger Conversation Card.
           Kept deliberately quiet: neutral border at rest and on hover, so the
           single gold edge on the confirmation card below reads as the payoff. */}
-      <div className="relative rounded-3xl border border-[#2C2C33] bg-[#1A1A1F] p-5 pb-10 sm:p-7 sm:pb-12 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.82)]">
-        <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#2C2C33]">
+      <div className="relative rounded-3xl border border-line bg-surface p-5 pb-10 sm:p-7 sm:pb-12 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.82)]">
+        <div className="flex items-center justify-between gap-4 pb-4 border-b border-line">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#2C2C33] bg-[#232329] text-[#8E8B80]">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-card text-muted">
               <MessageSquare className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-[#F5F1E8]">
+              <p className="truncate text-sm font-semibold text-ink">
                 {copy.businessName}
               </p>
-              <p className="truncate text-xs font-medium text-[#8E8B80]">{copy.sampleMeta}</p>
+              <p className="truncate text-xs font-medium text-muted">{copy.sampleMeta}</p>
             </div>
           </div>
 
-          <span className="font-mono text-xs font-medium tabular-nums text-[#8E8B80] whitespace-nowrap shrink-0">
+          <span className="font-mono text-xs font-medium tabular-nums text-muted whitespace-nowrap shrink-0">
             8:14 PM
           </span>
         </div>
@@ -48,31 +48,31 @@ export function HeroShowcase({ copy }: HeroShowcaseProps) {
         <div className="mt-3 space-y-2.5 text-sm leading-relaxed">
           {/* Customer price inquiry */}
           <div className="flex flex-col items-end">
-            <div className="max-w-[88%] rounded-2xl rounded-br-sm bg-[#232329] px-4 py-2.5 text-[#F5F1E8]">
+            <div className="max-w-[88%] rounded-2xl rounded-br-sm bg-card px-4 py-2.5 text-ink">
               {copy.customerQuote}
             </div>
           </div>
 
           {/* Bot reply from sheet */}
           <div className="flex flex-col items-start">
-            <div className="max-w-[92%] rounded-2xl rounded-bl-sm border border-[#2C2C33] bg-[#0E0E10] px-4 py-2.5 text-[#F5F1E8]">
+            <div className="max-w-[92%] rounded-2xl rounded-bl-sm border border-line bg-canvas px-4 py-2.5 text-ink">
               {copy.botQuote}
             </div>
           </div>
 
           {/* Customer sends name, mobile, schedule */}
           <div className="flex flex-col items-end">
-            <div className="max-w-[92%] rounded-2xl rounded-br-sm bg-[#232329] px-4 py-2.5 text-[#F5F1E8] font-mono text-xs tabular-nums">
+            <div className="max-w-[92%] rounded-2xl rounded-br-sm bg-card px-4 py-2.5 text-ink font-mono text-xs tabular-nums">
               {copy.customerBooking}
             </div>
           </div>
 
           {/* Bot confirmation */}
           <div className="flex flex-col items-start">
-            <div className="max-w-[92%] rounded-2xl rounded-bl-sm border border-[#2C2C33] bg-[#0E0E10] px-4 py-2.5 text-[#F5F1E8]">
+            <div className="max-w-[92%] rounded-2xl rounded-bl-sm border border-line bg-canvas px-4 py-2.5 text-ink">
               {copy.botConfirmed}
             </div>
-            <span className="mt-1.5 font-mono text-xs tabular-nums text-[#8E8B80]">
+            <span className="mt-1.5 font-mono text-xs tabular-nums text-muted">
               {copy.botLabel} · 8:15 PM
             </span>
           </div>
@@ -86,21 +86,21 @@ export function HeroShowcase({ copy }: HeroShowcaseProps) {
           instead of stacking under it. This card carries the hero's only
           gold: its edge and the Telegram chip. Its entrance is the page's
           one signature effect (see index.css, hero-confirm-sequence). */}
-      <div className="hero-confirm-sequence relative z-10 ml-3 sm:ml-12 -mt-10 sm:-mt-14 rounded-2xl border border-[#D4AF6A]/40 bg-[#232329] p-4 sm:p-6 shadow-[0_28px_72px_-12px_rgba(0,0,0,0.88)]">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#2C2C33]">
+      <div className="hero-confirm-sequence relative z-10 ml-3 sm:ml-12 -mt-10 sm:-mt-14 rounded-2xl border border-accent/40 bg-card p-4 sm:p-6 shadow-[0_28px_72px_-12px_rgba(0,0,0,0.88)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-line">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#D4AF6A]/40 bg-[#1A1A1F] text-[#D4AF6A]">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-accent/40 bg-surface text-accent">
               <CalendarCheck2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-[#8E8B80]">{copy.confirmedMeta}</p>
-              <p className="truncate text-sm font-semibold text-[#F5F1E8]">
+              <p className="text-xs font-medium text-muted">{copy.confirmedMeta}</p>
+              <p className="truncate text-sm font-semibold text-ink">
                 {copy.confirmedTitle}
               </p>
             </div>
           </div>
 
-          <span className="hero-confirm-chip inline-flex items-center gap-1.5 rounded-full border border-[#D4AF6A]/40 bg-[#1A1A1F] px-3 py-1 text-xs font-semibold text-[#D4AF6A] whitespace-nowrap shrink-0">
+          <span className="hero-confirm-chip inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-surface px-3 py-1 text-xs font-semibold text-accent whitespace-nowrap shrink-0">
             <Send className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{copy.telegramChip}</span>
           </span>
@@ -109,37 +109,37 @@ export function HeroShowcase({ copy }: HeroShowcaseProps) {
         <dl className="mt-3 space-y-2 text-xs leading-relaxed">
           <div className="flex items-start gap-2.5">
             <Calendar
-              className="mt-0.5 h-4 w-4 shrink-0 text-[#8E8B80]"
+              className="mt-0.5 h-4 w-4 shrink-0 text-muted"
               strokeWidth={1.75}
               aria-hidden="true"
             />
             <div className="min-w-0">
-              <dt className="inline font-semibold text-[#F5F1E8]">{copy.calendarLabel}: </dt>
-              <dd className="inline text-[#8E8B80] tabular-nums">{copy.calendarValue}</dd>
+              <dt className="inline font-semibold text-ink">{copy.calendarLabel}: </dt>
+              <dd className="inline text-muted tabular-nums">{copy.calendarValue}</dd>
             </div>
           </div>
 
           <div className="flex items-start gap-2.5">
             <FileSpreadsheet
-              className="mt-0.5 h-4 w-4 shrink-0 text-[#8E8B80]"
+              className="mt-0.5 h-4 w-4 shrink-0 text-muted"
               strokeWidth={1.75}
               aria-hidden="true"
             />
             <div className="min-w-0">
-              <dt className="inline font-semibold text-[#F5F1E8]">{copy.sheetLabel}: </dt>
-              <dd className="inline text-[#8E8B80] font-mono tabular-nums">{copy.sheetValue}</dd>
+              <dt className="inline font-semibold text-ink">{copy.sheetLabel}: </dt>
+              <dd className="inline text-muted font-mono tabular-nums">{copy.sheetValue}</dd>
             </div>
           </div>
 
-          <div className="flex items-start gap-2.5 pt-2 border-t border-[#2C2C33]">
+          <div className="flex items-start gap-2.5 pt-2 border-t border-line">
             <Bell
-              className="mt-0.5 h-4 w-4 shrink-0 text-[#8E8B80]"
+              className="mt-0.5 h-4 w-4 shrink-0 text-muted"
               strokeWidth={1.75}
               aria-hidden="true"
             />
             <div className="min-w-0">
-              <dt className="inline font-semibold text-[#F5F1E8]">{copy.telegramValue} · </dt>
-              <dd className="inline text-[#8E8B80]">{copy.reminderLine}</dd>
+              <dt className="inline font-semibold text-ink">{copy.telegramValue} · </dt>
+              <dd className="inline text-muted">{copy.reminderLine}</dd>
             </div>
           </div>
         </dl>

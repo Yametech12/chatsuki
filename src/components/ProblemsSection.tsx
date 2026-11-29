@@ -22,44 +22,44 @@ const BUSINESS_TYPE_ICONS = [
 ] as const;
 
 const BUSINESS_LAYOUT_SPANS = [
-  'md:col-span-7 bg-[#232329]', // Cafes (wide lead)
-  'md:col-span-5 bg-[#1A1A1F]', // Restaurants
-  'md:col-span-5 bg-[#1A1A1F]', // Salons and barbershops
-  'md:col-span-7 bg-[#232329]', // Spas (offset wide)
-  'md:col-span-4 bg-[#232329]', // Laundry
-  'md:col-span-4 bg-[#1A1A1F]', // Car wash and detailing
-  'md:col-span-4 bg-[#232329]', // Clinics
-  'md:col-span-3 bg-[#1A1A1F]', // Fitness studios
-  'md:col-span-4 bg-[#232329]', // Pet services
-  'md:col-span-5 bg-[#1A1A1F]', // Pickleball and sports courts
+  'md:col-span-7 bg-card', // Cafes (wide lead)
+  'md:col-span-5 bg-surface', // Restaurants
+  'md:col-span-5 bg-surface', // Salons and barbershops
+  'md:col-span-7 bg-card', // Spas (offset wide)
+  'md:col-span-4 bg-card', // Laundry
+  'md:col-span-4 bg-surface', // Car wash and detailing
+  'md:col-span-4 bg-card', // Clinics
+  'md:col-span-3 bg-surface', // Fitness studios
+  'md:col-span-4 bg-card', // Pet services
+  'md:col-span-5 bg-surface', // Pickleball and sports courts
 ] as const;
 
 export function ProblemsSection({ copy }: ProblemsSectionProps) {
   return (
     <section
       id="problems"
-      className="py-20 sm:py-28 border-t border-[#2C2C33] bg-[#0E0E10]"
+      className="py-20 sm:py-28 border-t border-line bg-canvas"
       data-testid="problems-section"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* Asymmetric 12-column editorial split */}
         <div className="grid gap-8 lg:gap-12 lg:grid-cols-12 items-start">
           <div className="lg:col-span-5 lg:sticky lg:top-28">
-            <h2 className="text-3xl sm:text-4xl font-semibold text-[#F5F1E8]">
+            <h2 className="text-3xl sm:text-4xl font-semibold text-ink">
               {copy.heading}
             </h2>
           </div>
 
-          <div className="lg:col-span-7 divide-y divide-[#2C2C33] rounded-3xl border border-[#2C2C33] bg-[#232329] px-6 sm:px-8 transition-[border-color] duration-200 ease-out hover:border-[#D4AF6A]/35">
+          <div className="lg:col-span-7 divide-y divide-line rounded-3xl border border-line bg-card px-6 sm:px-8 transition-[border-color] duration-state ease-press hover:border-accent/35">
             {copy.items.map((item, idx) => {
               const Icon = PROBLEM_ICONS[idx] ?? MessageSquare;
               return (
                 <article key={item.problem} className="py-6 flex items-start gap-4">
-                  <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#2C2C33] bg-[#1A1A1F] text-[#8E8B80]">
+                  <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-muted">
                     <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                   </span>
-                  <p className="text-base leading-relaxed text-[#8E8B80]">
-                    <span className="font-semibold text-[#F5F1E8]">{item.problem}:</span>{' '}
+                  <p className="text-base leading-relaxed text-muted">
+                    <span className="font-semibold text-ink">{item.problem}:</span>{' '}
                     <span>{item.fix}</span>
                   </p>
                 </article>
@@ -69,8 +69,8 @@ export function ProblemsSection({ copy }: ProblemsSectionProps) {
         </div>
 
         {/* Offset asymmetric 12-col composition for 10 business types */}
-        <div className="mt-16 sm:mt-20 pt-16 border-t border-[#2C2C33]">
-          <h3 className="text-2xl sm:text-3xl font-semibold text-[#F5F1E8]">
+        <div className="mt-16 sm:mt-20 pt-16 border-t border-line">
+          <h3 className="text-2xl sm:text-3xl font-semibold text-ink">
             {copy.gridHeading}
           </h3>
 
@@ -80,17 +80,17 @@ export function ProblemsSection({ copy }: ProblemsSectionProps) {
           >
             {copy.businessTypes.map((biz, idx) => {
               const Icon = BUSINESS_TYPE_ICONS[idx] ?? MessageSquare;
-              const spanClass = BUSINESS_LAYOUT_SPANS[idx] ?? 'md:col-span-6 bg-[#232329]';
+              const spanClass = BUSINESS_LAYOUT_SPANS[idx] ?? 'md:col-span-6 bg-card';
               return (
                 <div
                   key={biz.type}
-                  className={`flex items-start gap-4 rounded-2xl border border-[#2C2C33] p-6 transition-[border-color] duration-200 ease-out hover:border-[#D4AF6A]/35 ${spanClass}`}
+                  className={`flex items-start gap-4 rounded-2xl border border-line p-6 transition-[border-color] duration-state ease-press hover:border-accent/35 ${spanClass}`}
                 >
-                  <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#2C2C33] bg-[#0E0E10] text-[#8E8B80]">
+                  <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-canvas text-muted">
                     <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </span>
-                  <p className="text-sm sm:text-base leading-relaxed text-[#8E8B80]">
-                    <span className="font-semibold text-[#F5F1E8]">{biz.type}:</span>{' '}
+                  <p className="text-sm sm:text-base leading-relaxed text-muted">
+                    <span className="font-semibold text-ink">{biz.type}:</span>{' '}
                     {biz.description}
                   </p>
                 </div>

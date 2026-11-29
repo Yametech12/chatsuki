@@ -107,50 +107,50 @@ export function InteractiveDemo({
   return (
     <section
       id="demo"
-      className="py-20 sm:py-28 border-t border-[#2C2C33] bg-[#1A1A1F]"
+      className="py-20 sm:py-28 border-t border-line bg-surface"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl sm:text-4xl font-semibold text-[#F5F1E8]">
+          <h2 className="text-3xl sm:text-4xl font-semibold text-ink">
             {copy.heading}
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-[#8E8B80]">{copy.subtitle}</p>
+          <p className="mt-4 text-base leading-relaxed text-muted">{copy.subtitle}</p>
         </div>
 
         <div className="mt-12 sm:mt-16 grid gap-6 lg:gap-8 lg:grid-cols-12 items-start">
           {/* Left: Price Sheet + Controls */}
-          <div className="lg:col-span-5 rounded-3xl border border-[#2C2C33] bg-[#232329] p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)] transition-[border-color] duration-200 ease-out hover:border-[#D4AF6A]/35">
-            <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#2C2C33]">
+          <div className="lg:col-span-5 rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)] transition-[border-color] duration-state ease-press hover:border-accent/35">
+            <div className="flex items-center justify-between gap-4 pb-4 border-b border-line">
               <div className="flex items-center gap-2.5">
-                <Tag className="h-4 w-4 text-[#8E8B80] shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                <h3 className="text-sm font-semibold text-[#F5F1E8]">{copy.sheetTitle}</h3>
+                <Tag className="h-4 w-4 text-muted shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <h3 className="text-sm font-semibold text-ink">{copy.sheetTitle}</h3>
               </div>
-              <span className="text-xs font-medium text-[#8E8B80]">{copy.sheetTag}</span>
+              <span className="text-xs font-medium text-muted">{copy.sheetTag}</span>
             </div>
 
-            <div className="mt-4 divide-y divide-[#2C2C33]">
+            <div className="mt-4 divide-y divide-line">
               {priceSheet.map((item) => (
                 <div
                   key={item.id}
                   className="py-4 flex items-center justify-between gap-4 text-sm"
                 >
-                  <span className="text-[#F5F1E8]">{itemNames[item.id] ?? item.name}</span>
-                  <span className="font-mono font-medium tabular-nums text-[#F5F1E8] shrink-0">
+                  <span className="text-ink">{itemNames[item.id] ?? item.name}</span>
+                  <span className="font-mono font-medium tabular-nums text-ink shrink-0">
                     {formatPhpPrice(item.price)}
                   </span>
                 </div>
               ))}
             </div>
 
-            <div className="mt-6 pt-6 border-t border-[#2C2C33]">
+            <div className="mt-6 pt-6 border-t border-line">
               <label
                 htmlFor="sample-tasting-price"
-                className="block text-xs font-semibold tracking-wider text-[#8E8B80]"
+                className="block text-xs font-semibold tracking-wider text-muted"
               >
                 {copy.priceLabel}
               </label>
-              <div className="mt-2 flex min-h-[48px] items-center rounded-2xl border border-[#2C2C33] bg-[#0E0E10] px-4 py-2 focus-within:border-[#D4AF6A] transition-colors duration-200 ease-out">
-                <span className="font-mono text-base text-[#D4AF6A] mr-2" aria-hidden="true">
+              <div className="mt-2 flex min-h-[48px] items-center rounded-2xl border border-line bg-canvas px-4 py-2 focus-within:border-accent transition-colors duration-state ease-press">
+                <span className="font-mono text-base text-accent mr-2" aria-hidden="true">
                   ₱
                 </span>
                 <input
@@ -159,7 +159,7 @@ export function InteractiveDemo({
                   inputMode="numeric"
                   value={priceInput}
                   onChange={(e) => setPriceInput(e.target.value)}
-                  className="w-full bg-transparent font-mono text-base tabular-nums text-[#F5F1E8] focus:outline-none"
+                  className="w-full bg-transparent font-mono text-base tabular-nums text-ink focus:outline-none"
                   aria-label={copy.priceAria}
                 />
               </div>
@@ -168,21 +168,21 @@ export function InteractiveDemo({
                 <button
                   type="button"
                   onClick={handleAskAgain}
-                  className="min-h-[44px] min-w-[44px] rounded-full bg-[#D4AF6A] px-6 py-2.5 text-sm font-semibold text-[#141310] hover:bg-[#E2C182] active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#232329]"
+                  className="min-h-[44px] min-w-[44px] rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                 >
                   {copy.askAgainBtn}
                 </button>
                 <button
                   type="button"
                   onClick={handleSeeBooking}
-                  className="min-h-[44px] min-w-[44px] rounded-full border border-[#2C2C33] bg-[#1A1A1F] px-5 py-2.5 text-sm font-medium text-[#F5F1E8] hover:border-[#D4AF6A]/60 hover:bg-[#0E0E10] active:translate-y-[1px] active:scale-[0.98] transition-[border-color,background-color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#232329]"
+                  className="min-h-[44px] min-w-[44px] rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-medium text-ink hover:border-accent/60 hover:bg-canvas active:translate-y-[1px] active:scale-[0.98] transition-[border-color,background-color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                 >
                   {copy.seeBookingBtn}
                 </button>
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="min-h-[44px] min-w-[44px] rounded-full border border-[#2C2C33] px-5 py-2.5 text-sm font-medium text-[#8E8B80] hover:border-[#D4AF6A]/50 hover:text-[#F5F1E8] active:translate-y-[1px] active:scale-[0.98] transition-[border-color,color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#232329]"
+                  className="min-h-[44px] min-w-[44px] rounded-full border border-line px-5 py-2.5 text-sm font-medium text-muted hover:border-accent/50 hover:text-ink active:translate-y-[1px] active:scale-[0.98] transition-[border-color,color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                 >
                   {copy.resetBtn}
                 </button>
@@ -191,20 +191,20 @@ export function InteractiveDemo({
           </div>
 
           {/* Right: Messenger Preview */}
-          <div className="lg:col-span-7 rounded-3xl border border-[#2C2C33] bg-[#232329] p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)] transition-[border-color] duration-200 ease-out hover:border-[#D4AF6A]/35">
-            <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#2C2C33]">
+          <div className="lg:col-span-7 rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)] transition-[border-color] duration-state ease-press hover:border-accent/35">
+            <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-line">
               <div className="flex items-center gap-3">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#2C2C33] bg-[#1A1A1F] text-[#8E8B80]">
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-muted">
                   <MessageSquare className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-base font-semibold text-[#F5F1E8]">{copy.businessName}</p>
-                  <p className="text-xs text-[#8E8B80]">{copy.previewSubtitle}</p>
+                  <p className="text-base font-semibold text-ink">{copy.businessName}</p>
+                  <p className="text-xs text-muted">{copy.previewSubtitle}</p>
                 </div>
               </div>
 
               <div
-                className="inline-flex items-center gap-1 rounded-full border border-[#2C2C33] bg-[#0E0E10] p-1"
+                className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas p-1"
                 role="group"
                 aria-label={copy.languageGroupAria}
               >
@@ -212,10 +212,10 @@ export function InteractiveDemo({
                   type="button"
                   onClick={() => handleLanguageSwitch('en')}
                   aria-pressed={language === 'en'}
-                  className={`min-h-[44px] min-w-[44px] rounded-full px-4 py-2 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] ${
+                  className={`min-h-[44px] min-w-[44px] rounded-full px-4 py-2 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                     language === 'en'
-                      ? 'border border-[#D4AF6A]/65 bg-[#232329] text-[#D4AF6A]'
-                      : 'border border-transparent text-[#8E8B80] hover:text-[#F5F1E8]'
+                      ? 'border border-accent/65 bg-card text-accent'
+                      : 'border border-transparent text-muted hover:text-ink'
                   }`}
                 >
                   English
@@ -224,10 +224,10 @@ export function InteractiveDemo({
                   type="button"
                   onClick={() => handleLanguageSwitch('tl')}
                   aria-pressed={language === 'tl'}
-                  className={`min-h-[44px] min-w-[44px] rounded-full px-4 py-2 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] ${
+                  className={`min-h-[44px] min-w-[44px] rounded-full px-4 py-2 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                     language === 'tl'
-                      ? 'border border-[#D4AF6A]/65 bg-[#232329] text-[#D4AF6A]'
-                      : 'border border-transparent text-[#8E8B80] hover:text-[#F5F1E8]'
+                      ? 'border border-accent/65 bg-card text-accent'
+                      : 'border border-transparent text-muted hover:text-ink'
                   }`}
                 >
                   Tagalog
@@ -236,7 +236,7 @@ export function InteractiveDemo({
             </div>
 
             {/* Step progression indicator: strictly Name -> Mobile -> Schedule */}
-            <div className="mt-4 rounded-2xl border border-[#2C2C33] bg-[#0E0E10] p-4">
+            <div className="mt-4 rounded-2xl border border-line bg-canvas p-4">
               <div className="flex flex-wrap items-center gap-2">
                 {BOOKING_STAGES.map(({ stage: stepStage, index }) => {
                   const reached = activeStepIndex >= index;
@@ -247,12 +247,12 @@ export function InteractiveDemo({
                       type="button"
                       onClick={() => handleSelectBookingStep(stepStage)}
                       aria-pressed={isCurrent}
-                      className={`min-h-[44px] min-w-[44px] rounded-full px-4 py-2 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF6A] ${
+                      className={`min-h-[44px] min-w-[44px] rounded-full px-4 py-2 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                         isCurrent
-                          ? 'border border-[#D4AF6A]/80 bg-[#232329] text-[#D4AF6A]'
+                          ? 'border border-accent/80 bg-card text-accent'
                           : reached
-                            ? 'border border-[#D4AF6A]/35 bg-[#1A1A1F] text-[#D4AF6A]'
-                            : 'border border-[#2C2C33] bg-[#232329] text-[#8E8B80] hover:border-[#D4AF6A]/45 hover:text-[#F5F1E8]'
+                            ? 'border border-accent/35 bg-surface text-accent'
+                            : 'border border-line bg-card text-muted hover:border-accent/45 hover:text-ink'
                       }`}
                     >
                       {copy.stepLabels[index]}
@@ -262,7 +262,7 @@ export function InteractiveDemo({
               </div>
               <p
                 className={`mt-3 text-xs font-medium ${
-                  conversation.confirmed ? 'text-[#D4AF6A]' : 'text-[#8E8B80]'
+                  conversation.confirmed ? 'text-accent' : 'text-muted'
                 }`}
                 data-testid="demo-booking-status"
               >
@@ -281,13 +281,13 @@ export function InteractiveDemo({
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                       msg.sender === 'customer'
-                        ? 'bg-[#1A1A1F] text-[#F5F1E8]'
-                        : 'border border-[#2C2C33] bg-[#0E0E10] text-[#F5F1E8]'
+                        ? 'bg-surface text-ink'
+                        : 'border border-line bg-canvas text-ink'
                     }`}
                   >
                     {msg.text}
                   </div>
-                  <span className="mt-1.5 font-mono text-xs tabular-nums text-[#8E8B80]">
+                  <span className="mt-1.5 font-mono text-xs tabular-nums text-muted">
                     {msg.sender === 'customer' ? copy.customerLabel : copy.botLabel} ·{' '}
                     {msg.timestamp}
                   </span>
@@ -297,54 +297,54 @@ export function InteractiveDemo({
 
             {conversation.confirmed && conversation.sync && (
               <div
-                className="mt-6 rounded-2xl border border-[#D4AF6A]/35 bg-[#0E0E10] p-4 sm:p-5 space-y-3"
+                className="mt-6 rounded-2xl border border-accent/35 bg-canvas p-4 sm:p-5 space-y-3"
                 data-testid="demo-booking-sync"
               >
-                <p className="text-xs font-semibold text-[#D4AF6A]">{copy.syncHeading}</p>
-                <div className="flex items-start gap-3 text-xs text-[#8E8B80]">
+                <p className="text-xs font-semibold text-accent">{copy.syncHeading}</p>
+                <div className="flex items-start gap-3 text-xs text-muted">
                   <FileSpreadsheet
-                    className="h-4 w-4 text-[#8E8B80] shrink-0 mt-0.5"
+                    className="h-4 w-4 text-muted shrink-0 mt-0.5"
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
                   <span>
-                    <strong className="text-[#F5F1E8]">{copy.sheetSyncLabel}</strong>{' '}
+                    <strong className="text-ink">{copy.sheetSyncLabel}</strong>{' '}
                     {conversation.sync.sheetRow}
                   </span>
                 </div>
-                <div className="flex items-start gap-3 text-xs text-[#8E8B80]">
+                <div className="flex items-start gap-3 text-xs text-muted">
                   <Calendar
-                    className="h-4 w-4 text-[#8E8B80] shrink-0 mt-0.5"
+                    className="h-4 w-4 text-muted shrink-0 mt-0.5"
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
                   <span>
-                    <strong className="text-[#F5F1E8]">{copy.calendarSyncLabel}</strong>{' '}
+                    <strong className="text-ink">{copy.calendarSyncLabel}</strong>{' '}
                     {conversation.sync.calendarEvent}
                   </span>
                 </div>
-                <div className="flex items-start gap-3 text-xs text-[#8E8B80]">
+                <div className="flex items-start gap-3 text-xs text-muted">
                   <Send
-                    className="h-4 w-4 text-[#D4AF6A] shrink-0 mt-0.5"
+                    className="h-4 w-4 text-accent shrink-0 mt-0.5"
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
                   <span>
-                    <strong className="text-[#F5F1E8]">{copy.telegramSyncLabel}</strong>{' '}
+                    <strong className="text-ink">{copy.telegramSyncLabel}</strong>{' '}
                     {conversation.sync.telegramAlert}
                   </span>
                 </div>
                 <div
-                  className="flex items-start gap-3 text-xs text-[#8E8B80] pt-3 border-t border-[#2C2C33]"
+                  className="flex items-start gap-3 text-xs text-muted pt-3 border-t border-line"
                   data-testid="demo-reminder-card"
                 >
                   <Bell
-                    className="h-4 w-4 text-[#8E8B80] shrink-0 mt-0.5"
+                    className="h-4 w-4 text-muted shrink-0 mt-0.5"
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
                   <span>
-                    <strong className="text-[#F5F1E8]">{copy.reminderSyncLabel}</strong>{' '}
+                    <strong className="text-ink">{copy.reminderSyncLabel}</strong>{' '}
                     {conversation.sync.reminderCard}
                   </span>
                 </div>
@@ -353,9 +353,9 @@ export function InteractiveDemo({
           </div>
         </div>
 
-        <div className="mx-auto mt-12 sm:mt-16 max-w-3xl text-center space-y-4 text-base leading-relaxed text-[#F5F1E8]">
+        <div className="mx-auto mt-12 sm:mt-16 max-w-3xl text-center space-y-4 text-base leading-relaxed text-ink">
           <p>{copy.belowPrimary}</p>
-          <p className="text-sm text-[#8E8B80]">{copy.belowSecondary}</p>
+          <p className="text-sm text-muted">{copy.belowSecondary}</p>
         </div>
       </div>
     </section>
