@@ -72,6 +72,33 @@ test('booking collection asks name -> mobile -> schedule in order and only confi
   assert.ok(confirmed.sync!.reminderCard.toLowerCase().includes('reminder'));
 });
 
+test('quote stage alone never confirms, never syncs, and shows no reminder (GT-232 QA addition)', () => {
+  for (const lang of ['en', 'tl'] as const) {
+    const result = buildBookingStepConversation(DEFAULT_TASTING_PRICE, lang, 'quote');
+    assert.equal(result.confirmed, false);
+    assert.equal(result.sync, null);
+  }
+});
+
+test('bot quotes only the tasting set price from the sheet, in every stage and language (GT-232 QA addition)', () => {
+  const customPrice = 2222;
+  const sheet = getPriceSheetWithCustomTasting(customPrice);
+  const sheetPrices = new Set(sheet.map((item) => formatPhpPrice(item.price)));
+  for (const lang of ['en', 'tl'] as const) {
+    for (const stage of ['quote', 'ask_mobile', 'ask_schedule', 'confirmed'] as const) {
+      const result = buildBookingStepConversation(customPrice, lang, stage);
+      const botTexts = result.messages.filter((m) => m.sender === 'bot').map((m) => m.text);
+      if (result.sync) botTexts.push(result.sync.sheetRow, result.sync.calendarEvent, result.sync.telegramAlert);
+      for (const text of botTexts) {
+        for (const match of text.matchAll(/₱[\d,]+/g)) {
+          assert.ok(sheetPrices.has(match[0]), `Off-sheet price ${match[0]} quoted in ${lang}/${stage}: ${text}`);
+          assert.equal(match[0], formatPhpPrice(customPrice));
+        }
+      }
+    }
+  }
+});
+
 test('dashboard connection counting requires all three accounts before confirming pilot', () => {
   assert.equal(countConnectedAccounts({ facebook: true, google: false, telegram: true }), 2);
   assert.equal(canConfirmPilot({ facebook: true, google: false, telegram: true }), false);
