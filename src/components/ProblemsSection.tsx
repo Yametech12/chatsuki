@@ -117,7 +117,7 @@ export function ProblemsSection({ copy }: ProblemsSectionProps) {
                   key={biz.type}
                   className={`card-lift flex items-start gap-4 rounded-2xl border p-5 sm:p-6 ${
                     lead
-                      ? 'border-accent bg-accent shadow-card-raised md:col-span-7'
+                      ? 'accent-ground border-accent bg-accent shadow-card-raised md:col-span-7'
                       : `border-line shadow-card ${spanClass}`
                   }`}
                 >

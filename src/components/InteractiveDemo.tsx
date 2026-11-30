@@ -187,7 +187,7 @@ export function InteractiveDemo({
   return (
     <section
       id="demo"
-      className="relative overflow-hidden py-section sm:py-section-lg bg-accent"
+      className="accent-ground relative overflow-hidden py-section sm:py-section-lg bg-accent"
     >
       {/* GT-242: the demo section is the page's one full-bleed moment.
           The product works on a stage of its own flat color, edge to
@@ -206,9 +206,13 @@ export function InteractiveDemo({
             'radial-gradient(closest-side at 0% 100%, black, transparent)',
         }}
       />
+      {/* GT-243: the outline is cropped harder by the section's top and
+          right edges and sits a step quieter, so it reads as a printed
+          mark bleeding off the page instead of a shape floating over
+          the heading hairline. */}
       <svg
         aria-hidden="true"
-        className="absolute -right-16 -top-10 h-64 w-64 opacity-[0.10]"
+        className="absolute -right-12 -top-20 h-60 w-60 opacity-[0.08]"
         viewBox="0 0 24 24"
         fill="none"
         stroke="#FFFFFF"
@@ -230,7 +234,7 @@ export function InteractiveDemo({
 
         <div className="mt-12 sm:mt-16 grid gap-6 lg:gap-8 lg:grid-cols-12 items-start">
           {/* Left: Price Sheet + Controls */}
-          <div className="card-lift border-gradient-hairline lg:col-span-5 rounded-3xl bg-card p-6 sm:p-8 shadow-[inset_0_1px_0_rgba(248,249,253,0.06),0_24px_56px_-16px_rgba(82,32,129,0.20)]">
+          <div className="card-lift border-gradient-hairline stage-card lg:col-span-5 rounded-3xl bg-card p-6 sm:p-8">
             <div className="flex items-center justify-between gap-4 pb-4 border-b border-line">
               <div className="flex items-center gap-2.5">
                 <Tag className="h-4 w-4 text-muted shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -284,10 +288,10 @@ export function InteractiveDemo({
                 {copy.priceLabel}
               </label>
               <div
-                className={`mt-2 flex min-h-[48px] items-center rounded-2xl border bg-canvas px-4 py-2 transition-[border-color,box-shadow] duration-state ease-press ${
+                className={`mt-2 flex min-h-[48px] items-center rounded-2xl border bg-canvas px-4 py-2 transition-[border-color,box-shadow] duration-state ease-press focus-within:border-accent focus-within:shadow-[0_0_0_3px_rgba(82,32,129,0.16)] ${
                   priceDirty
-                    ? 'border-accent shadow-[0_0_0_3px_rgba(82,32,129,0.16)] focus-within:border-accent'
-                    : 'border-line focus-within:border-accent'
+                    ? 'border-accent shadow-[0_0_0_3px_rgba(82,32,129,0.16)]'
+                    : 'border-line'
                 }`}
               >
                 <span className="font-mono text-base text-accent mr-2" aria-hidden="true">
@@ -341,7 +345,7 @@ export function InteractiveDemo({
           </div>
 
           {/* Right: Messenger Preview */}
-          <div className="card-lift lg:col-span-7 rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[inset_0_1px_0_rgba(248,249,253,0.06),0_24px_56px_-16px_rgba(82,32,129,0.20)]">
+          <div className="card-lift stage-card lg:col-span-7 rounded-3xl border border-line bg-card p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-line">
               <div className="flex items-center gap-3">
                 <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-muted">

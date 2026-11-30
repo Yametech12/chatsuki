@@ -20,7 +20,10 @@ export function HowItWorks({ copy }: HowItWorksProps) {
           <div className="lg:col-span-5 lg:sticky lg:top-28">
             <div className="flex items-center gap-3">
               <SectionChip num="03" />
-              <p className="flex items-center gap-2 text-xs font-semibold text-muted">
+              {/* GT-243: the eyebrow takes the accent voice like the
+                  hero's, so every section label on the page speaks in
+                  the same tone beside its marker. */}
+              <p className="flex items-center gap-2 text-xs font-semibold text-accent">
                 <BubbleGlyph className="h-3.5 w-3.5 shrink-0 text-accent" />
                 {copy.eyebrow}
               </p>

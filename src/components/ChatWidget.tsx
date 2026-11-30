@@ -31,8 +31,10 @@ interface ChatWidgetProps {
   brand mark (GT-237; with the same presence pulse as the hero bot
   avatar) opens a phone-style panel: on
   phones a bottom sheet over a scrim, on desktop a 380px panel anchored
-  bottom right. About 1.2 seconds after first load a greeting bubble
-  appears beside the button, once per session; the panel never auto-opens.
+  bottom right. A greeting bubble appears beside the button once per
+  session, after the visitor scrolls past the first screen or twenty
+  seconds pass (GT-243 timing fix, see the effect below); the panel
+  never auto-opens.
 
   Answers come from the Gemini-backed /api/chat route; any failure falls
   back silently to the rule-based siteBot sheet (see chatClient). The
@@ -90,7 +92,14 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
     }
   }, [copy.greeting]);
 
-  // Greeting bubble: once per session, shortly after first load.
+  // Greeting bubble: once per session. GT-243 timing fix: the bubble
+  // no longer appears 1.2 seconds after load, where it landed on top of
+  // the hero showcase and, when the visitor scrolled during its
+  // appearance, over the demo instruments and the pricing figures. It
+  // now waits until the visitor has scrolled at least half a viewport
+  // (they have left the first screen behind), or twenty seconds have
+  // passed, whichever comes first. The copy, the once-per-session rule,
+  // and the dismiss and open behavior are unchanged.
   useEffect(() => {
     let seen = false;
     try {
@@ -99,8 +108,22 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
       seen = false;
     }
     if (seen) return;
-    const id = window.setTimeout(() => setGreetingVisible(true), 1200);
-    return () => window.clearTimeout(id);
+    let shown = false;
+    const show = () => {
+      if (shown) return;
+      shown = true;
+      setGreetingVisible(true);
+    };
+    const onScroll = () => {
+      if (window.scrollY >= window.innerHeight * 0.5) show();
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    const fallback = window.setTimeout(show, 20000);
+    onScroll();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.clearTimeout(fallback);
+    };
   }, []);
 
   useEffect(() => {
