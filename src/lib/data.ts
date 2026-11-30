@@ -1,0 +1,295 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { PriceSheetItem } from '../utils/demoBot';
+
+export type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'no_show' | 'completed';
+export type ConnectionType = 'facebook_page' | 'google_calendar' | 'telegram';
+export type ConnectionStatus = 'connected' | 'disconnected' | 'error';
+export type SubscriptionPlan = 'pilot' | 'regular';
+export type SubscriptionStatus = 'pilot_pending' | 'active' | 'past_due' | 'cancelled';
+
+export interface ProfileRow {
+  id: string;
+  email: string;
+  display_name: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BusinessRow {
+  id: string;
+  owner_id: string;
+  name: string;
+  category: string;
+  facebook_page_id: string | null;
+  facebook_page_name: string | null;
+  timezone: string;
+  opening_hours: Record<string, unknown>;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateBusinessInput {
+  owner_id: string;
+  name: string;
+  category: string;
+  facebook_page_id?: string | null;
+  facebook_page_name?: string | null;
+  timezone?: string;
+  opening_hours?: Record<string, unknown>;
+  is_active?: boolean;
+}
+
+export interface PriceSheetItemRow {
+  id: string;
+  business_id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  currency: string;
+  unit: string | null;
+  group_label: string | null;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreatePriceItemInput {
+  business_id: string;
+  name: string;
+  description?: string | null;
+  price: number;
+  currency?: string;
+  unit?: string | null;
+  group_label?: string | null;
+  sort_order?: number;
+  is_active?: boolean;
+}
+
+export type UpdatePriceItemInput = Partial<
+  Omit<PriceSheetItemRow, 'id' | 'business_id' | 'created_at' | 'updated_at'>
+>;
+
+export interface ConnectionRow {
+  id: string;
+  business_id: string;
+  type: ConnectionType;
+  status: ConnectionStatus;
+  external_id: string | null;
+  external_label: string | null;
+  access_token: string | null;
+  token_expires_at: string | null;
+  metadata: Record<string, unknown>;
+  connected_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type ConnectionPublicRow = Omit<ConnectionRow, 'access_token'>;
+
+export interface UpsertConnectionInput {
+  business_id: string;
+  type: ConnectionType;
+  status?: ConnectionStatus;
+  external_id?: string | null;
+  external_label?: string | null;
+  access_token?: string | null;
+  token_expires_at?: string | null;
+  metadata?: Record<string, unknown>;
+  connected_at?: string | null;
+}
+
+export interface BookingRow {
+  id: string;
+  business_id: string;
+  price_sheet_item_id: string | null;
+  service_name: string;
+  customer_name: string | null;
+  customer_mobile: string | null;
+  scheduled_for: string | null;
+  status: BookingStatus;
+  source: string;
+  messenger_psid: string | null;
+  calendar_event_id: string | null;
+  sheet_row_ref: string | null;
+  telegram_alert_sent_at: string | null;
+  reminder_sent_at: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export const CONNECTION_PUBLIC_COLUMNS =
+  'id, business_id, type, status, external_id, external_label, token_expires_at, metadata, connected_at, created_at, updated_at';
+
+function throwIfError(error: unknown): void {
+  if (error) throw error;
+}
+
+export function mapPriceSheetItemRowToDemoItem(row: PriceSheetItemRow): PriceSheetItem {
+  return {
+    id: row.id,
+    name: row.name,
+    price: Number(row.price),
+  };
+}
+
+export const priceRowToDemoItem = mapPriceSheetItemRowToDemoItem;
+
+export async function getOwnBusiness(
+  client: SupabaseClient,
+  ownerId: string,
+): Promise<BusinessRow | null> {
+  const { data, error } = await client
+    .from('businesses')
+    .select('*')
+    .eq('owner_id', ownerId)
+    .order('created_at', { ascending: true });
+  throwIfError(error);
+  const rows = (data ?? []) as BusinessRow[];
+  return rows[0] ?? null;
+}
+
+export async function createBusiness(
+  client: SupabaseClient,
+  input: CreateBusinessInput,
+): Promise<BusinessRow> {
+  const { data, error } = await client.from('businesses').insert(input).select('*').single();
+  throwIfError(error);
+  return data as BusinessRow;
+}
+
+export async function listPriceItems(
+  client: SupabaseClient,
+  businessId: string,
+  options: { activeOnly?: boolean } = {},
+): Promise<PriceSheetItemRow[]> {
+  let query = client
+    .from('price_sheet_items')
+    .select('*')
+    .eq('business_id', businessId);
+  if (options.activeOnly) {
+    query = query.eq('is_active', true);
+  }
+  const { data, error } = await query.order('sort_order', { ascending: true });
+  throwIfError(error);
+  return (data ?? []) as PriceSheetItemRow[];
+}
+
+export async function listActivePriceItems(
+  client: SupabaseClient,
+  businessId: string,
+): Promise<PriceSheetItemRow[]> {
+  return listPriceItems(client, businessId, { activeOnly: true });
+}
+
+export async function listAllPriceItems(
+  client: SupabaseClient,
+  businessId: string,
+): Promise<PriceSheetItemRow[]> {
+  return listPriceItems(client, businessId, { activeOnly: false });
+}
+
+export async function createPriceItem(
+  client: SupabaseClient,
+  input: CreatePriceItemInput,
+): Promise<PriceSheetItemRow> {
+  const { data, error } = await client
+    .from('price_sheet_items')
+    .insert(input)
+    .select('*')
+    .single();
+  throwIfError(error);
+  return data as PriceSheetItemRow;
+}
+
+export async function updatePriceItem(
+  client: SupabaseClient,
+  businessId: string,
+  id: string,
+  updates: UpdatePriceItemInput,
+): Promise<PriceSheetItemRow> {
+  const { data, error } = await client
+    .from('price_sheet_items')
+    .update(updates)
+    .eq('id', id)
+    .eq('business_id', businessId)
+    .select('*')
+    .single();
+  throwIfError(error);
+  return data as PriceSheetItemRow;
+}
+
+export async function setPriceItemActive(
+  client: SupabaseClient,
+  businessId: string,
+  id: string,
+  isActive: boolean,
+): Promise<PriceSheetItemRow> {
+  return updatePriceItem(client, businessId, id, { is_active: isActive });
+}
+
+export async function updatePriceItemSortOrder(
+  client: SupabaseClient,
+  businessId: string,
+  id: string,
+  sortOrder: number,
+): Promise<PriceSheetItemRow> {
+  return updatePriceItem(client, businessId, id, { sort_order: sortOrder });
+}
+
+export async function listConnections(
+  client: SupabaseClient,
+  businessId: string,
+): Promise<ConnectionPublicRow[]> {
+  const { data, error } = await client
+    .from('connections')
+    .select(CONNECTION_PUBLIC_COLUMNS)
+    .eq('business_id', businessId);
+  throwIfError(error);
+  return (data ?? []) as ConnectionPublicRow[];
+}
+
+export async function upsertConnection(
+  client: SupabaseClient,
+  input: UpsertConnectionInput,
+): Promise<ConnectionPublicRow> {
+  const { data, error } = await client
+    .from('connections')
+    .upsert(input, { onConflict: 'business_id,type' })
+    .select(CONNECTION_PUBLIC_COLUMNS)
+    .single();
+  throwIfError(error);
+  return data as ConnectionPublicRow;
+}
+
+export async function disconnectConnection(
+  client: SupabaseClient,
+  businessId: string,
+  type: ConnectionType,
+): Promise<ConnectionPublicRow> {
+  const { data, error } = await client
+    .from('connections')
+    .update({ status: 'disconnected', access_token: null, token_expires_at: null })
+    .eq('business_id', businessId)
+    .eq('type', type)
+    .select(CONNECTION_PUBLIC_COLUMNS)
+    .single();
+  throwIfError(error);
+  return data as ConnectionPublicRow;
+}
+
+export async function listBookings(
+  client: SupabaseClient,
+  businessId: string,
+  status?: BookingStatus,
+): Promise<BookingRow[]> {
+  let query = client.from('bookings').select('*').eq('business_id', businessId);
+  if (status) {
+    query = query.eq('status', status);
+  }
+  const { data, error } = await query.order('scheduled_for', { ascending: true });
+  throwIfError(error);
+  return (data ?? []) as BookingRow[];
+}

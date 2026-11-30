@@ -1,5 +1,6 @@
 import type { SiteLanguage } from '../i18n/copy';
-import { answerQuestion } from './siteBot';
+import { answerWithSheet } from './siteBot';
+import type { PriceSheetItem } from './demoBot';
 
 /*
   GT-233: client side of the in-site front desk. The widget talks to the
@@ -89,20 +90,25 @@ export async function fetchGeminiReply(
   }
 }
 
-export function fallbackReply(history: ChatTurn[], lang: SiteLanguage): string {
+export function fallbackReply(
+  history: ChatTurn[],
+  lang: SiteLanguage,
+  sheet?: PriceSheetItem[] | null,
+): string {
   const lastUser = [...history].reverse().find((turn) => turn.role === 'user');
-  return answerQuestion(lastUser?.text ?? '', lang).text;
+  return answerWithSheet(lastUser?.text ?? '', lang, sheet).text;
 }
 
 export async function getBotReply(
   history: ChatTurn[],
   lang: SiteLanguage,
   fetcher?: ChatFetcher,
+  sheet?: PriceSheetItem[] | null,
 ): Promise<{ text: string; source: 'gemini' | 'fallback' }> {
   try {
     const text = await fetchGeminiReply(history, lang, fetcher);
     return { text, source: 'gemini' };
   } catch {
-    return { text: fallbackReply(history, lang), source: 'fallback' };
+    return { text: fallbackReply(history, lang, sheet), source: 'fallback' };
   }
 }

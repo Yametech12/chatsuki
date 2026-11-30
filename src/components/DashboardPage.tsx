@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Bell, Calendar, CheckCircle2, LogOut, MessageSquare } from 'lucide-react';
 import type { SiteCopy, SiteLanguage } from '../i18n/copy';
 import {
@@ -6,6 +6,9 @@ import {
   countConnectedAccounts,
   type DashboardConnections,
 } from '../utils/demoBot';
+import { isSupabaseConfigured, supabaseClient } from '../lib/supabaseClient';
+import { getSession } from '../lib/auth';
+import { RealDashboard } from './dashboard/RealDashboard';
 
 interface DashboardPageProps {
   copy: SiteCopy['dashboard'];
@@ -38,8 +41,48 @@ export function DashboardPage({
   const [priceListNote, setPriceListNote] = useState('');
   const [pilotConfirmed, setPilotConfirmed] = useState(false);
 
+  // GT-234 Phase C: real mode only when Supabase is configured AND a real
+  // session exists. Signed out, unconfigured, or the demo sign-in all keep
+  // the demo behavior below exactly as it was.
+  const [mode, setMode] = useState<'checking' | 'demo' | 'real'>(
+    isSupabaseConfigured && supabaseClient ? 'checking' : 'demo',
+  );
+  const [realUserId, setRealUserId] = useState<string | null>(null);
+  const [realBusinessName, setRealBusinessName] = useState<string | null>(null);
+  const [realConnectedCount, setRealConnectedCount] = useState(0);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabaseClient) return;
+    let cancelled = false;
+    getSession()
+      .then((session) => {
+        if (cancelled) return;
+        if (session?.user?.id) {
+          setRealUserId(session.user.id);
+          setMode('real');
+        } else {
+          setMode('demo');
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setMode('demo');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleRealBusinessName = useCallback((name: string) => {
+    setRealBusinessName(name);
+  }, []);
+  const handleRealConnectedCount = useCallback((count: number) => {
+    setRealConnectedCount(count);
+  }, []);
+
   const connectedCount = countConnectedAccounts(connections);
   const ready = canConfirmPilot(connections);
+  const headerConnectedCount = mode === 'real' ? realConnectedCount : connectedCount;
+  const headerBusinessName = mode === 'real' && realBusinessName ? realBusinessName : businessName;
 
   const toggleConnection = (key: keyof DashboardConnections) => {
     setConnections((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -136,18 +179,34 @@ export function DashboardPage({
               {copy.heading}
             </h1>
             <p className="mt-2 text-sm sm:text-base text-muted">
-              {businessName} · {copy.subtitleSuffix}
+              {headerBusinessName} · {copy.subtitleSuffix}
             </p>
           </div>
 
           <div className="text-left lg:text-right">
             <p className="font-mono text-sm font-semibold tabular-nums text-accent">
-              {connectedCount} {copy.connectedCounterSuffix}
+              {headerConnectedCount} {copy.connectedCounterSuffix}
             </p>
             <p className="mt-1 text-xs text-muted">{copy.ownershipHint}</p>
           </div>
         </div>
 
+        {mode === 'checking' && <p className="mt-8 text-sm text-muted">{copy.real.loading}</p>}
+
+        {mode === 'real' && realUserId && supabaseClient && (
+          <div className="mt-8">
+            <RealDashboard
+              copy={copy}
+              client={supabaseClient}
+              userId={realUserId}
+              userEmail={userEmail}
+              onBusinessName={handleRealBusinessName}
+              onConnectedCount={handleRealConnectedCount}
+            />
+          </div>
+        )}
+
+        {mode === 'demo' && (
         <div className="mt-8 grid gap-6 lg:gap-8 lg:grid-cols-12 lg:items-start">
           {/* Left column: 3 sequential account connection rows */}
           <div className="lg:col-span-7 space-y-6">
@@ -390,6 +449,7 @@ export function DashboardPage({
             </div>
           </aside>
         </div>
+        )}
       </main>
     </div>
   );

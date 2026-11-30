@@ -7,6 +7,11 @@ import { InteractiveDemo } from './components/InteractiveDemo';
 import { PilotPricing } from './components/PilotPricing';
 import { ProblemsSection } from './components/ProblemsSection';
 import { getCopy, type SiteLanguage } from './i18n/copy';
+import { isSupabaseConfigured, supabaseClient } from './lib/supabaseClient';
+import { getSession, onSessionChange, signOutSupabase } from './lib/auth';
+import { getOwnBusiness } from './lib/data';
+import { resolveBusinessSheet } from './lib/businessSheet';
+import type { PriceSheetItem } from './utils/demoBot';
 
 // Route-level views and the legal modal are code-split (Phase 3, GT-232):
 // the landing page ships without them; each loads on first navigation.
@@ -90,6 +95,7 @@ export default function App() {
   const [userEmail, setUserEmail] = useState('owner@kapekalma.ph');
   const [businessName, setBusinessName] = useState('Kape Kalma Cafe');
   const [signedIn, setSignedIn] = useState(false);
+  const [liveSheet, setLiveSheet] = useState<PriceSheetItem[] | null>(null);
   const [legalDoc, setLegalDoc] = useState<'privacy' | 'terms' | null>(null);
 
   const copy = getCopy(language);
@@ -97,6 +103,44 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = language === 'tl' ? 'tl' : 'en';
   }, [language]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabaseClient) return;
+    let cancelled = false;
+    const applySession = async (session: Awaited<ReturnType<typeof getSession>>) => {
+      if (cancelled) return;
+      if (!session) return;
+      setSignedIn(true);
+      if (session.user.email) setUserEmail(session.user.email);
+      if (supabaseClient && session.user.id) {
+        try {
+          const business = await getOwnBusiness(supabaseClient, session.user.id);
+          if (!cancelled && business?.name) setBusinessName(business.name);
+        } catch {
+          // Fall back gracefully to the current business name.
+        }
+        // GT-234 Phase C: load the owner's real price sheet for the demo
+        // and the site bot. Null on any gap keeps the local sheet.
+        const sheet = await resolveBusinessSheet(supabaseClient, session.user.id).catch(
+          () => null,
+        );
+        if (!cancelled) setLiveSheet(sheet);
+      }
+    };
+    void getSession().then(applySession).catch(() => undefined);
+    const { unsubscribe } = onSessionChange((_event, session) => {
+      if (session) {
+        void applySession(session);
+      } else if (!cancelled) {
+        setSignedIn(false);
+        setLiveSheet(null);
+      }
+    });
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, []);
 
   const handleLanguageChange = (nextLanguage: SiteLanguage) => {
     setLanguage(nextLanguage);
@@ -140,6 +184,28 @@ export default function App() {
     );
   }
 
+  if (view === 'dashboard' && !signedIn) {
+    return (
+      <Suspense fallback={<ViewFallback />}>
+        <LoginPage
+          copy={copy.login}
+          trustItems={copy.hero.trustItems}
+          brand={copy.nav.brand}
+          language={language}
+          onLanguageChange={handleLanguageChange}
+          onBack={() => setView('landing')}
+          onSuccess={(email, bizName) => {
+            setUserEmail(email);
+            setBusinessName(bizName);
+            setSignedIn(true);
+            setView('dashboard');
+            window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   if (view === 'dashboard') {
     return (
       <Suspense fallback={<ViewFallback />}>
@@ -152,7 +218,11 @@ export default function App() {
         businessName={businessName}
         onBackToSite={() => setView('landing')}
         onLogout={() => {
+          if (isSupabaseConfigured) {
+            void signOutSupabase().catch(() => undefined);
+          }
           setSignedIn(false);
+          setLiveSheet(null);
           setView('landing');
         }}
         />
@@ -437,6 +507,7 @@ export default function App() {
           language={language}
           onLanguageChange={handleLanguageChange}
           copy={copy.demo}
+          priceSheetOverride={liveSheet}
         />
         <ProblemsSection copy={copy.problems} />
         <HowItWorks copy={copy.howItWorks} />
@@ -514,7 +585,12 @@ export default function App() {
       </Suspense>
 
       <Suspense fallback={null}>
-        <ChatWidget copy={copy.widget} language={language} onStartPilot={openLogin} />
+        <ChatWidget
+          copy={copy.widget}
+          language={language}
+          onStartPilot={openLogin}
+          priceSheet={liveSheet}
+        />
       </Suspense>
     </div>
   );
