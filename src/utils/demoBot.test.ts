@@ -143,3 +143,52 @@ test('English and Tagalog copy dictionaries contain zero em dashes', () => {
     assert.equal(text.includes('\u2014'), false, `Found em dash in: ${text}`);
   }
 });
+
+test('GT-258: EN hero localLine is English, TL keeps the Tagalog line', () => {
+  assert.notEqual(EN_COPY.hero.localLine, TL_COPY.hero.localLine);
+  assert.equal(TL_COPY.hero.localLine, 'Kahit sarado na ang store, may sumasagot sa customer.');
+  assert.ok(!EN_COPY.hero.localLine.includes('Kahit sarado'));
+  assert.ok(EN_COPY.hero.localLine.toLowerCase().includes('closed'));
+});
+
+test('GT-258: TL demo confirmation artifacts use Tagalog day names and status', () => {
+  const tl = buildBookingStepConversation(DEFAULT_TASTING_PRICE, 'tl', 'confirmed');
+  assert.equal(tl.confirmed, true);
+  assert.ok(tl.sync !== null);
+  for (const artifact of [tl.sync!.sheetRow, tl.sync!.calendarEvent, tl.sync!.telegramAlert, tl.sync!.reminderCard]) {
+    assert.ok(artifact.includes('Sabado'), `TL artifact missing Sabado: ${artifact}`);
+    assert.ok(!artifact.includes('Saturday'), `TL artifact still English: ${artifact}`);
+    assert.ok(!artifact.includes('Sat 3:00'), `TL artifact still abbreviated English: ${artifact}`);
+  }
+  const botConfirm = tl.messages.at(-1);
+  assert.ok(botConfirm?.text.includes('Kumpirmado'));
+  assert.ok(botConfirm?.text.includes('Sabado'));
+  const customerSchedule = tl.messages.at(-2);
+  assert.equal(customerSchedule?.text, 'Sabado, 3:00 PM');
+
+  // EN mode is unchanged.
+  const en = buildBookingStepConversation(DEFAULT_TASTING_PRICE, 'en', 'confirmed');
+  assert.ok(en.sync!.calendarEvent.includes('Sat 3:00 PM'));
+  assert.ok(en.messages.at(-1)?.text.includes('Saturday, 3:00 PM'));
+});
+
+test('GT-258: TL dictionary leftovers from the GT-255/GT-256 lists are cleared', () => {
+  assert.notEqual(TL_COPY.dashboard.cards.telegram.inputLabel, 'Telegram username');
+  assert.notEqual(TL_COPY.demo.customerLabel, 'Customer');
+  assert.notEqual(TL_COPY.hero.showcase.customerLabel, 'Customer');
+  assert.equal(TL_COPY.demo.stepLabels[0], '1. Pangalan');
+  assert.ok(!TL_COPY.demo.stepLabels[1].endsWith('Mobile'));
+  assert.ok(!TL_COPY.demo.stepLabels[2].includes('Schedule'));
+  assert.ok(!TL_COPY.demo.sheetTag.includes('Sample'));
+  assert.ok(!TL_COPY.demo.previewSubtitle.includes('Messenger preview'));
+  assert.ok(!TL_COPY.login.eyebrow.startsWith('Access'));
+  assert.ok(TL_COPY.demo.confirmedStatus.includes('Kumpirmado'));
+  assert.ok(TL_COPY.hero.showcase.confirmedMeta.includes('Kumpirmado'));
+});
+
+test('GT-258: demo identity is labeled sample data in both languages', () => {
+  assert.ok(EN_COPY.demoIdentity.businessName.toLowerCase().includes('sample'));
+  assert.ok(TL_COPY.demoIdentity.businessName.toLowerCase().includes('halimbawa'));
+  assert.ok(EN_COPY.demoIdentity.email.startsWith('sample@'));
+  assert.equal(TL_COPY.demoIdentity.email, EN_COPY.demoIdentity.email);
+});

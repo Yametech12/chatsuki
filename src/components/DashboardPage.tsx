@@ -22,6 +22,7 @@ import {
 
 interface DashboardPageProps {
   copy: SiteCopy['dashboard'];
+  navCopy: SiteCopy['nav'];
   brand: string;
   language: SiteLanguage;
   onLanguageChange: (language: SiteLanguage) => void;
@@ -41,6 +42,7 @@ const demoLabelClass = 'block text-xs font-medium text-muted';
 
 export function DashboardPage({
   copy,
+  navCopy,
   brand,
   language,
   onLanguageChange,
@@ -127,7 +129,7 @@ export function DashboardPage({
             <div
               className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas p-1"
               role="group"
-              aria-label="Site language"
+              aria-label={navCopy.languageAria}
               data-testid="dashboard-language-toggle"
             >
               <button
@@ -141,7 +143,7 @@ export function DashboardPage({
                 }`}
               >
                 <span className="sm:hidden">EN</span>
-                <span className="hidden sm:inline">English</span>
+                <span className="hidden sm:inline">{navCopy.langLabelEn}</span>
               </button>
               <button
                 type="button"
@@ -154,7 +156,7 @@ export function DashboardPage({
                 }`}
               >
                 <span className="sm:hidden">TL</span>
-                <span className="hidden sm:inline">Tagalog</span>
+                <span className="hidden sm:inline">{navCopy.langLabelTl}</span>
               </button>
             </div>
 
@@ -186,6 +188,7 @@ export function DashboardPage({
         {mode === 'real' && realUserId && supabaseClient && (
           <RealDashboard
             copy={copy}
+            language={language}
             client={supabaseClient}
             userId={realUserId}
             userEmail={userEmail}

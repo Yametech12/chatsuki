@@ -9,6 +9,7 @@ import {
   connectionsToCardStates,
   countConnectedCards,
   decideSheetSource,
+  formatDayHeading,
   formatRegisterTime,
   formatScheduledFor,
   parsePriceInput,
@@ -214,4 +215,14 @@ test('formatRegisterTime renders the Manila wall-clock time only', () => {
   assert.equal(formatRegisterTime('2026-11-30T07:05:00.000Z'), '3:05 PM');
   assert.equal(formatRegisterTime(null), null);
   assert.equal(formatRegisterTime('not-a-date'), null);
+});
+
+test('GT-258: formatDayHeading localizes the register day heading', () => {
+  // 2026-11-28 is a Saturday in Asia/Manila.
+  const saturday = new Date('2026-11-28T04:00:00.000Z');
+  assert.equal(formatDayHeading(saturday), 'Sat, Nov 28');
+  assert.equal(formatDayHeading(saturday, 'en'), 'Sat, Nov 28');
+  const tl = formatDayHeading(saturday, 'tl');
+  assert.ok(tl.includes('Sab'), `TL day heading should use the Filipino weekday: ${tl}`);
+  assert.ok(!tl.includes('Sat,'), `TL day heading still English: ${tl}`);
 });

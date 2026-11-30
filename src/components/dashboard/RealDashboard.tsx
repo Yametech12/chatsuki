@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Bell, Calendar, MessageSquare } from 'lucide-react';
-import type { SiteCopy } from '../../i18n/copy';
+import type { SiteCopy, SiteLanguage } from '../../i18n/copy';
 import {
   createBusiness,
   createPriceItem,
@@ -100,6 +100,7 @@ const CONNECTION_ORDER: ConnectionType[] = ['facebook_page', 'google_calendar', 
 
 interface RealDashboardProps {
   copy: DashCopy;
+  language: SiteLanguage;
   client: SupabaseClient;
   userId: string;
   userEmail: string;
@@ -110,6 +111,7 @@ interface RealDashboardProps {
 
 export function RealDashboard({
   copy,
+  language,
   client,
   userId,
   userEmail,
@@ -219,6 +221,7 @@ export function RealDashboard({
   return (
     <RealWorkbench
       copy={copy}
+      language={language}
       client={client}
       business={business}
       userEmail={userEmail}
@@ -236,6 +239,7 @@ export function RealDashboard({
 
 function RealWorkbench({
   copy,
+  language,
   client,
   business,
   userEmail,
@@ -249,6 +253,7 @@ function RealWorkbench({
   onLogout,
 }: {
   copy: DashCopy;
+  language: SiteLanguage;
   client: SupabaseClient;
   business: BusinessRow;
   userEmail: string;
@@ -375,7 +380,7 @@ function RealWorkbench({
     ) : view === 'sheet' ? (
       sheetEditor
     ) : (
-      <BookingsRegister copy={copy} client={client} businessId={business.id} />
+      <BookingsRegister copy={copy} language={language} client={client} businessId={business.id} />
     )
   ) : view === 'connections' ? (
     connectionsView
@@ -392,7 +397,7 @@ function RealWorkbench({
         count={connectedCount}
         onSelectConnections={() => onViewChange('connections')}
       />
-      <BookingsRegister copy={copy} client={client} businessId={business.id} />
+      <BookingsRegister copy={copy} language={language} client={client} businessId={business.id} />
     </div>
   );
 
@@ -934,10 +939,12 @@ const BOOKING_FILTERS: Array<BookingStatus | 'all'> = [
 
 function BookingsRegister({
   copy,
+  language,
   client,
   businessId,
 }: {
   copy: DashCopy;
+  language: SiteLanguage;
   client: SupabaseClient;
   businessId: string;
 }) {
@@ -1037,7 +1044,7 @@ function BookingsRegister({
             <Fragment key={day.key}>
               <div className="flex items-center gap-3 px-4 pb-1 pt-4">
                 <p className="font-mono text-[11px] font-semibold uppercase tracking-wide text-muted">
-                  {day.isToday ? bookingsCopy.todayLabel : formatDayHeading(day.date)}
+                  {day.isToday ? bookingsCopy.todayLabel : formatDayHeading(day.date, language)}
                 </p>
                 <span className="h-px flex-1 bg-line" />
               </div>
