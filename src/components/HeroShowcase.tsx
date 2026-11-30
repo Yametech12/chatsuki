@@ -57,7 +57,7 @@ function useManilaTime(): string {
 function TypingIndicator() {
   return (
     <div className="flex flex-col items-start" aria-hidden="true">
-      <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-line bg-canvas px-4 py-3 shadow-[0_10px_28px_-14px_rgba(82,32,129,0.16)]">
+      <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-line bg-surface px-4 py-3 shadow-[0_10px_28px_-14px_rgba(82,32,129,0.16)]">
         <span className="typing-dot" />
         <span className="typing-dot" style={{ animationDelay: '150ms' }} />
         <span className="typing-dot" style={{ animationDelay: '300ms' }} />
@@ -205,8 +205,13 @@ export function HeroShowcase({ copy }: HeroShowcaseProps) {
           and the shadow stacks an inset top highlight, the deep drop,
           and a soft violet ambient cast, so the card lifts off the photo
           backdrop instead of sitting in it. The confirmation card below
-          keeps the stronger cast, so it still reads as the payoff. */}
-      <div className="border-gradient-hairline border-gradient-hairline-surface relative rounded-3xl bg-surface p-5 sm:p-7 shadow-[inset_0_1px_0_rgba(248,249,253,0.07),0_24px_64px_-16px_rgba(82,32,129,0.28),0_0_88px_-28px_rgba(82,32,129,0.28)]">
+          keeps the stronger cast, so it still reads as the payoff.
+          GT-246: the card's ground is white now, not the surface tone.
+          Surface on the hero's lavender field sat within a few percent
+          of the backdrop, so the whole composition read as pastel fog;
+          on white, the bot bubbles take the surface tint instead, which
+          keeps the two voices separated inside the card. */}
+      <div className="border-gradient-hairline border-gradient-hairline-surface relative rounded-3xl bg-card p-5 sm:p-7 shadow-[inset_0_1px_0_rgba(248,249,253,0.07),0_24px_64px_-16px_rgba(82,32,129,0.28),0_0_88px_-28px_rgba(82,32,129,0.28)]">
         <div className="flex items-center justify-between gap-4 pb-4 border-b border-line">
           <div className="flex items-center gap-3 min-w-0">
             <span className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-card text-muted shadow-[inset_0_1px_0_rgba(248,249,253,0.08)]">
@@ -214,7 +219,7 @@ export function HeroShowcase({ copy }: HeroShowcaseProps) {
               <span
                 aria-hidden="true"
                 className="absolute -bottom-1 -right-1 inline-flex rounded-full"
-                style={{ boxShadow: '0 0 0 2px var(--color-surface)' }}
+                style={{ boxShadow: '0 0 0 2px var(--color-card)' }}
               >
                 <span className="pulse-dot">
                   <span className="pulse-ring" />
@@ -254,7 +259,7 @@ export function HeroShowcase({ copy }: HeroShowcaseProps) {
           {shown === 3 && <TypingIndicator />}
           {shown >= 4 && (
             <div className="bubble-in flex flex-col items-start">
-              <div className="max-w-[92%] rounded-2xl rounded-bl-sm border border-line bg-canvas px-4 py-2.5 text-ink shadow-[0_10px_28px_-14px_rgba(82,32,129,0.16)]">
+              <div className="max-w-[92%] rounded-2xl rounded-bl-sm border border-line bg-surface px-4 py-2.5 text-ink shadow-[0_10px_28px_-14px_rgba(82,32,129,0.16)]">
                 {copy.botQuote}
               </div>
             </div>
@@ -276,7 +281,7 @@ export function HeroShowcase({ copy }: HeroShowcaseProps) {
           {shown === 7 && <TypingIndicator />}
           {shown >= 8 && (
             <div className="bubble-in flex flex-col items-start">
-              <div className="max-w-[92%] rounded-2xl rounded-bl-sm border border-line bg-canvas px-4 py-2.5 text-ink shadow-[0_10px_28px_-14px_rgba(82,32,129,0.16)]">
+              <div className="max-w-[92%] rounded-2xl rounded-bl-sm border border-line bg-surface px-4 py-2.5 text-ink shadow-[0_10px_28px_-14px_rgba(82,32,129,0.16)]">
                 {copy.botConfirmed}
               </div>
               <span className="mt-1.5 font-mono text-xs tabular-nums text-muted">

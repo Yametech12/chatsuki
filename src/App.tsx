@@ -313,10 +313,14 @@ export default function App() {
             <div className="absolute inset-0 bg-brand-deep opacity-[0.06]" />
             {/* GT-242 duotone cast: one flat deep purple layer blended
                 as pure color over the half-grayscaled photo, so the
-                plate reads art-directed into the mascot's palette. */}
-            <div className="absolute inset-0 bg-brand-deep opacity-[0.16] mix-blend-color" />
-            <div className="hero-glow-blue hero-glow-breathe absolute -top-32 right-[-10%] h-[480px] w-[480px] rounded-full opacity-50" />
-            <div className="hero-glow-purple absolute bottom-[-20%] right-[22%] h-[420px] w-[420px] rounded-full opacity-40" />
+                plate reads art-directed into the mascot's palette.
+                GT-246: the cast steps down from 0.16 to 0.10 and both
+                glow discs step down with it, so the photograph reads as
+                a photograph again instead of purple fog; the scrims
+                below are untouched, so the text zone math is unchanged. */}
+            <div className="absolute inset-0 bg-brand-deep opacity-[0.10] mix-blend-color" />
+            <div className="hero-glow-blue hero-glow-breathe absolute -top-32 right-[-10%] h-[480px] w-[480px] rounded-full opacity-40" />
+            <div className="hero-glow-purple absolute bottom-[-20%] right-[22%] h-[420px] w-[420px] rounded-full opacity-30" />
             <div
               className="absolute inset-0"
               style={{

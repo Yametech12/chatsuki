@@ -99,8 +99,14 @@ export function ProblemsSection({ copy }: ProblemsSectionProps) {
             {copy.gridHeading}
           </h3>
 
+          {/* GT-246: on a phone the asymmetric spans collapse into a
+              single column anyway, so the tiles stop pretending to be
+              ten separate cards there: tighter gaps and padding, and
+              the quiet tiles drop their shadows below md, reading as
+              one stacked list with the purple lead tile as its single
+              raised moment. The desktop mosaic is untouched. */}
           <div
-            className="mt-8 sm:mt-10 grid gap-4 sm:gap-5 md:grid-cols-12"
+            className="mt-8 sm:mt-10 grid gap-3 sm:gap-5 md:grid-cols-12"
             data-testid="business-types-grid"
           >
             {copy.businessTypes.map((biz, idx) => {
@@ -115,10 +121,10 @@ export function ProblemsSection({ copy }: ProblemsSectionProps) {
               return (
                 <div
                   key={biz.type}
-                  className={`card-lift flex items-start gap-4 rounded-2xl border p-5 sm:p-6 ${
+                  className={`card-lift flex items-start gap-4 rounded-2xl border p-4 sm:p-6 ${
                     lead
                       ? 'accent-ground border-accent bg-accent shadow-card-raised md:col-span-7'
-                      : `border-line shadow-card ${spanClass}`
+                      : `border-line shadow-card max-md:shadow-none ${spanClass}`
                   }`}
                 >
                   <span
