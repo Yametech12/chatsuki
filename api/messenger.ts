@@ -6,19 +6,24 @@
 
   The engine is feature-flagged OFF by default: unless
   MESSENGER_ENGINE_ENABLED is exactly "true", every request answers
-  404 and production behavior is unchanged. Even when enabled, sends
-  go through the dry-run adapter (MESSENGER_DRY_RUN defaults on, and
-  no real Graph adapter exists yet), so this endpoint can never
-  message a real customer in its current state.
+  404 and production behavior is unchanged. Sends go through the
+  dry-run adapter unless BOTH the engine flag and MESSENGER_LIVE_SEND
+  are exactly "true" (GT-261), in which case the real Graph adapter
+  sends with the Page token from the Vault-backed connection store.
+  Asking for non-dry-run without enabling live send still answers 503
+  rather than silently dropping customer messages.
 
   Configuration (Vercel project env, never committed):
     MESSENGER_ENGINE_ENABLED   "true" to enable, anything else is off
     META_WEBHOOK_VERIFY_TOKEN  token echoed in the GET handshake
     META_APP_SECRET            enables X-Hub-Signature-256 checking
-    MESSENGER_DRY_RUN          "false" asks for the real adapter,
-                               which is not implemented yet (503)
+    MESSENGER_DRY_RUN          "false" asks for the real adapter
+    MESSENGER_LIVE_SEND        "true" (with the engine flag) selects
+                               the real Graph adapter; anything else
+                               keeps dry-run sends
     SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
-                               the connections store (005 token storage)
+                               the connections store (005 token storage),
+                               the history store (006), booking drafts
 
   The engine core (payload parsing, the per-business pipeline, the
   adapter interface) lives in api/messenger-core.ts; the grounded
@@ -28,15 +33,20 @@
 */
 
 import {
-  DryRunReplyAdapter,
+  SupabaseBookingDraftStore,
   SupabaseConnectionStore,
+  SupabaseHistoryStore,
   isDryRun,
+  isLiveSendEnabled,
   isMessengerEnabled,
   parseWebhookPayload,
   processPageMessage,
+  selectReplyAdapter,
   verifyPayloadSignature,
   verifyWebhookSubscription,
+  type BookingDraftStore,
   type ConnectionStore,
+  type ConversationHistoryStore,
   type MessengerEnv,
   type ReplyAdapter,
 } from './messenger-core';
@@ -67,6 +77,9 @@ export interface MessengerHandlerDeps {
   /* Test seams: inject a store and adapter instead of building them. */
   store?: ConnectionStore | null;
   adapter?: ReplyAdapter;
+  /* GT-261 test seams: inject history and booking draft stores. */
+  historyStore?: ConversationHistoryStore;
+  bookingStore?: BookingDraftStore;
 }
 
 function headerValue(
@@ -140,9 +153,9 @@ export function createMessengerHandler(deps: MessengerHandlerDeps = {}) {
       return;
     }
 
-    if (!isDryRun(mEnv) && !deps.adapter) {
-      /* A real Graph send adapter is a later step; refuse honestly
-         instead of silently dropping customer messages. */
+    if (!isDryRun(mEnv) && !deps.adapter && !isLiveSendEnabled(mEnv)) {
+      /* Non-dry-run was requested but live send is not enabled:
+         refuse honestly instead of silently dropping messages. */
       res.status(503).json({ error: 'real_adapter_not_implemented' });
       return;
     }
@@ -155,7 +168,22 @@ export function createMessengerHandler(deps: MessengerHandlerDeps = {}) {
       res.status(503).json({ error: 'store_not_configured' });
       return;
     }
-    const adapter: ReplyAdapter = deps.adapter ?? new DryRunReplyAdapter();
+    /*
+      GT-261: the adapter comes from the one selection point. An
+      injected adapter wins; otherwise live send (both flags exactly
+      "true") selects the Graph adapter and everything else dry-run.
+    */
+    const adapter: ReplyAdapter =
+      deps.adapter ?? selectReplyAdapter(mEnv, fetchFn);
+    /*
+      GT-261: history and booking stores default to the Supabase
+      implementations when the service env is configured, and stay
+      off (stateless pipeline, no drafts) when it is not.
+    */
+    const historyStore =
+      deps.historyStore ?? SupabaseHistoryStore.fromEnv(env, fetchFn) ?? undefined;
+    const bookingStore =
+      deps.bookingStore ?? SupabaseBookingDraftStore.fromEnv(env, fetchFn) ?? undefined;
 
     const outcomes: Array<{
       handled: boolean;
@@ -169,6 +197,8 @@ export function createMessengerHandler(deps: MessengerHandlerDeps = {}) {
         env,
         fetchFn,
         now: deps.now,
+        historyStore,
+        bookingStore,
       });
       outcomes.push(
         outcome.handled

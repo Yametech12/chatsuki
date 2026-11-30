@@ -131,6 +131,34 @@ export function buildSystemInstruction(priceBlock: string): string {
   return [...INSTRUCTION_HEAD, priceBlock, ...INSTRUCTION_TAIL].join('\n');
 }
 
+/*
+  GT-261: per-business persona framing. The website widget speaks as
+  Chatsuki's own desk (buildSystemInstruction above, unchanged). A
+  connected business's Messenger desk speaks as THAT business's front
+  desk: the head names the business and the Page, and the tail keeps
+  the shared grounding discipline (answer only from the sheet, never
+  invent, collect booking details one question at a time) without the
+  Chatsuki website offer (pilot process, walkthrough, support email),
+  which belongs to Chatsuki's own site, not to a client's customers.
+  The price block contract is shared exactly: a published sheet is the
+  only source of prices, and a sheetless business gets
+  NO_SHEET_PRICE_BLOCK, so persona framing never opens a price hole.
+*/
+export function buildBusinessSystemInstruction(
+  priceBlock: string,
+  businessName: string,
+): string {
+  const name = businessName.trim() || 'this business';
+  const head = [
+    `You are the front desk assistant of ${name}, answering customer messages on the ${name} Facebook Page. You are a bot, and you never claim to be human.`,
+    `What you do: answer customer questions for ${name}, quote only the prices written in the business own price sheet below, and collect bookings (full name, mobile number, preferred date and time) for the owner of ${name}.`,
+  ];
+  const tail = [
+    'Rules: answer only from this sheet. If a question is outside this sheet, say you do not have that information and offer to take the customer full name and mobile number so the owner can follow up. Never invent prices, services, timelines, or guarantees. Keep answers short and warm, like a good front desk. You may guide a customer who wants to book: ask for their full name, then mobile number, then preferred date and time, one question at a time. Never use the em dash character.',
+  ];
+  return [...head, priceBlock, ...tail].join('\n');
+}
+
 export interface PriceSheetRow {
   name: string;
   price: number | string;
@@ -268,6 +296,52 @@ async function getBusinessPriceBlock(
   return block ?? NO_SHEET_PRICE_BLOCK;
 }
 
+/*
+  GT-261: the display name of one business, for persona framing. Same
+  REST pattern and null-on-any-gap contract as the sheet loaders.
+*/
+export async function loadBusinessName(
+  env: SheetEnv,
+  fetchFn: SheetFetch,
+  businessId: string,
+): Promise<string | null> {
+  const base = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+  const key = env.SUPABASE_SERVICE_ROLE_KEY || '';
+  if (!base || !key || !businessId) return null;
+  const headers = { apikey: key, Authorization: `Bearer ${key}` };
+  try {
+    const res = await fetchFn(
+      `${base}/rest/v1/businesses?select=name&id=eq.${encodeURIComponent(businessId)}&limit=1`,
+      { headers },
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as Array<{ name?: unknown }> | null;
+    const first = Array.isArray(rows) ? rows[0] : undefined;
+    return typeof first?.name === 'string' && first.name.trim()
+      ? first.name.trim()
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+const businessNameCache = new Map<string, { at: number; name: string | null }>();
+
+async function getBusinessName(
+  now: number,
+  env: SheetEnv,
+  fetchFn: FetchLike,
+  businessId: string,
+): Promise<string | null> {
+  const cached = businessNameCache.get(businessId);
+  if (cached && now - cached.at < SHEET_CACHE_MS) return cached.name;
+  const name = await loadBusinessName(env, (url, init) =>
+    fetchWithTimeout(url, init, SHEET_TIMEOUT_MS, fetchFn),
+  businessId);
+  businessNameCache.set(businessId, { at: now, name });
+  return name;
+}
+
 export type GroundedReplyResult =
   | { ok: true; reply: string }
   | { ok: false; error: 'not_configured' | 'upstream' | 'empty_reply' };
@@ -282,6 +356,13 @@ export interface GroundedReplyDeps {
     by the website widget runs, unchanged.
   */
   businessId?: string;
+  /*
+    GT-261: display name for the per-business persona framing. When
+    omitted on the business path, the name is read from the businesses
+    table; when that read also misses, the framing falls back to a
+    generic "this business" so a name gap never blocks an answer.
+  */
+  businessName?: string;
 }
 
 /*
@@ -308,7 +389,18 @@ export async function generateGroundedReply(
   const priceBlock = deps.businessId
     ? await getBusinessPriceBlock(now(), env, fetchFn, deps.businessId)
     : await getPriceBlock(now(), env, fetchFn);
-  const systemInstruction = buildSystemInstruction(priceBlock);
+  /*
+    GT-261: the business path frames the reply as that business's own
+    front desk; the website path keeps the Chatsuki framing exactly.
+  */
+  const systemInstruction = deps.businessId
+    ? buildBusinessSystemInstruction(
+        priceBlock,
+        deps.businessName ??
+          (await getBusinessName(now(), env, fetchFn, deps.businessId)) ??
+          'this business',
+      )
+    : buildSystemInstruction(priceBlock);
 
   try {
     const upstream = await fetchWithTimeout(

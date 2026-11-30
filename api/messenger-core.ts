@@ -20,20 +20,24 @@
      design.
 
   3. The reply adapter (ReplyAdapter): the pipeline sends through an
-     interface. The only implementation that exists today is
-     DryRunReplyAdapter, which records what would be sent and makes NO
-     network call. No Page access tokens exist yet, so there is
-     deliberately no real Graph API sender in this codebase yet; the
-     token a real adapter will use is already behind
-     ConnectionStore.getPageAccessToken, which reads it through the
-     service-role-only get_connection_token RPC from
+     interface. DryRunReplyAdapter records what would be sent and makes
+     NO network call; it stays the default. GT-261 adds
+     GraphReplyAdapter, the real Meta Graph send, selected only when
+     MESSENGER_ENGINE_ENABLED and MESSENGER_LIVE_SEND are both exactly
+     "true" (see selectReplyAdapter). The token a real adapter uses is
+     behind ConnectionStore.getPageAccessToken, which reads it through
+     the service-role-only get_connection_token RPC from
      database/005_token_storage.sql (the token itself lives in Vault).
 
-  Conversation state: the pipeline is single-turn today. Each customer
-  message is answered on its own; a per-PSID history store is a later
-  step and is called out in the GT-260 report. Language: replies default
-  to English; per-message language following is Addition 2 work in the
-  gap plan, not part of this core.
+  GT-261 additions: per-business persona framing runs through the
+  shared core in api/chat.ts (the pipeline passes the connection's
+  label as the name fallback); a per-PSID conversation history store
+  (in-memory for tests, Supabase-backed for production, table from
+  database/006_messenger_history.sql); booking draft writes on clear
+  booking intent (status draft, never confirmed, no payment logic);
+  and a pure hold-expiry function for those drafts. Language: replies
+  default to English; per-message language following is Addition 2
+  work in the gap plan, not part of this core.
 
   No em dash characters in this file.
 */
@@ -278,6 +282,404 @@ export class DryRunReplyAdapter implements ReplyAdapter {
   }
 }
 
+export const GRAPH_API_BASE = 'https://graph.facebook.com/v21.0';
+
+/*
+  GT-261: the real Meta Graph send adapter, behind the same
+  ReplyAdapter interface as the dry-run adapter. It POSTs to the Page
+  messages endpoint with the Page access token the pipeline resolved
+  from the Vault-backed connection store. It is constructed ONLY by
+  selectReplyAdapter under the double flag gate (engine enabled AND
+  live send enabled); every other path keeps DryRunReplyAdapter, so
+  importing this class can never message a real customer on its own.
+  A missing token is a clean failure, never a guess.
+*/
+export class GraphReplyAdapter implements ReplyAdapter {
+  readonly name = 'graph';
+  private readonly fetchFn: StoreFetch;
+  private readonly apiBase: string;
+
+  constructor(fetchFn: StoreFetch, apiBase: string = GRAPH_API_BASE) {
+    this.fetchFn = fetchFn;
+    this.apiBase = apiBase.replace(/\/+$/, '');
+  }
+
+  async sendText(input: SendTextInput): Promise<SendTextResult> {
+    if (!input.accessToken) {
+      return { ok: false, messageId: null, error: 'missing_access_token' };
+    }
+    try {
+      const res = await this.fetchFn(
+        `${this.apiBase}/${encodeURIComponent(input.pageId)}/messages`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${input.accessToken}`,
+          },
+          body: JSON.stringify({
+            recipient: { id: input.recipientId },
+            messaging_type: 'RESPONSE',
+            message: { text: input.text },
+          }),
+        },
+      );
+      if (!res.ok) {
+        return {
+          ok: false,
+          messageId: null,
+          error: `graph_http_${res.status ?? 'unknown'}`,
+        };
+      }
+      const data = (await res.json()) as { message_id?: unknown } | null;
+      return {
+        ok: true,
+        messageId: typeof data?.message_id === 'string' ? data.message_id : null,
+      };
+    } catch {
+      return { ok: false, messageId: null, error: 'graph_fetch_failed' };
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Conversation history store (GT-261)                                 */
+/* ------------------------------------------------------------------ */
+
+/*
+  Per-PSID conversation history, keyed by Page ID + PSID so two Pages
+  and two customers never share a thread. The cap matches the website
+  widget: the last 12 messages (MAX_HISTORY in api/chat.ts). Stores
+  are best-effort by contract: a read failure returns an empty history
+  and a write failure returns false, so a history outage degrades the
+  desk to single-turn instead of dropping customer messages.
+*/
+export const HISTORY_LIMIT = 12;
+
+export interface ConversationHistoryStore {
+  load(pageId: string, senderId: string): Promise<ChatMessage[]>;
+  append(
+    pageId: string,
+    senderId: string,
+    messages: ChatMessage[],
+  ): Promise<boolean>;
+}
+
+function historyKey(pageId: string, senderId: string): string {
+  return `${pageId}::${senderId}`;
+}
+
+export class InMemoryHistoryStore implements ConversationHistoryStore {
+  private readonly threads = new Map<string, ChatMessage[]>();
+
+  async load(pageId: string, senderId: string): Promise<ChatMessage[]> {
+    const thread = this.threads.get(historyKey(pageId, senderId)) ?? [];
+    return thread.slice(-HISTORY_LIMIT).map((m) => ({ ...m }));
+  }
+
+  async append(
+    pageId: string,
+    senderId: string,
+    messages: ChatMessage[],
+  ): Promise<boolean> {
+    const key = historyKey(pageId, senderId);
+    const thread = [...(this.threads.get(key) ?? []), ...messages];
+    this.threads.set(key, thread.slice(-HISTORY_LIMIT));
+    return true;
+  }
+}
+
+/*
+  The production history store: plain fetch against the Supabase REST
+  API with the service role key, same pattern as the connection store.
+  Table: public.messenger_conversation_history, from
+  database/006_messenger_history.sql (not yet applied to the live
+  database; until it is, reads return empty and writes return false,
+  which the pipeline tolerates by design).
+*/
+export class SupabaseHistoryStore implements ConversationHistoryStore {
+  private readonly base: string;
+  private readonly key: string;
+  private readonly fetchFn: StoreFetch;
+
+  constructor(env: SheetEnv, fetchFn: StoreFetch) {
+    this.base = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+    this.key = env.SUPABASE_SERVICE_ROLE_KEY || '';
+    this.fetchFn = fetchFn;
+  }
+
+  static fromEnv(env: SheetEnv, fetchFn: StoreFetch): SupabaseHistoryStore | null {
+    const base = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+    if (!base || !env.SUPABASE_SERVICE_ROLE_KEY) return null;
+    return new SupabaseHistoryStore(env, fetchFn);
+  }
+
+  private headers(): Record<string, string> {
+    return { apikey: this.key, Authorization: `Bearer ${this.key}` };
+  }
+
+  async load(pageId: string, senderId: string): Promise<ChatMessage[]> {
+    try {
+      const query =
+        'select=role,text' +
+        `&page_id=eq.${encodeURIComponent(pageId)}` +
+        `&psid=eq.${encodeURIComponent(senderId)}` +
+        '&order=created_at.desc' +
+        `&limit=${HISTORY_LIMIT}`;
+      const res = await this.fetchFn(
+        `${this.base}/rest/v1/messenger_conversation_history?${query}`,
+        { headers: this.headers() },
+      );
+      if (!res.ok) return [];
+      const rows = (await res.json()) as
+        | Array<{ role?: unknown; text?: unknown }>
+        | null;
+      if (!Array.isArray(rows)) return [];
+      /* Newest first from the query; flip back to conversation order. */
+      return rows
+        .filter(
+          (row) =>
+            (row.role === 'user' || row.role === 'model') &&
+            typeof row.text === 'string',
+        )
+        .map((row) => ({
+          role: row.role as 'user' | 'model',
+          text: row.text as string,
+        }))
+        .reverse();
+    } catch {
+      return [];
+    }
+  }
+
+  async append(
+    pageId: string,
+    senderId: string,
+    messages: ChatMessage[],
+  ): Promise<boolean> {
+    if (messages.length === 0) return true;
+    try {
+      const res = await this.fetchFn(
+        `${this.base}/rest/v1/messenger_conversation_history`,
+        {
+          method: 'POST',
+          headers: { ...this.headers(), 'Content-Type': 'application/json' },
+          body: JSON.stringify(
+            messages.map((m) => ({ page_id: pageId, psid: senderId, role: m.role, text: m.text })),
+          ),
+        },
+      );
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Booking drafts and hold expiry (GT-261)                             */
+/* ------------------------------------------------------------------ */
+
+/*
+  A booking draft is the desk's note that a customer clearly asked to
+  book at a stated date or time. It is a draft, never a confirmed
+  booking: confirmation stays an owner action, and there is no payment
+  logic anywhere in this lane. The hold deadline is when the draft
+  stops being worth holding the slot for; expireBookingDrafts is the
+  pure function that applies it.
+*/
+export type BookingDraftStatus = 'draft' | 'expired';
+
+export interface BookingDraft {
+  id: string;
+  businessId: string;
+  pageId: string;
+  senderId: string;
+  serviceName: string | null;
+  /* The customer's date and time words, verbatim from the message. */
+  requestedForText: string;
+  sourceText: string;
+  status: BookingDraftStatus;
+  createdAt: string;
+  holdExpiresAt: string;
+}
+
+export interface CreateBookingDraftInput {
+  businessId: string;
+  pageId: string;
+  senderId: string;
+  serviceName: string | null;
+  requestedForText: string;
+  sourceText: string;
+  holdExpiresAt: string;
+}
+
+export interface BookingDraftStore {
+  createDraft(input: CreateBookingDraftInput): Promise<BookingDraft | null>;
+}
+
+export class InMemoryBookingDraftStore implements BookingDraftStore {
+  readonly drafts: BookingDraft[] = [];
+  private counter = 0;
+  private readonly now: () => number;
+
+  constructor(now: () => number = Date.now) {
+    this.now = now;
+  }
+
+  async createDraft(input: CreateBookingDraftInput): Promise<BookingDraft> {
+    this.counter += 1;
+    const draft: BookingDraft = {
+      id: `draft-${this.counter}`,
+      businessId: input.businessId,
+      pageId: input.pageId,
+      senderId: input.senderId,
+      serviceName: input.serviceName,
+      requestedForText: input.requestedForText,
+      sourceText: input.sourceText,
+      status: 'draft',
+      createdAt: new Date(this.now()).toISOString(),
+      holdExpiresAt: input.holdExpiresAt,
+    };
+    this.drafts.push(draft);
+    return draft;
+  }
+}
+
+/*
+  The production booking store: inserts a row into public.bookings
+  with status 'draft' and source 'messenger'. The live bookings status
+  set does not include 'draft' yet (see src/lib/data.ts BookingStatus),
+  so this writer waits on a schema step before it can run against the
+  live database; until then inserts fail closed (null) and the
+  pipeline still answers the customer. No status but draft is ever
+  written here.
+*/
+export class SupabaseBookingDraftStore implements BookingDraftStore {
+  private readonly base: string;
+  private readonly key: string;
+  private readonly fetchFn: StoreFetch;
+
+  constructor(env: SheetEnv, fetchFn: StoreFetch) {
+    this.base = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+    this.key = env.SUPABASE_SERVICE_ROLE_KEY || '';
+    this.fetchFn = fetchFn;
+  }
+
+  static fromEnv(
+    env: SheetEnv,
+    fetchFn: StoreFetch,
+  ): SupabaseBookingDraftStore | null {
+    const base = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+    if (!base || !env.SUPABASE_SERVICE_ROLE_KEY) return null;
+    return new SupabaseBookingDraftStore(env, fetchFn);
+  }
+
+  async createDraft(input: CreateBookingDraftInput): Promise<BookingDraft | null> {
+    try {
+      const res = await this.fetchFn(`${this.base}/rest/v1/bookings`, {
+        method: 'POST',
+        headers: {
+          apikey: this.key,
+          Authorization: `Bearer ${this.key}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=representation',
+        },
+        body: JSON.stringify({
+          business_id: input.businessId,
+          service_name: input.serviceName ?? input.requestedForText,
+          customer_name: null,
+          customer_mobile: null,
+          scheduled_for: null,
+          status: 'draft',
+          source: 'messenger',
+          messenger_psid: input.senderId,
+          notes: `Messenger booking draft. Requested: ${input.requestedForText}. Hold until ${input.holdExpiresAt}. Original message: ${input.sourceText}`,
+        }),
+      });
+      if (!res.ok) return null;
+      const rows = (await res.json()) as Array<{ id?: unknown; created_at?: unknown }> | null;
+      const row = Array.isArray(rows) ? rows[0] : undefined;
+      if (!row || typeof row.id !== 'string') return null;
+      return {
+        id: row.id,
+        businessId: input.businessId,
+        pageId: input.pageId,
+        senderId: input.senderId,
+        serviceName: input.serviceName,
+        requestedForText: input.requestedForText,
+        sourceText: input.sourceText,
+        status: 'draft',
+        createdAt:
+          typeof row.created_at === 'string'
+            ? row.created_at
+            : new Date().toISOString(),
+        holdExpiresAt: input.holdExpiresAt,
+      };
+    } catch {
+      return null;
+    }
+  }
+}
+
+const BOOKING_INTENT_RE =
+  /\b(book|booking|reserve|reservation|appointment|schedule|magpa-?book|pa-?book|mag-?reserve)\b/i;
+const DATE_OR_TIME_RE =
+  /(\b\d{1,2}:\d{2}\s*(am|pm)?\b|\b\d{1,2}\s*(am|pm)\b|\b(today|tomorrow|tonight|bukas|ngayon)\b|\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|lunes|martes|miyerkules|huwebes|biyernes|sabado|linggo)\b|\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}\b|\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b)/i;
+const INFO_QUESTION_RE =
+  /\b(what time|when do you|when are you|anong oras|what are your hours|opening hours)\b/i;
+
+export interface BookingIntent {
+  serviceName: string | null;
+  requestedForText: string;
+}
+
+/*
+  Clear-intent detection, deliberately conservative: a booking verb
+  AND a date or time expression must both be present, and pure
+  information questions (opening hours and the like) never count.
+  Anything ambiguous returns null and creates no draft.
+*/
+export function detectBookingIntent(text: string): BookingIntent | null {
+  if (!BOOKING_INTENT_RE.test(text)) return null;
+  if (INFO_QUESTION_RE.test(text)) return null;
+  const when = text.match(DATE_OR_TIME_RE);
+  if (!when) return null;
+  const service = text.match(
+    /\b(?:book|reserve|schedule)\s+(?:an?\s+|the\s+)?([a-z][a-z ]*?)(?=\s+(?:on|at|this|next|tomorrow|today|tonight)\b|\s+\d|\s*$)/i,
+  );
+  return {
+    serviceName: service ? service[1].trim() || null : null,
+    requestedForText: when[0],
+  };
+}
+
+/*
+  Pure hold expiry: drafts still in draft status whose hold deadline
+  is at or before `now` come back marked expired; everything else
+  comes back in `remaining`. Inputs are never mutated, and there is no
+  scheduler here: a caller (a later job) decides when to run it.
+*/
+export function expireBookingDrafts(
+  drafts: BookingDraft[],
+  now: Date | number,
+): { expired: BookingDraft[]; remaining: BookingDraft[] } {
+  const at = now instanceof Date ? now.getTime() : now;
+  const expired: BookingDraft[] = [];
+  const remaining: BookingDraft[] = [];
+  for (const draft of drafts) {
+    if (draft.status === 'draft' && Date.parse(draft.holdExpiresAt) <= at) {
+      expired.push({ ...draft, status: 'expired' });
+    } else {
+      remaining.push(draft);
+    }
+  }
+  return { expired, remaining };
+}
+
+/* How long a booking draft holds its slot before it can expire. */
+export const BOOKING_HOLD_MINUTES = 30;
+
 /* ------------------------------------------------------------------ */
 /* The message pipeline                                                */
 /* ------------------------------------------------------------------ */
@@ -288,6 +690,8 @@ export type ProcessOutcome =
       businessId: string;
       reply: string;
       messageId: string | null;
+      /* GT-261: the booking draft created by this message, if any. */
+      bookingDraftId: string | null;
     }
   | {
       handled: false;
@@ -303,6 +707,7 @@ export type ProcessOutcome =
 export type AnswerFn = (
   messages: ChatMessage[],
   businessId: string,
+  businessName?: string,
 ) => Promise<GroundedReplyResult>;
 
 export interface ProcessDeps {
@@ -315,6 +720,19 @@ export interface ProcessDeps {
   now?: () => number;
   /* Reply language for the shared engine. Addition 2 extends this. */
   lang?: 'en' | 'tl';
+  /*
+    GT-261: optional per-PSID history store. When injected, the
+    pipeline answers with the thread history and records the exchange;
+    when omitted, the pipeline stays stateless, exactly as in GT-260.
+  */
+  historyStore?: ConversationHistoryStore;
+  /*
+    GT-261: optional booking draft store. When injected, a message
+    with a clear booking intent and a date or time creates one draft.
+  */
+  bookingStore?: BookingDraftStore;
+  /* Hold window for new booking drafts, in minutes. */
+  holdMinutes?: number;
 }
 
 export async function processPageMessage(
@@ -329,21 +747,36 @@ export async function processPageMessage(
     return { handled: false, reason: 'page_not_connected' };
   }
 
-  const messages = sanitizeMessages([{ role: 'user', text: event.text }]);
-  if (messages.length === 0) {
+  const current = sanitizeMessages([{ role: 'user', text: event.text }]);
+  if (current.length === 0) {
     return { handled: false, reason: 'empty_message' };
   }
 
+  /*
+    GT-261: with a history store, the answer sees the thread (capped at
+    the widget's last 12 by the store and by sanitizeMessages); without
+    one, the pipeline is the GT-260 single-turn path, unchanged.
+  */
+  const history = deps.historyStore
+    ? await deps.historyStore.load(event.pageId, event.senderId)
+    : [];
+  const messages = sanitizeMessages([...history, ...current]);
+
   const answer: AnswerFn =
     deps.answer ??
-    ((msgs, businessId) =>
+    ((msgs, businessId, businessName) =>
       generateGroundedReply(msgs, deps.lang ?? 'en', {
         env: deps.env ?? process.env,
         fetchFn: deps.fetchFn,
         now: deps.now,
         businessId,
+        businessName,
       }));
-  const result = await answer(messages, connection.businessId);
+  const result = await answer(
+    messages,
+    connection.businessId,
+    connection.externalLabel ?? undefined,
+  );
   if (!result.ok) {
     return { handled: false, reason: 'answer_failed', detail: result.error };
   }
@@ -362,11 +795,48 @@ export async function processPageMessage(
       detail: sent.error ?? 'adapter_error',
     };
   }
+
+  if (deps.historyStore) {
+    await deps.historyStore.append(event.pageId, event.senderId, [
+      ...current,
+      { role: 'model', text: result.reply },
+    ]);
+  }
+
+  /*
+    GT-261: a clear booking intent with a date or time writes one
+    booking draft. Draft creation is best-effort: a store failure
+    never un-answers the customer, it just leaves draft id null.
+  */
+  let bookingDraftId: string | null = null;
+  if (deps.bookingStore) {
+    const intent = detectBookingIntent(event.text);
+    if (intent) {
+      const nowFn = deps.now ?? Date.now;
+      const holdMinutes = deps.holdMinutes ?? BOOKING_HOLD_MINUTES;
+      try {
+        const draft = await deps.bookingStore.createDraft({
+          businessId: connection.businessId,
+          pageId: event.pageId,
+          senderId: event.senderId,
+          serviceName: intent.serviceName,
+          requestedForText: intent.requestedForText,
+          sourceText: event.text,
+          holdExpiresAt: new Date(nowFn() + holdMinutes * 60_000).toISOString(),
+        });
+        bookingDraftId = draft?.id ?? null;
+      } catch {
+        bookingDraftId = null;
+      }
+    }
+  }
+
   return {
     handled: true,
     businessId: connection.businessId,
     reply: result.reply,
     messageId: sent.messageId,
+    bookingDraftId,
   };
 }
 
@@ -436,6 +906,7 @@ export function verifyPayloadSignature(
 export interface MessengerEnv {
   MESSENGER_ENGINE_ENABLED?: string | undefined;
   MESSENGER_DRY_RUN?: string | undefined;
+  MESSENGER_LIVE_SEND?: string | undefined;
   META_WEBHOOK_VERIFY_TOKEN?: string | undefined;
   META_APP_SECRET?: string | undefined;
 }
@@ -449,4 +920,29 @@ export function isMessengerEnabled(env: MessengerEnv): boolean {
 /* Dry-run is the default and stays on until a real adapter exists. */
 export function isDryRun(env: MessengerEnv): boolean {
   return env.MESSENGER_DRY_RUN !== 'false';
+}
+
+/*
+  GT-261: live sending is a separate, second gate on top of the engine
+  flag. Real Graph sends happen only when BOTH MESSENGER_ENGINE_ENABLED
+  and MESSENGER_LIVE_SEND are exactly "true"; either flag missing or
+  different keeps the dry-run adapter.
+*/
+export function isLiveSendEnabled(env: MessengerEnv): boolean {
+  return isMessengerEnabled(env) && env.MESSENGER_LIVE_SEND === 'true';
+}
+
+/*
+  GT-261: the one place an adapter is chosen. Injected adapters (tests)
+  bypass this; production wiring in api/messenger.ts goes through it
+  or through the handler's honest 503 for a non-dry-run request that
+  has not enabled live send.
+*/
+export function selectReplyAdapter(
+  env: MessengerEnv,
+  fetchFn: StoreFetch,
+): ReplyAdapter {
+  return isLiveSendEnabled(env)
+    ? new GraphReplyAdapter(fetchFn)
+    : new DryRunReplyAdapter();
 }
