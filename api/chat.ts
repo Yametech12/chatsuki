@@ -335,6 +335,13 @@ export function createChatHandler(deps: ChatHandlerDeps = {}) {
       fetchFn,
     );
     if (!upstream.ok) {
+      let detail = '';
+      try {
+        detail = JSON.stringify(await upstream.json())?.slice(0, 500) ?? '';
+      } catch {
+        detail = '(no error body)';
+      }
+      console.error(`[api/chat] gemini upstream HTTP ${upstream.status ?? '?'}: ${detail}`);
       res.status(502).json({ error: 'upstream' });
       return;
     }
@@ -346,11 +353,15 @@ export function createChatHandler(deps: ChatHandlerDeps = {}) {
       .join('')
       .trim();
     if (!reply) {
+      console.error('[api/chat] gemini upstream returned an empty reply');
       res.status(502).json({ error: 'empty_reply' });
       return;
     }
     res.status(200).json({ reply });
-  } catch {
+  } catch (err) {
+    console.error(
+      `[api/chat] gemini upstream fetch failed: ${err instanceof Error ? `${err.name}: ${err.message}` : String(err)}`,
+    );
     res.status(502).json({ error: 'upstream' });
   }
   };
