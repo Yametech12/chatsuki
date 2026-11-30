@@ -59,7 +59,75 @@ interface ChatWidgetProps {
   narrower on phones and lifted clear of the floating button tap zone,
   with a full 44px dismiss target. Behavior, copy, timing, and the lead
   flow are unchanged.
+
+  GT-251: the mark inside the widget is alive (see AnimatedMark
+  below): the floating button bobs gently and the avatar winks on a
+  slow cycle. CSS only, reduced-motion safe.
 */
+
+/*
+  GT-251: the living mark. Inside the chat widget only, the raster
+  brand mark gets two quiet CSS motions: a gentle bob on the floating
+  button, and a wink on the avatar. The wink is an inline SVG patch
+  laid over the open purple eye, positioned by percentage from
+  measurements taken on icon-192.png itself (eye bounding box left
+  24.5%, top 33.9%, width 17.7%, height 17.7%; sampled eye purple
+  #522081, bubble white #FFFFFF). The patch is a feathered white disc
+  carrying a closed-eye arc in the same convex-up curve language as
+  the mark's own blue wink; it stays transparent for most of its
+  4.6 second cycle and closes the eye for about 180ms (see
+  chatsuki-wink in index.css). Both motions run on transforms and
+  opacity only and are gated to prefers-reduced-motion:
+  no-preference, with the global reduce rule as the second lock.
+*/
+function AnimatedMark({
+  className = '',
+  imgClassName = '',
+  bob = false,
+  patchId,
+}: {
+  className?: string;
+  imgClassName?: string;
+  bob?: boolean;
+  patchId: string;
+}) {
+  const gradientId = `wink-disc-${patchId}`;
+  return (
+    <span
+      aria-hidden="true"
+      className={`relative block ${bob ? 'mark-bob' : ''} ${className}`}
+    >
+      <img
+        src="/brand/icon-192.png"
+        alt=""
+        width={192}
+        height={192}
+        className={`h-full w-full object-cover ${imgClassName}`}
+      />
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 100 100"
+        className="wink-patch"
+        style={{ left: '21.35%', top: '30.65%', width: '23.5%', height: '23.5%' }}
+      >
+        <defs>
+          <radialGradient id={gradientId} cx="50%" cy="50%" r="50%">
+            <stop offset="88%" stopColor="#FFFFFF" />
+            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx="50" cy="50" r="50" fill={`url(#${gradientId})`} />
+        <path
+          d="M12 56 Q50 28 88 56"
+          fill="none"
+          stroke="#522081"
+          strokeWidth="13"
+          strokeLinecap="round"
+        />
+      </svg>
+    </span>
+  );
+}
 
 const GREETING_STORAGE_KEY = 'chatsuki_greeting_seen';
 const NEXT_STEP: Record<LeadStep, LeadStep | null> = {
@@ -304,13 +372,9 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
         {open ? (
           <X className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
         ) : (
-          <img
-            src="/brand/icon-192.png"
-            alt=""
-            width={192}
-            height={192}
-            className="h-full w-full object-cover p-1"
-          />
+          <span className="block h-full w-full p-1">
+            <AnimatedMark bob patchId="btn" className="h-full w-full" />
+          </span>
         )}
         {!open && (
           <span
@@ -344,12 +408,10 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
         >
           <header className="flex items-center gap-3 border-b border-line px-5 py-3.5 shadow-[inset_0_1px_0_rgba(248,249,253,0.06)]">
             <span className="relative inline-flex h-11 w-11 shrink-0">
-              <img
-                src="/brand/icon-192.png"
-                alt=""
-                width={192}
-                height={192}
-                className="h-full w-full rounded-[0.8rem] object-cover bg-white ring-1 ring-line"
+              <AnimatedMark
+                patchId="hdr"
+                className="h-full w-full"
+                imgClassName="rounded-[0.8rem] bg-white ring-1 ring-line"
               />
               <span
                 aria-hidden="true"
