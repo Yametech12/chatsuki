@@ -99,6 +99,86 @@ export function formatScheduledFor(iso: string | null): string | null {
   return MANILA_FORMATTER.format(date);
 }
 
+const MANILA_TIME_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Manila',
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+});
+
+export function formatRegisterTime(iso: string | null): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return MANILA_TIME_FORMATTER.format(date);
+}
+
+const MANILA_DAY_HEADING_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Manila',
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+});
+
+export function formatDayHeading(date: Date): string {
+  return MANILA_DAY_HEADING_FORMATTER.format(date);
+}
+
+const MANILA_DAY_PARTS_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Manila',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+function manilaDayKey(date: Date): string {
+  const parts = MANILA_DAY_PARTS_FORMATTER.formatToParts(date);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+function bookingEffectiveInstant(row: BookingRow): number {
+  const raw = row.scheduled_for ?? row.created_at;
+  const time = raw ? new Date(raw).getTime() : NaN;
+  return Number.isNaN(time) ? 0 : time;
+}
+
+export interface RegisterDay {
+  key: string;
+  isToday: boolean;
+  date: Date;
+  bookings: BookingRow[];
+}
+
+/*
+  GT-254: the booking register is one continuous sheet, newest first,
+  with a divider line whenever the Manila calendar date changes. Days
+  group by the booking's scheduled instant (falling back to when the
+  booking was recorded), rows inside a day run newest first, and the
+  current Manila day is flagged so the view can label it Today.
+*/
+export function buildRegisterDays(
+  bookings: BookingRow[],
+  now: Date = new Date(),
+): RegisterDay[] {
+  const todayKey = manilaDayKey(now);
+  const sorted = [...bookings].sort(
+    (a, b) => bookingEffectiveInstant(b) - bookingEffectiveInstant(a),
+  );
+  const byKey = new Map<string, RegisterDay>();
+  for (const row of sorted) {
+    const instant = new Date(bookingEffectiveInstant(row));
+    const key = manilaDayKey(instant);
+    const group = byKey.get(key);
+    if (group) {
+      group.bookings.push(row);
+    } else {
+      byKey.set(key, { key, isToday: key === todayKey, date: instant, bookings: [row] });
+    }
+  }
+  return [...byKey.values()].sort((a, b) => b.date.getTime() - a.date.getTime());
+}
+
 export type SheetSource = 'supabase' | 'local';
 
 export interface SheetLoadInputs {

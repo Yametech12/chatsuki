@@ -1,0 +1,354 @@
+import { Fragment, useEffect, useState } from 'react';
+import { CalendarCheck, Cable, CheckCircle2, LogOut, ReceiptText, Sparkles } from 'lucide-react';
+import type { SiteCopy } from '../../i18n/copy';
+import type { BookingStatus } from '../../lib/data';
+
+/*
+  GT-254: shared workbench pieces for the dashboard. One desk, one
+  register: the wire carries connection status, the stamp carries a
+  booking's state, and actions follow record grammar (squared and
+  bordered) instead of the retired card-and-pill pattern. Used by the
+  data-backed dashboard and by the demo dashboard so both modes share
+  one composition.
+*/
+
+export type DashCopy = SiteCopy['dashboard'];
+export type DashboardView = 'bookings' | 'sheet' | 'connections';
+
+/* The one breakpoint: at 1280 CSS px and above the dashboard is the
+   three-zone desk; below it, the three-tab pattern. */
+export function useDesktopWorkbench(): boolean {
+  const [matches, setMatches] = useState<boolean>(
+    () =>
+      typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches,
+  );
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1280px)');
+    const onChange = () => setMatches(query.matches);
+    onChange();
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+  return matches;
+}
+
+export const recordBtnClass =
+  'min-h-[44px] rounded-md border border-line bg-card px-4 py-2 text-xs font-semibold text-ink hover:border-accent/60 active:scale-[0.98] transition-[border-color,background-color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 disabled:cursor-not-allowed';
+export const recordPrimaryBtnClass =
+  'min-h-[44px] rounded-md border border-accent bg-accent px-4 py-2 text-xs font-semibold text-accent-ink hover:bg-accent-hover active:scale-[0.98] transition-[background-color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 disabled:cursor-not-allowed';
+
+export interface WireConnection {
+  name: string;
+  connected: boolean;
+}
+
+function WireNodes({
+  connections,
+  onSelect,
+}: {
+  connections: WireConnection[];
+  onSelect?: () => void;
+}) {
+  return (
+    <div className="flex flex-1 items-center" aria-hidden={onSelect ? undefined : true}>
+      {connections.map((connection, index) => (
+        <Fragment key={connection.name}>
+          <button
+            type="button"
+            onClick={onSelect}
+            disabled={!onSelect}
+            className="inline-flex min-h-[44px] items-center gap-2 pr-1 cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+          >
+            <span
+              className={`h-3 w-3 shrink-0 rounded-full border-2 ${
+                connection.connected
+                  ? 'border-brand-blue bg-brand-blue'
+                  : 'border-muted bg-transparent'
+              }`}
+            />
+            <span
+              className={`hidden text-xs font-semibold min-[420px]:inline ${
+                connection.connected ? 'text-ink' : 'text-muted'
+              }`}
+            >
+              {connection.name}
+            </span>
+          </button>
+          {index < connections.length - 1 && (
+            <span
+              className={`mx-1 h-[2px] min-w-3 flex-1 ${
+                connection.connected && connections[index + 1].connected
+                  ? 'bg-brand-blue'
+                  : 'bg-line'
+              }`}
+            />
+          )}
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+export function WireCounter({ copy, count }: { copy: DashCopy; count: number }) {
+  return (
+    <p className="shrink-0 font-mono text-xs font-semibold tabular-nums tracking-wide text-ink">
+      {count} {copy.real.wireCounterSuffix}
+    </p>
+  );
+}
+
+/* Desktop: the wire band across the top of the center column. */
+export function WireBand({
+  copy,
+  connections,
+  count,
+  onSelectConnections,
+}: {
+  copy: DashCopy;
+  connections: WireConnection[];
+  count: number;
+  onSelectConnections: () => void;
+}) {
+  return (
+    <div className="flex items-center gap-3 border border-line bg-card px-3 py-1.5">
+      <WireNodes connections={connections} onSelect={onSelectConnections} />
+      <WireCounter copy={copy} count={count} />
+    </div>
+  );
+}
+
+/* Phone, Bookings tab: the wire compressed to a one-line strip. */
+export function WireStrip({
+  copy,
+  connections,
+  count,
+  onSelectConnections,
+}: {
+  copy: DashCopy;
+  connections: WireConnection[];
+  count: number;
+  onSelectConnections: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelectConnections}
+      className="flex min-h-[48px] w-full items-center gap-3 border border-line bg-card px-3 py-1.5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+    >
+      <WireNodes connections={connections} />
+      <WireCounter copy={copy} count={count} />
+    </button>
+  );
+}
+
+export function ConfirmPilotPanel({
+  copy,
+  connectedCount,
+  missingName,
+  confirmed,
+  onConfirm,
+  userEmail,
+}: {
+  copy: DashCopy;
+  connectedCount: number;
+  missingName: string | null;
+  confirmed: boolean;
+  onConfirm: () => void;
+  userEmail: string;
+}) {
+  const ready = connectedCount >= 3;
+  if (confirmed) {
+    return (
+      <section
+        aria-label={copy.pilotBadge}
+        className="border border-accent/40 bg-surface p-5"
+        data-testid="pilot-confirmed-banner"
+      >
+        <div className="flex items-center gap-2 font-semibold text-accent">
+          <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          {copy.confirmedTitle}
+        </div>
+        <p className="mt-2 text-xs leading-relaxed text-muted">
+          {copy.confirmedBodyPrefix} {userEmail} {copy.confirmedBodySuffix}
+        </p>
+      </section>
+    );
+  }
+  return (
+    <section
+      aria-label={copy.pilotBadge}
+      className={
+        ready ? 'border border-line bg-surface p-5' : 'border border-dashed border-line bg-card p-5'
+      }
+    >
+      <p className="font-mono text-xs font-semibold tabular-nums text-accent">{copy.pilotBadge}</p>
+      <p className={`mt-2 text-sm tabular-nums ${ready ? 'text-ink' : 'text-muted'}`}>
+        {copy.depositNote}
+      </p>
+      <button
+        type="button"
+        disabled={!ready}
+        onClick={onConfirm}
+        className={`mt-4 min-h-[48px] w-full rounded-md px-5 py-3 text-sm font-semibold transition-[background-color,color,transform] duration-state ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
+          ready
+            ? 'bg-accent text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] cursor-pointer'
+            : 'border border-line bg-canvas text-muted cursor-not-allowed'
+        }`}
+      >
+        {copy.confirmBtn}
+      </button>
+      <p className="mt-3 text-xs text-muted">
+        {ready
+          ? copy.readyNote
+          : missingName
+            ? `${copy.real.confirmReasonPrefix}${missingName}${copy.real.confirmReasonSuffix}`
+            : `${copy.incompletePrefix}${connectedCount}${copy.incompleteSuffix}`}
+      </p>
+    </section>
+  );
+}
+
+export function StatusStamp({ status, label }: { status: BookingStatus; label: string }) {
+  if (status === 'confirmed') {
+    return (
+      <span className="inline-flex -rotate-2 items-center gap-1 bg-brand-blue px-2 py-1 font-mono text-[11px] font-semibold uppercase tracking-wide text-white">
+        <Sparkles className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+        {label}
+      </span>
+    );
+  }
+  if (status === 'no_show') {
+    return (
+      <span className="inline-flex rotate-1 items-center gap-1 border border-warning px-2 py-1 font-mono text-[11px] font-semibold uppercase tracking-wide text-warning outline outline-1 outline-warning outline-offset-2">
+        <span aria-hidden="true">×</span>
+        {label}
+      </span>
+    );
+  }
+  return (
+    <span className="font-mono text-[11px] font-semibold uppercase tracking-wide text-muted">
+      {label}
+    </span>
+  );
+}
+
+const NAV_ITEMS: Array<{
+  view: DashboardView;
+  label: (copy: DashCopy) => string;
+  Icon: typeof CalendarCheck;
+}> = [
+  { view: 'bookings', label: (copy) => copy.real.nav.bookings, Icon: CalendarCheck },
+  { view: 'sheet', label: (copy) => copy.real.nav.priceSheet, Icon: ReceiptText },
+  { view: 'connections', label: (copy) => copy.real.nav.connections, Icon: Cable },
+];
+
+export function RailNav({
+  copy,
+  view,
+  onViewChange,
+  businessName,
+  businessCategory,
+  userEmail,
+  onLogout,
+}: {
+  copy: DashCopy;
+  view: DashboardView;
+  onViewChange: (view: DashboardView) => void;
+  businessName: string;
+  businessCategory?: string | null;
+  userEmail: string;
+  onLogout: () => void;
+}) {
+  return (
+    <aside className="sticky top-6 hidden max-h-[calc(100vh-3rem)] w-[232px] shrink-0 flex-col self-start min-[1280px]:flex">
+      <div className="flex items-center gap-2.5">
+        <img
+          src="/brand/icon-192.png"
+          alt=""
+          width={192}
+          height={192}
+          className="h-9 w-9 shrink-0 rounded-[10px] bg-white ring-1 ring-line"
+        />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-ink">{businessName}</p>
+          {businessCategory && (
+            <p className="truncate text-xs text-muted">{businessCategory}</p>
+          )}
+        </div>
+      </div>
+      <nav className="mt-8 space-y-1" aria-label={copy.heading}>
+        {NAV_ITEMS.map(({ view: itemView, label, Icon }) => {
+          const active = view === itemView;
+          return (
+            <button
+              key={itemView}
+              type="button"
+              onClick={() => onViewChange(itemView)}
+              aria-current={active ? 'page' : undefined}
+              className={`flex min-h-[44px] w-full items-center gap-2.5 px-2 text-left text-sm font-medium cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm ${
+                active ? 'text-accent' : 'text-muted hover:text-ink'
+              }`}
+            >
+              <span
+                className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                  active ? 'bg-accent' : 'border border-muted bg-transparent'
+                }`}
+              />
+              <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              {label(copy)}
+            </button>
+          );
+        })}
+      </nav>
+      <div className="mt-auto border-t border-line pt-4">
+        <p className="truncate text-xs text-muted">{userEmail}</p>
+        <button
+          type="button"
+          onClick={onLogout}
+          className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-ink hover:text-accent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+        >
+          <LogOut className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          {copy.logout}
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+export function TabBar({
+  copy,
+  view,
+  onViewChange,
+}: {
+  copy: DashCopy;
+  view: DashboardView;
+  onViewChange: (view: DashboardView) => void;
+}) {
+  return (
+    <nav
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card min-[1280px]:hidden"
+      aria-label={copy.heading}
+    >
+      <div className="grid grid-cols-3">
+        {NAV_ITEMS.map(({ view: itemView, label, Icon }) => {
+          const active = view === itemView;
+          return (
+            <button
+              key={itemView}
+              type="button"
+              onClick={() => onViewChange(itemView)}
+              aria-current={active ? 'page' : undefined}
+              className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                active ? 'text-accent' : 'text-muted'
+              }`}
+            >
+              {active && <span className="absolute inset-x-0 top-0 h-0.5 bg-accent" />}
+              <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              {label(copy)}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}

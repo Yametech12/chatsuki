@@ -188,6 +188,17 @@ export interface SiteCopy {
       businessCreateBtn: string;
       oauthNote: string;
       errorBadge: string;
+      nav: {
+        bookings: string;
+        priceSheet: string;
+        connections: string;
+      };
+      wireCounterSuffix: string;
+      confirmReasonPrefix: string;
+      confirmReasonSuffix: string;
+      connNameFacebook: string;
+      connNameGoogle: string;
+      connNameTelegram: string;
       priceSheet: {
         heading: string;
         empty: string;
@@ -213,6 +224,12 @@ export interface SiteCopy {
         empty: string;
         notScheduled: string;
         filterAll: string;
+        colTime: string;
+        colName: string;
+        colService: string;
+        colStatus: string;
+        todayLabel: string;
+        reminderLabel: string;
         statusPending: string;
         statusConfirmed: string;
         statusCancelled: string;
@@ -547,6 +564,17 @@ export const EN_COPY: SiteCopy = {
       oauthNote:
         'This connection is completed together with the Chatsuki team during your setup, so there is nothing to authorize here yet.',
       errorBadge: 'Connection error',
+      nav: {
+        bookings: 'Bookings',
+        priceSheet: 'Price sheet',
+        connections: 'Connections',
+      },
+      wireCounterSuffix: 'OF 3 CONNECTED',
+      confirmReasonPrefix: 'Enables at 3 of 3 connected. Connect ',
+      confirmReasonSuffix: ' to finish.',
+      connNameFacebook: 'Facebook Page',
+      connNameGoogle: 'Google Calendar',
+      connNameTelegram: 'Telegram alerts',
       priceSheet: {
         heading: 'Your price sheet',
         empty: 'No price items yet. Add your first item below and the bot will quote it exactly as written.',
@@ -572,6 +600,12 @@ export const EN_COPY: SiteCopy = {
         empty: 'No bookings in this view yet.',
         notScheduled: 'Not scheduled yet',
         filterAll: 'All',
+        colTime: 'Time',
+        colName: 'Name',
+        colService: 'Service',
+        colStatus: 'Status',
+        todayLabel: 'Today',
+        reminderLabel: 'Reminder',
         statusPending: 'Pending',
         statusConfirmed: 'Confirmed',
         statusCancelled: 'Cancelled',
@@ -916,6 +950,17 @@ export const TL_COPY: SiteCopy = {
       oauthNote:
         'Ang koneksyong ito ay kinukumpleto kasama ng Chatsuki team habang nagse-setup ka, kaya wala ka pang kailangang i-authorize dito.',
       errorBadge: 'May error sa koneksyon',
+      nav: {
+        bookings: 'Mga booking',
+        priceSheet: 'Price sheet mo',
+        connections: 'Mga koneksyon',
+      },
+      wireCounterSuffix: 'SA 3 KONEKTADO',
+      confirmReasonPrefix: 'Magagamit kapag 3 sa 3 ang nakakonekta. Ikonekta ang ',
+      confirmReasonSuffix: ' para matapos.',
+      connNameFacebook: 'Facebook Page',
+      connNameGoogle: 'Google Calendar',
+      connNameTelegram: 'Telegram',
       priceSheet: {
         heading: 'Price sheet mo',
         empty: 'Wala pang item sa presyo. Idagdag ang una mong item sa baba at iyon mismo ang sasabihin ng bot.',
@@ -941,6 +986,12 @@ export const TL_COPY: SiteCopy = {
         empty: 'Wala pang booking sa view na ito.',
         notScheduled: 'Hindi pa naka-schedule',
         filterAll: 'Lahat',
+        colTime: 'Oras',
+        colName: 'Pangalan',
+        colService: 'Serbisyo',
+        colStatus: 'Status',
+        todayLabel: 'Ngayon',
+        reminderLabel: 'Paalala',
         statusPending: 'Nakabinbin',
         statusConfirmed: 'Kumpirmado',
         statusCancelled: 'Kinansela',

@@ -4,10 +4,12 @@ import type { BookingRow, ConnectionPublicRow, PriceSheetItemRow } from './data'
 import {
   bookingReceiptStates,
   buildBotQuoteLine,
+  buildRegisterDays,
   connectionCardState,
   connectionsToCardStates,
   countConnectedCards,
   decideSheetSource,
+  formatRegisterTime,
   formatScheduledFor,
   parsePriceInput,
   swapSortOrders,
@@ -168,4 +170,48 @@ test('swapSortOrders swaps neighbours and stops at the edges', () => {
   assert.equal(swapSortOrders(items, 'a', 'up'), null);
   assert.equal(swapSortOrders(items, 'c', 'down'), null);
   assert.equal(swapSortOrders(items, 'missing', 'up'), null);
+});
+
+test('buildRegisterDays groups by Manila day, newest first, Today flagged', () => {
+  const now = new Date('2026-11-30T04:00:00.000Z'); // Nov 30, 12:00 in Manila
+  const days = buildRegisterDays(
+    [
+      bookingRow({ id: 'b-yesterday', scheduled_for: '2026-11-29T10:00:00.000Z' }),
+      bookingRow({ id: 'a-today-late', scheduled_for: '2026-11-30T02:00:00.000Z' }),
+      bookingRow({ id: 'c-today-early', scheduled_for: '2026-11-29T17:30:00.000Z' }),
+      bookingRow({
+        id: 'd-unscheduled',
+        scheduled_for: null,
+        created_at: '2026-11-28T05:00:00.000Z',
+      }),
+    ],
+    now,
+  );
+  assert.deepEqual(
+    days.map((day) => day.key),
+    ['2026-11-30', '2026-11-29', '2026-11-28'],
+  );
+  assert.deepEqual(
+    days.map((day) => day.isToday),
+    [true, false, false],
+  );
+  assert.deepEqual(
+    days[0].bookings.map((row) => row.id),
+    ['a-today-late', 'c-today-early'],
+  );
+  assert.deepEqual(
+    days[2].bookings.map((row) => row.id),
+    ['d-unscheduled'],
+  );
+});
+
+test('buildRegisterDays returns an empty list for no bookings', () => {
+  assert.deepEqual(buildRegisterDays([], new Date('2026-11-30T04:00:00.000Z')), []);
+});
+
+test('formatRegisterTime renders the Manila wall-clock time only', () => {
+  assert.equal(formatRegisterTime('2026-11-30T02:00:00.000Z'), '10:00 AM');
+  assert.equal(formatRegisterTime('2026-11-30T07:05:00.000Z'), '3:05 PM');
+  assert.equal(formatRegisterTime(null), null);
+  assert.equal(formatRegisterTime('not-a-date'), null);
 });
