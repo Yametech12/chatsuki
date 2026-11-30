@@ -368,7 +368,7 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
         onClick={() => (open ? setOpen(false) : openPanel())}
         aria-label={open ? copy.closeLabel : copy.openLabel}
         aria-expanded={open}
-        className={`fixed bottom-5 right-4 sm:right-5 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full ring-1 ring-inset ring-line shadow-[0_18px_44px_-10px_rgba(82,32,129,0.28),0_10px_32px_-8px_rgba(82,32,129,0.30)] active:translate-y-[1px] active:scale-[0.97] transition-[filter,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
+        className={`fixed bottom-5 right-4 sm:right-5 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full ring-1 ring-inset ring-line-control shadow-[0_18px_44px_-10px_rgba(82,32,129,0.28),0_10px_32px_-8px_rgba(82,32,129,0.30)] active:translate-y-[1px] active:scale-[0.97] transition-[filter,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
           open
             ? 'bg-accent text-white hover:bg-accent-hover'
             : 'overflow-hidden bg-white hover:brightness-[1.02]'
@@ -492,7 +492,7 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
                     setLeadStep(null);
                     pushBot(leadCancelled(language));
                   }}
-                  className="min-h-[44px] rounded-full border border-line bg-card px-4 py-2 text-xs font-semibold text-muted hover:border-accent/45 hover:bg-surface hover:text-ink active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="min-h-[44px] rounded-full border border-line-control bg-card px-4 py-2 text-xs font-semibold text-muted hover:border-accent/45 hover:bg-surface hover:text-ink active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   {copy.leadCancelLabel}
                 </button>
@@ -504,7 +504,7 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
                     key={chip.label}
                     type="button"
                     onClick={chip.action}
-                    className="min-h-[44px] rounded-full border border-line bg-card px-4 py-2 text-xs font-semibold text-muted hover:border-accent/45 hover:bg-surface hover:text-ink active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="min-h-[44px] rounded-full border border-line-control bg-card px-4 py-2 text-xs font-semibold text-muted hover:border-accent/45 hover:bg-surface hover:text-ink active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     {chip.label}
                   </button>
@@ -534,7 +534,7 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
                 distinct from the enabled solid purple state. */}
             <form
               onSubmit={handleSubmit}
-              className="flex items-center gap-1.5 rounded-[1.375rem] border border-line bg-canvas p-1.5 transition-[border-color,box-shadow] duration-state ease-press focus-within:border-accent focus-within:shadow-[0_0_0_3px_rgba(82,32,129,0.16)]"
+              className="flex items-center gap-1.5 rounded-[1.375rem] border border-line-control bg-canvas p-1.5 transition-[border-color,box-shadow] duration-state ease-press focus-within:border-accent focus-within:shadow-[0_0_0_3px_rgba(82,32,129,0.16)]"
             >
               <label htmlFor="chatsuki-widget-input" className="sr-only">
                 {copy.inputLabel}

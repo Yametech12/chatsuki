@@ -3,10 +3,17 @@
 /*
   GT-242: the three voices are self-hosted. Each file is a true static
   instance (instanced locally from the variable masters, so no two
-  weights share a hash), subset to the glyphs the site's own copy uses,
-  peso sign included. Fraunces keeps its optical sizing axis, so the
-  display voice sharpens as it grows. Total payload for all seven
-  files: 132,972 bytes, under the 150 KB font cap.
+  weights share a hash), subset to the glyphs the site's own copy uses.
+  Fraunces keeps its optical sizing axis, so the display voice sharpens
+  as it grows. Total payload for all nine files: 133,944 bytes, under
+  the 150 KB font cap.
+  GT-259 correction: the Fraunces and Plus Jakarta Sans subsets include
+  the peso sign (U+20B1), but the JetBrains Mono subsets do NOT; no
+  local JetBrains Mono source carries the glyph either. The peso in
+  mono contexts is therefore served by two single-glyph composite
+  faces below, instanced from the Plus Jakarta Sans subsets and
+  registered under the JetBrains Mono family name with a unicode-range
+  limited to U+20B1, so only the peso sign is taken from them.
 */
 @font-face {
   font-family: "Fraunces";
@@ -42,6 +49,28 @@
   font-weight: 600;
   font-style: normal;
   font-display: swap;
+}
+/*
+  GT-259: composite peso faces for the mono voice. The JetBrains Mono
+  subsets carry no U+20B1, so the peso sign alone is served from the
+  Plus Jakarta Sans subsets under the JetBrains Mono family name;
+  every other mono glyph still comes from the JetBrains Mono files.
+*/
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-peso-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+20B1;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-peso-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+20B1;
 }
 @font-face {
   font-family: "JetBrains Mono";
@@ -87,6 +116,11 @@
   --color-surface: #F6F3FC;
   --color-card: #FFFFFF;
   --color-line: #DFD8F0;
+  /* Control border for interactive elements (GT-259): buttons, inputs,
+     and tappable rows. #837BA0 measures 3.96:1 on canvas and card and
+     3.61:1 on surface, clearing the 3:1 floor for UI component borders;
+     --color-line (1.38:1 on canvas) is decorative hairlines only. */
+  --color-line-control: #837BA0;
   --color-ink: #221243;
   --color-muted: #5C5480;
   --color-accent: #522081;

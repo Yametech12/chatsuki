@@ -59,14 +59,14 @@ type LoadState = 'loading' | 'ready' | 'error';
 */
 
 const inputClass =
-  'mt-1.5 min-h-[44px] w-full rounded-md border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none transition-colors duration-state ease-press';
+  'mt-1.5 min-h-[44px] w-full rounded-md border border-line-control bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none transition-colors duration-state ease-press';
 const labelClass = 'block text-xs font-medium text-muted';
 const primaryBtnClass =
   'min-h-[46px] min-w-[44px] rounded-md bg-accent px-5 py-2.5 text-xs font-semibold text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60 disabled:cursor-not-allowed';
 const ghostBtnClass =
-  'min-h-[46px] min-w-[44px] rounded-md border border-line bg-card px-5 py-2.5 text-xs font-semibold text-ink hover:border-accent/60 active:scale-[0.98] transition-[border-color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60 disabled:cursor-not-allowed';
+  'min-h-[46px] min-w-[44px] rounded-md border border-line-control bg-card px-5 py-2.5 text-xs font-semibold text-ink hover:border-accent/60 active:scale-[0.98] transition-[border-color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60 disabled:cursor-not-allowed';
 const smallBtnClass =
-  'min-h-[44px] rounded-md border border-line bg-card px-3 py-2 text-xs font-semibold text-ink hover:border-accent/60 active:scale-[0.98] transition-[border-color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 disabled:cursor-not-allowed';
+  'min-h-[44px] rounded-md border border-line-control bg-card px-3 py-2 text-xs font-semibold text-ink hover:border-accent/60 active:scale-[0.98] transition-[border-color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 disabled:cursor-not-allowed';
 const panelClass = 'border border-line bg-card p-5 sm:p-6';
 
 function SectionStatus({
@@ -853,7 +853,7 @@ function PriceSheetEditor({
                         setEditDraft(draftFromRow(item));
                       }}
                       aria-label={`${sheetCopy.editBtn}: ${item.name}`}
-                      className="min-h-[36px] shrink-0 cursor-pointer rounded-md border border-line bg-surface px-2.5 py-1.5 font-mono text-sm font-semibold tabular-nums text-ink transition-colors duration-state ease-press hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      className="min-h-[44px] shrink-0 cursor-pointer rounded-md border border-line-control bg-surface px-2.5 py-1.5 font-mono text-sm font-semibold tabular-nums text-ink transition-colors duration-state ease-press hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
                       {formatPhpPrice(item.price)}
                     </button>
@@ -1009,7 +1009,7 @@ function BookingsRegister({
             className={`min-h-[44px] cursor-pointer rounded-md border px-3 py-2 text-xs font-semibold transition-[background-color,border-color,color] duration-state ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
               filter === value
                 ? 'border-accent/65 bg-surface text-accent'
-                : 'border-line bg-card text-muted hover:text-ink'
+                : 'border-line-control bg-card text-muted hover:text-ink'
             }`}
           >
             {filterLabel(value)}

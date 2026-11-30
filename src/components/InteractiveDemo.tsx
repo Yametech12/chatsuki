@@ -322,12 +322,12 @@ export function InteractiveDemo({
                     {copy.priceLabel}
                   </label>
                   <div
-                    className={`mt-2 flex min-h-[48px] items-center rounded-2xl border bg-canvas px-4 py-2 transition-[border-color,box-shadow] duration-state ease-press focus-within:border-accent focus-within:shadow-[0_0_0_3px_rgba(82,32,129,0.16)] ${
+                    className={`mt-2 flex min-h-[48px] items-center rounded-2xl border bg-canvas px-4 transition-[border-color,box-shadow] duration-state ease-press focus-within:border-accent focus-within:shadow-[0_0_0_3px_rgba(82,32,129,0.16)] ${
                       priceInvalid
                         ? 'border-warning shadow-[0_0_0_3px_rgba(168,74,38,0.18)]'
                         : priceDirty
                           ? 'border-accent shadow-[0_0_0_3px_rgba(82,32,129,0.16)]'
-                          : 'border-line'
+                          : 'border-line-control'
                     }`}
                   >
                     <span className="font-mono text-base text-accent mr-2" aria-hidden="true">
@@ -339,7 +339,7 @@ export function InteractiveDemo({
                       inputMode="decimal"
                       value={priceInput}
                       onChange={(e) => setPriceInput(e.target.value)}
-                      className="w-full bg-transparent font-mono text-base tabular-nums text-ink focus:outline-none"
+                      className="min-h-[48px] w-full bg-transparent font-mono text-base tabular-nums text-ink focus:outline-none"
                       aria-label={copy.priceAria}
                       aria-invalid={priceInvalid}
                       aria-describedby={priceInvalid ? 'sample-price-error' : undefined}
@@ -379,14 +379,14 @@ export function InteractiveDemo({
                 <button
                   type="button"
                   onClick={handleSeeBooking}
-                  className="min-h-[44px] min-w-[44px] rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-medium text-ink hover:border-accent/60 hover:bg-canvas active:translate-y-[1px] active:scale-[0.98] transition-[border-color,background-color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                  className="min-h-[44px] min-w-[44px] rounded-full border border-line-control bg-surface px-5 py-2.5 text-sm font-medium text-ink hover:border-accent/60 hover:bg-canvas active:translate-y-[1px] active:scale-[0.98] transition-[border-color,background-color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                 >
                   {copy.seeBookingBtn}
                 </button>
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="min-h-[44px] min-w-[44px] rounded-full border border-line px-5 py-2.5 text-sm font-medium text-muted hover:border-accent/50 hover:text-ink active:translate-y-[1px] active:scale-[0.98] transition-[border-color,color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                  className="min-h-[44px] min-w-[44px] rounded-full border border-line-control px-5 py-2.5 text-sm font-medium text-muted hover:border-accent/50 hover:text-ink active:translate-y-[1px] active:scale-[0.98] transition-[border-color,color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                 >
                   {copy.resetBtn}
                 </button>
@@ -410,7 +410,7 @@ export function InteractiveDemo({
               </div>
 
               <div
-                className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas p-1"
+                className="inline-flex items-center gap-1 rounded-full border border-line-control bg-canvas p-1"
                 role="group"
                 aria-label={copy.languageGroupAria}
               >
@@ -473,7 +473,7 @@ export function InteractiveDemo({
                           ? 'border border-accent/80 bg-card text-accent'
                           : reached
                             ? 'border border-accent/35 bg-surface text-accent'
-                            : 'border border-line bg-card text-muted hover:border-accent/45 hover:text-ink'
+                            : 'border border-line-control bg-card text-muted hover:border-accent/45 hover:text-ink'
                       }`}
                     >
                       {copy.stepLabels[index]}

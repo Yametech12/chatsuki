@@ -24,6 +24,7 @@ const BRAND_FILES = [
   'public/brand/icon-512.jpg',
   'public/brand/apple-touch-icon.png',
   'public/brand/og-image.jpg',
+  'public/brand/og-image-1200x630.jpg',
 ];
 
 test('brand asset files exist and stay lean', () => {
@@ -43,7 +44,10 @@ test('index.html references the favicon set and the OG image', () => {
     '/brand/icon-192.png',
     '/brand/icon-512.jpg',
     '/brand/apple-touch-icon.png',
-    '/brand/og-image.jpg',
+    // GT-259: og:image and twitter:image point at the absolute URL of
+    // the true 1200x630 export; the 1200x1200 og-image.jpg stays on
+    // disk for other uses but is no longer the social card.
+    'https://chatsuki.vercel.app/brand/og-image-1200x630.jpg',
   ]) {
     assert.ok(html.includes(ref), `index.html does not reference ${ref}`);
   }

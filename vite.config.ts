@@ -11,6 +11,33 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig(() => {
   return {
+    build: {
+      // GT-259: split the vendor weight out of the entry chunk. The
+      // landing page, dashboard, login, and chat widget were already
+      // route-split with React.lazy, but ReactDOM and the Supabase
+      // client still rode inside the 532 kB entry chunk and tripped
+      // the 500 kB warning. Grouping them into named vendor chunks
+      // keeps every chunk under the threshold with no behavior change:
+      // the same modules load, in parallel, via modulepreload.
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'react-vendor',
+                test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+                priority: 20,
+              },
+              {
+                name: 'supabase-vendor',
+                test: /node_modules[\\/]@supabase[\\/]/,
+                priority: 10,
+              },
+            ],
+          },
+        },
+      },
+    },
     plugins: [
       react(),
       tailwindcss(),

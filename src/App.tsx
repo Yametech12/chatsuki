@@ -314,7 +314,7 @@ export default function App() {
 
           <div className="flex items-center gap-1.5 min-[375px]:gap-2 sm:gap-3 shrink-0">
             <div
-              className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas p-1"
+              className="inline-flex items-center gap-1 rounded-full border border-line-control bg-canvas p-1"
               role="group"
               aria-label={copy.nav.languageAria}
               data-testid="site-language-toggle"
@@ -361,7 +361,7 @@ export default function App() {
               aria-expanded={mobileNavOpen}
               aria-controls="mobile-nav-panel"
               aria-label={copy.nav.menuLabel}
-              className="lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-line bg-canvas text-ink hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+              className="lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-line-control bg-canvas text-ink hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
             >
               {mobileNavOpen ? (
                 <X className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
@@ -547,7 +547,7 @@ export default function App() {
                   </button>
                   <a
                     href="#demo"
-                    className="min-h-[48px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-line bg-card px-6 py-3 text-sm sm:text-base font-medium text-ink hover:border-accent/60 hover:bg-surface active:translate-y-[1px] active:scale-[0.98] transition-[border-color,background-color,transform] duration-state ease-press whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                    className="min-h-[48px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-line-control bg-card px-6 py-3 text-sm sm:text-base font-medium text-ink hover:border-accent/60 hover:bg-surface active:translate-y-[1px] active:scale-[0.98] transition-[border-color,background-color,transform] duration-state ease-press whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
                   >
                     {copy.hero.secondaryCta}
                   </a>

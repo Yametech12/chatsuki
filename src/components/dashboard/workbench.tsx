@@ -33,7 +33,7 @@ export function useDesktopWorkbench(): boolean {
 }
 
 export const recordBtnClass =
-  'min-h-[44px] rounded-md border border-line bg-card px-4 py-2 text-xs font-semibold text-ink hover:border-accent/60 active:scale-[0.98] transition-[border-color,background-color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 disabled:cursor-not-allowed';
+  'min-h-[44px] rounded-md border border-line-control bg-card px-4 py-2 text-xs font-semibold text-ink hover:border-accent/60 active:scale-[0.98] transition-[border-color,background-color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 disabled:cursor-not-allowed';
 export const recordPrimaryBtnClass =
   'min-h-[44px] rounded-md border border-accent bg-accent px-4 py-2 text-xs font-semibold text-accent-ink hover:bg-accent-hover active:scale-[0.98] transition-[background-color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 disabled:cursor-not-allowed';
 
@@ -133,7 +133,7 @@ export function WireStrip({
     <button
       type="button"
       onClick={onSelectConnections}
-      className="flex min-h-[48px] w-full items-center gap-3 border border-line bg-card px-3 py-1.5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="flex min-h-[48px] w-full items-center gap-3 border border-line-control bg-card px-3 py-1.5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       <WireNodes connections={connections} />
       <WireCounter copy={copy} count={count} />
@@ -192,7 +192,7 @@ export function ConfirmPilotPanel({
         className={`mt-4 min-h-[48px] w-full rounded-md px-5 py-3 text-sm font-semibold transition-[background-color,color,transform] duration-state ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
           ready
             ? 'bg-accent text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] cursor-pointer'
-            : 'border border-line bg-canvas text-muted cursor-not-allowed'
+            : 'border border-line-control bg-canvas text-muted cursor-not-allowed'
         }`}
       >
         {copy.confirmBtn}
