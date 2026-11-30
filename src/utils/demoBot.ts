@@ -57,16 +57,50 @@ export const INITIAL_PRICE_SHEET: PriceSheetItem[] = [
 ];
 
 export function formatPhpPrice(amount: number): string {
-  const safe = Number.isFinite(amount) && amount >= 0 ? Math.round(amount) : DEFAULT_TASTING_PRICE;
-  return `₱${safe.toLocaleString('en-US')}`;
+  const safe = Number.isFinite(amount) && amount >= 0 ? amount : DEFAULT_TASTING_PRICE;
+  const hasCentavos = Math.abs(safe % 1) > 0.0001;
+  return `₱${safe.toLocaleString('en-US', {
+    minimumFractionDigits: hasCentavos ? 2 : 0,
+    maximumFractionDigits: 2,
+  })}`;
 }
 
+export const MAX_DEMO_PRICE = 999999;
+
+export type PriceParseResult = { ok: true; value: number } | { ok: false };
+
+/*
+  GT-257 Phase 1: real price validation, replacing the old digit-strip
+  parser. The old sanitizePriceInput stripped every non-digit, so a
+  minus sign vanished (-500 became 500), a decimal point vanished
+  (1500.50 became 150050), and 0 or text silently reset the demo to
+  ₱1,500. parsePriceInput instead parses an actual number: commas are
+  accepted as thousand separators and decimals are real prices
+  (1500.50 stays 1500.50). Zero, negative, blank, text, or over-max
+  input is invalid; the demo shows a visible error and keeps the last
+  valid price instead of silently substituting anything.
+*/
+export function parsePriceInput(raw: string): PriceParseResult {
+  const trimmed = raw.trim();
+  if (!trimmed) return { ok: false };
+  const cleaned = trimmed.replace(/[₱,\s]/g, '');
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return { ok: false };
+  const value = Number(cleaned);
+  if (!Number.isFinite(value) || value <= 0 || value > MAX_DEMO_PRICE) {
+    return { ok: false };
+  }
+  return { ok: true, value };
+}
+
+/*
+  Kept for compatibility with older callers and tests: returns the
+  parsed value when the input is a valid price, otherwise 0 (the
+  "no usable input" sentinel the demo used before). New code should
+  use parsePriceInput so invalid input can be surfaced, not hidden.
+*/
 export function sanitizePriceInput(raw: string): number {
-  const digits = raw.replace(/[^\d]/g, '');
-  if (!digits) return 0;
-  const parsed = Number.parseInt(digits, 10);
-  if (!Number.isFinite(parsed) || parsed < 0) return DEFAULT_TASTING_PRICE;
-  return Math.min(parsed, 999999);
+  const parsed = parsePriceInput(raw);
+  return parsed.ok ? parsed.value : 0;
 }
 
 export function getPriceSheetWithCustomTasting(tastingPrice: number): PriceSheetItem[] {

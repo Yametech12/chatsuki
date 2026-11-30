@@ -29,6 +29,12 @@ export interface ChatRequestBody {
 export const CHAT_MESSAGE_LIMIT = 500;
 export const CHAT_HISTORY_LIMIT = 12;
 export const CHAT_SESSION_CAP = 30;
+/*
+  GT-257 Phase 1: this 12s client budget now sits just above the server
+  deadlines in api/chat.ts (3s sheet fetch + 8s Gemini call, worst case
+  about 11s), so the server answers or fails inside the budget and this
+  abort remains only a last-resort guard, not the normal timeout path.
+*/
 export const CHAT_TIMEOUT_MS = 12000;
 
 export function buildChatRequest(history: ChatTurn[], lang: SiteLanguage): ChatRequestBody {

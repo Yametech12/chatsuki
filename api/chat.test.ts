@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  SHEET_TIMEOUT_MS,
   STATIC_PRICE_BLOCK,
+  UPSTREAM_TIMEOUT_MS,
   buildSystemInstruction,
+  createChatHandler,
+  fetchWithTimeout,
   formatSheetPriceBlock,
   loadLivePriceBlock,
+  maxDuration,
   type SheetFetch,
 } from './chat';
 
@@ -70,6 +75,160 @@ const ENV = {
   SUPABASE_URL: 'https://example.supabase.co',
   SUPABASE_SERVICE_ROLE_KEY: 'test-key',
 };
+
+describe('GT-257 Phase 1: pricing clarity and grounding in the Gemini instruction', () => {
+  it('static block states the remaining 2,750 due at the live walkthrough', () => {
+    assert.ok(STATIC_PRICE_BLOCK.includes('5,500 pesos one time in total'));
+    assert.ok(STATIC_PRICE_BLOCK.includes('remaining 2,750 pesos is due at the live walkthrough'));
+    assert.ok(STATIC_PRICE_BLOCK.includes('regular setup 12,000 pesos'));
+  });
+
+  it('instruction routes cancellation and post-pilot pricing to the email, unpublished', () => {
+    const instruction = buildSystemInstruction(STATIC_PRICE_BLOCK);
+    assert.ok(instruction.includes('no post-pilot pricing are published'));
+    assert.ok(instruction.includes('epimetheus.support@gmail.com'));
+    assert.ok(instruction.includes('never describe disconnecting as cancelling'));
+    assert.ok(instruction.includes('remaining 2,750 pesos is due only at that walkthrough'));
+  });
+
+  it('instruction carries no 3-day setup claim and no em dash', () => {
+    const instruction = buildSystemInstruction(STATIC_PRICE_BLOCK);
+    assert.equal(instruction.includes('3 days'), false);
+    assert.equal(instruction.includes('3-day'), false);
+    assert.equal(instruction.includes('—'), false);
+  });
+});
+
+describe('GT-257 Phase 1: upstream deadlines', () => {
+  it('maxDuration covers the worst case server path and stays far under the old 300s', () => {
+    assert.ok(maxDuration * 1000 >= SHEET_TIMEOUT_MS + UPSTREAM_TIMEOUT_MS);
+    assert.ok(maxDuration <= 60);
+    assert.ok(UPSTREAM_TIMEOUT_MS < 12000, 'server deadline must beat the 12s client budget');
+  });
+
+  it('fetchWithTimeout aborts a hung fetch at the deadline', async () => {
+    let aborted = false;
+    const hanging = (_url: string, init?: { signal?: AbortSignal }) =>
+      new Promise<never>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          aborted = true;
+          reject(new Error('aborted'));
+        });
+      });
+    const started = Date.now();
+    await assert.rejects(fetchWithTimeout('https://example.invalid', {}, 60, hanging));
+    const elapsed = Date.now() - started;
+    assert.equal(aborted, true, 'the underlying request must be aborted, not just abandoned');
+    assert.ok(elapsed < 3000, `expected a fast cut, took ${elapsed}ms`);
+  });
+
+  it('the handler cuts a hung Gemini call at the upstream deadline and answers 502', async () => {
+    let aborted = false;
+    const hanging = (_url: string, init?: { signal?: AbortSignal }) =>
+      new Promise<never>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          aborted = true;
+          reject(new Error('aborted'));
+        });
+      });
+    const handler = createChatHandler({
+      fetchFn: hanging,
+      env: { GEMINI_API_KEY: 'test-key' },
+    });
+    let statusCode = 0;
+    let payload: unknown = null;
+    const res = {
+      status(code: number) {
+        statusCode = code;
+        return res;
+      },
+      json(body: unknown) {
+        payload = body;
+      },
+    };
+    const started = Date.now();
+    await handler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '203.0.113.57' },
+        body: { messages: [{ role: 'user', text: 'How do I cancel?' }], lang: 'en' },
+      },
+      res,
+    );
+    const elapsed = Date.now() - started;
+    assert.equal(aborted, true);
+    assert.equal(statusCode, 502);
+    assert.deepEqual(payload, { error: 'upstream' });
+    assert.ok(
+      elapsed >= UPSTREAM_TIMEOUT_MS - 500 && elapsed < UPSTREAM_TIMEOUT_MS + 5000,
+      `expected the cut near ${UPSTREAM_TIMEOUT_MS}ms, took ${elapsed}ms`,
+    );
+  });
+});
+
+describe('GT-257 Phase 1: the same hard questions on the Gemini path (mocked upstream)', () => {
+  const QUESTIONS = [
+    'How do I cancel?',
+    'How much per month after the pilot?',
+    'Do you offer a discount or a refund?',
+    'Magkano ang buwanan?',
+    'Gusto kong ikansela ang serbisyo',
+  ];
+
+  for (const question of QUESTIONS) {
+    it(`sends the grounding rules with the question: ${question}`, async () => {
+      let sentInstruction = '';
+      let sentContents = '';
+      const mockFetch = async (url: string, init?: { body?: string }) => {
+        assert.ok(url.includes('generativelanguage.googleapis.com'));
+        const parsed = JSON.parse(init?.body ?? '{}') as {
+          system_instruction?: { parts?: Array<{ text?: string }> };
+          contents?: Array<{ parts?: Array<{ text?: string }> }>;
+        };
+        sentInstruction = parsed.system_instruction?.parts?.[0]?.text ?? '';
+        sentContents = JSON.stringify(parsed.contents ?? []);
+        return {
+          ok: true,
+          json: async () => ({
+            candidates: [{ content: { parts: [{ text: 'Mocked grounded reply' }] } }],
+          }),
+        };
+      };
+      const handler = createChatHandler({
+        fetchFn: mockFetch,
+        env: { GEMINI_API_KEY: 'test-key' },
+      });
+      let statusCode = 0;
+      let payload: unknown = null;
+      const res = {
+        status(code: number) {
+          statusCode = code;
+          return res;
+        },
+        json(body: unknown) {
+          payload = body;
+        },
+      };
+      await handler(
+        {
+          method: 'POST',
+          headers: { 'x-forwarded-for': '203.0.113.99' },
+          body: { messages: [{ role: 'user', text: question }], lang: 'en' },
+        },
+        res,
+      );
+      assert.equal(statusCode, 200);
+      assert.deepEqual(payload, { reply: 'Mocked grounded reply' });
+      assert.ok(sentContents.includes(question));
+      // The model is instructed, in the same request, to never invent
+      // the figures these questions fish for.
+      assert.ok(sentInstruction.includes('no post-pilot pricing are published'));
+      assert.ok(sentInstruction.includes('Never invent another price, discount, retainer, or fee'));
+      assert.ok(sentInstruction.includes('remaining 2,750 pesos is due at the live walkthrough'));
+      assert.equal(sentInstruction.includes('3 days'), false);
+    });
+  }
+});
 
 describe('loadLivePriceBlock', () => {
   it('returns null without a service key or URL', async () => {

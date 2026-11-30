@@ -99,3 +99,51 @@ test('getBotReply falls back when the API returns a non-200 without a reply', as
   assert.equal(result.source, 'fallback');
   assert.ok(result.text.includes('₱5,500'));
 });
+
+test('GT-257: the same hard questions on the fallback path, in EN and TL', async () => {
+  const failing: ChatFetcher = async () => {
+    throw new Error('api down');
+  };
+  const cases: Array<{ question: string; lang: 'en' | 'tl'; mustInclude: string[] }> = [
+    {
+      question: 'How do I cancel?',
+      lang: 'en',
+      mustInclude: ['epimetheus.support@gmail.com', 'not the same as cancelling'],
+    },
+    {
+      question: 'Gusto kong ikansela ang serbisyo',
+      lang: 'tl',
+      mustInclude: ['epimetheus.support@gmail.com', 'hindi katumbas ng pagkansela'],
+    },
+    {
+      question: 'How much per month after the pilot?',
+      lang: 'en',
+      mustInclude: ['not published', 'epimetheus.support@gmail.com'],
+    },
+    {
+      question: 'Magkano ang buwanan?',
+      lang: 'tl',
+      mustInclude: ['Hindi nakalathala', 'epimetheus.support@gmail.com'],
+    },
+    {
+      question: 'How much does it cost?',
+      lang: 'en',
+      mustInclude: ['₱5,500', 'remaining ₱2,750 is due at the live walkthrough', '₱12,000'],
+    },
+    {
+      question: 'Magkano ang pilot?',
+      lang: 'tl',
+      mustInclude: ['₱5,500', 'natitirang ₱2,750', '₱12,000'],
+    },
+  ];
+  for (const { question, lang, mustInclude } of cases) {
+    const result = await getBotReply([{ role: 'user', text: question }], lang, failing);
+    assert.equal(result.source, 'fallback', `question: ${question}`);
+    for (const fragment of mustInclude) {
+      assert.ok(result.text.includes(fragment), `question: ${question} missing: ${fragment}`);
+    }
+    assert.equal(result.text.includes('1,800'), false, `question: ${question}`);
+    assert.equal(result.text.includes('18,000'), false, `question: ${question}`);
+    assert.equal(result.text.includes('—'), false, `question: ${question}`);
+  }
+});

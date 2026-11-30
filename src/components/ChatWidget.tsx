@@ -168,11 +168,13 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
   // Greeting bubble: once per session. GT-243 timing fix: the bubble
   // no longer appears 1.2 seconds after load, where it landed on top of
   // the hero showcase and, when the visitor scrolled during its
-  // appearance, over the demo instruments and the pricing figures. It
-  // now waits until the visitor has scrolled at least half a viewport
-  // (they have left the first screen behind), or twenty seconds have
-  // passed, whichever comes first. The copy, the once-per-session rule,
-  // and the dismiss and open behavior are unchanged.
+  // appearance, over the demo instruments and the pricing figures.
+  // GT-257 Phase 1: live tests at 375px still caught the bubble sitting
+  // over the demo's step and status area, so the trigger is stricter
+  // (a full viewport of scroll, or thirty idle seconds) and the bubble
+  // now auto-dismisses after six seconds, so it can never stay parked
+  // over the hero paragraph or the demo. The copy, the once-per-session
+  // rule, and the dismiss and open behavior are unchanged.
   useEffect(() => {
     let seen = false;
     try {
@@ -182,20 +184,23 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
     }
     if (seen) return;
     let shown = false;
+    let autoDismiss: number | undefined;
     const show = () => {
       if (shown) return;
       shown = true;
       setGreetingVisible(true);
+      autoDismiss = window.setTimeout(() => setGreetingVisible(false), 6000);
     };
     const onScroll = () => {
-      if (window.scrollY >= window.innerHeight * 0.5) show();
+      if (window.scrollY >= window.innerHeight) show();
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    const fallback = window.setTimeout(show, 20000);
+    const fallback = window.setTimeout(show, 30000);
     onScroll();
     return () => {
       window.removeEventListener('scroll', onScroll);
       window.clearTimeout(fallback);
+      if (autoDismiss !== undefined) window.clearTimeout(autoDismiss);
     };
   }, []);
 

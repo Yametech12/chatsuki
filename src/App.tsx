@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { Check, FileSpreadsheet } from 'lucide-react';
+import { Check, FileSpreadsheet, Menu, X } from 'lucide-react';
 import { BubbleGlyph } from './components/BubbleMark';
 import { HeroShowcase } from './components/HeroShowcase';
 import { HowItWorks } from './components/HowItWorks';
@@ -97,6 +97,10 @@ export default function App() {
   const [signedIn, setSignedIn] = useState(false);
   const [liveSheet, setLiveSheet] = useState<PriceSheetItem[] | null>(null);
   const [legalDoc, setLegalDoc] = useState<'privacy' | 'terms' | null>(null);
+  // GT-257 Phase 1: small-screen navigation. Below lg the desktop nav is
+  // hidden, which used to remove every section link and Log in with no
+  // replacement; this toggle opens them in a header panel instead.
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const copy = getCopy(language);
 
@@ -237,7 +241,12 @@ export default function App() {
         {/* GT-242 masthead rule: a flat accent edge across the very top,
             the letterhead device that opens the page. */}
         <div aria-hidden="true" className="h-[3px] bg-accent" />
-        <div className="mx-auto max-w-6xl px-3 min-[375px]:px-4 sm:px-6 py-1.5 flex flex-wrap min-[360px]:flex-nowrap items-center justify-between gap-2 sm:gap-4">
+        {/* GT-257: the row wraps below lg instead of forcing nowrap from
+            360px up. The added mobile menu button made the brand plus
+            cluster wider than a 375px viewport, which pushed the cluster
+            35px past the right edge; wrapping lets the cluster drop to a
+            second line on small phones and changes nothing when it fits. */}
+        <div className="mx-auto max-w-6xl px-3 min-[375px]:px-4 sm:px-6 py-1.5 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 sm:gap-4">
           <a
             href="#top"
             className="min-h-[44px] inline-flex items-center gap-2.5 font-serif text-base min-[375px]:text-lg sm:text-xl font-semibold tracking-tight text-ink whitespace-nowrap shrink-0 hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded px-1"
@@ -335,8 +344,61 @@ export default function App() {
             >
               {copy.nav.startPilot}
             </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((current) => !current)}
+              aria-expanded={mobileNavOpen}
+              aria-controls="mobile-nav-panel"
+              aria-label={copy.nav.menuLabel}
+              className="lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-line bg-canvas text-ink hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+            >
+              {mobileNavOpen ? (
+                <X className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              )}
+            </button>
           </div>
         </div>
+
+        {mobileNavOpen && (
+          <nav
+            id="mobile-nav-panel"
+            aria-label="Primary navigation"
+            className="lg:hidden border-t border-line bg-surface px-4 py-2"
+          >
+            {[
+              { href: '#demo', label: copy.nav.demo },
+              { href: '#problems', label: copy.nav.problems },
+              { href: '#how-it-works', label: copy.nav.howItWorks },
+              { href: '#pricing', label: copy.nav.pricing },
+            ].map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileNavOpen(false)}
+                className="flex min-h-[44px] items-center border-b border-line/60 text-sm font-medium text-ink last:border-b-0 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
+              >
+                {item.label}
+              </a>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileNavOpen(false);
+                openLogin();
+              }}
+              className="flex min-h-[44px] w-full items-center text-left text-sm font-semibold text-accent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
+            >
+              {signedIn ? (
+                <span className="max-w-[240px] truncate">{businessName}</span>
+              ) : (
+                copy.nav.login
+              )}
+            </button>
+          </nav>
+        )}
       </header>
 
       <main>

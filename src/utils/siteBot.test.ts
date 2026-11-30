@@ -129,12 +129,71 @@ test('lead summary after a failed send never claims it was sent', () => {
   assert.ok(en.includes('nothing was sent to us'));
 });
 
+test('GT-257: cancellation routes to its own answer, before the broad how match, in both languages', () => {
+  const en = answerQuestion('How do I cancel?', 'en');
+  assert.equal(en.topic, 'cancel');
+  assert.ok(en.text.includes('epimetheus.support@gmail.com'));
+  assert.ok(en.text.toLowerCase().includes('not the same as cancelling'));
+
+  const tl = answerQuestion('Gusto kong ikansela ang serbisyo', 'tl');
+  assert.equal(tl.topic, 'cancel');
+  assert.ok(tl.text.includes('epimetheus.support@gmail.com'));
+  assert.ok(tl.text.includes('hindi katumbas ng pagkansela'));
+
+  assert.equal(matchTopic('How do I cancel my pilot?'), 'cancel');
+  assert.equal(matchTopic('Paano magkansela?'), 'cancel');
+});
+
+test('GT-257: post-pilot pricing questions get the not-published answer, never an invented figure', () => {
+  const questions: Array<[string, 'en' | 'tl']> = [
+    ['How much per month after the pilot?', 'en'],
+    ['Do you offer a discount?', 'en'],
+    ['Can I get a refund?', 'en'],
+    ['Magkano ang buwanan?', 'tl'],
+    ['May diskwento ba pagkatapos ng pilot?', 'tl'],
+  ];
+  for (const [question, lang] of questions) {
+    const answer = answerQuestion(question, lang);
+    assert.equal(answer.topic, 'afterPilot', `question: ${question}`);
+    assert.ok(answer.text.includes('epimetheus.support@gmail.com'), `question: ${question}`);
+    assert.equal(answer.text.includes('1,800'), false, `question: ${question}`);
+    assert.equal(answer.text.includes('18,000'), false, `question: ${question}`);
+  }
+});
+
+test('GT-257: prices and process answers state the walkthrough balance and carry no timeline claim', () => {
+  const enPrices = answerQuestion('How much does it cost?', 'en');
+  assert.ok(enPrices.text.includes('₱5,500'));
+  assert.ok(enPrices.text.includes('remaining ₱2,750 is due at the live walkthrough'));
+  assert.ok(enPrices.text.includes('₱12,000'));
+
+  const tlPrices = answerQuestion('Magkano ang pilot?', 'tl');
+  assert.ok(tlPrices.text.includes('natitirang ₱2,750'));
+  assert.ok(tlPrices.text.includes('live walkthrough'));
+
+  for (const lang of ['en', 'tl'] as const) {
+    const process = answerQuestion('How long is the walkthrough process?', lang);
+    assert.equal(process.topic, 'process');
+    assert.equal(process.text.includes('3 days'), false);
+    assert.equal(process.text.includes('3 araw'), false);
+    assert.ok(process.text.includes('2,750'));
+  }
+
+  // The pre-existing routing still holds after the new topics were added.
+  assert.equal(matchTopic('How does it work?'), 'how');
+  assert.equal(matchTopic('How much is the deposit?'), 'prices');
+});
+
 test('siteBot strings contain zero em dashes', () => {
   const samples = [
     answerQuestion('price', 'en').text,
     answerQuestion('presyo', 'tl').text,
     answerQuestion('something unknown', 'en').text,
     answerQuestion('something unknown', 'tl').text,
+    answerQuestion('How do I cancel?', 'en').text,
+    answerQuestion('Gusto kong ikansela', 'tl').text,
+    answerQuestion('How much per month?', 'en').text,
+    answerQuestion('Magkano ang buwanan?', 'tl').text,
     leadPrompt('name', 'tl', {}),
     buildLeadSummary({ name: 'A', businessType: 'cafe', schedule: 'Sat' }, 'tl'),
     buildLeadSummary({ name: 'A', businessType: 'cafe', schedule: 'Sat' }, 'en', 'sent'),

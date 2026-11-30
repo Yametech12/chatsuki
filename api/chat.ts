@@ -48,6 +48,59 @@ const MAX_OUTPUT_TOKENS = 400;
 const THROTTLE_WINDOW_MS = 60_000;
 const THROTTLE_MAX = 10;
 
+/*
+  GT-257 Phase 1: hard upstream deadlines. Before this pass the handler
+  awaited the Gemini call and the Supabase sheet fetch with no timeout,
+  so a hung upstream held the function until Vercel's platform limit
+  (300s timeouts were logged) while the widget gave up at 12s. Now the
+  sheet fetch is cut at 3s and the Gemini call at 8s, so the worst case
+  server path (about 11s) stays under the client's 12s budget in
+  chatClient.ts, and the widget's fallback answers predictably instead
+  of hanging. maxDuration caps the function well below the old limit.
+*/
+export const SHEET_TIMEOUT_MS = 3_000;
+export const UPSTREAM_TIMEOUT_MS = 8_000;
+export const maxDuration = 30;
+
+type FetchLike = (
+  url: string,
+  init?: {
+    method?: string;
+    headers?: Record<string, string>;
+    body?: string;
+    signal?: AbortSignal;
+  },
+) => Promise<{
+  ok: boolean;
+  status?: number;
+  json: () => Promise<unknown>;
+}>;
+
+/*
+  Fetch with a real abort deadline: when the timer fires the underlying
+  request is aborted, not just abandoned by the caller, so a hung
+  upstream connection is actually torn down.
+*/
+export async function fetchWithTimeout(
+  url: string,
+  init: {
+    method?: string;
+    headers?: Record<string, string>;
+    body?: string;
+    signal?: AbortSignal;
+  },
+  timeoutMs: number,
+  fetchFn: FetchLike = fetch as unknown as FetchLike,
+): Promise<{ ok: boolean; status?: number; json: () => Promise<unknown> }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetchFn(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const hits = new Map<string, number[]>();
 
 function isThrottled(ip: string, now: number): boolean {
@@ -58,7 +111,7 @@ function isThrottled(ip: string, now: number): boolean {
 }
 
 export const STATIC_PRICE_BLOCK =
-  'Prices, exact, and the only ones you may quote: pilot setup 5,500 pesos one time; deposit to start 2,750 pesos; regular setup 12,000 pesos. Logging in and connecting accounts is free. Never invent another price, discount, retainer, or fee.';
+  'Prices, exact, and the only ones you may quote: pilot setup 5,500 pesos one time in total; deposit to start 2,750 pesos; the remaining 2,750 pesos is due at the live walkthrough; regular setup 12,000 pesos. Logging in and connecting accounts is free. Never invent another price, discount, retainer, or fee.';
 
 const INSTRUCTION_HEAD = [
   'You are Chatsuki, the front desk assistant of the Chatsuki website. You are a bot, and you never claim to be human.',
@@ -68,7 +121,8 @@ const INSTRUCTION_HEAD = [
 ];
 
 const INSTRUCTION_TAIL = [
-  'Pilot process: the owner part takes about 15 minutes (send the price list and business hours, then sign in with their own accounts); our part takes 3 days (load the price list, connect the accounts, test real bookings on their Page); then a live walkthrough together, and the balance is due only at that walkthrough.',
+  'Pilot process: the owner part takes about 15 minutes (send the price list and business hours, then sign in with their own accounts); our part is to load the price list, connect the accounts, and test real bookings on their Page; then a live walkthrough together, and the remaining 2,750 pesos is due only at that walkthrough.',
+  'Cancellation and after the pilot: no cancellation policy and no post-pilot pricing are published here. If a visitor asks about cancelling, stopping, or ending the service, or about monthly or yearly rates, discounts, refunds, or terms after the pilot, do not invent an answer or a figure: say it is not published and give the email epimetheus.support@gmail.com. Disconnecting a Facebook Page, Google account, or Telegram is not cancelling the service; never describe disconnecting as cancelling.',
   'Contact: epimetheus.support@gmail.com. To start, the visitor taps Start a pilot and logs in with Google.',
   'Rules: answer only from this sheet. If a question is outside this sheet, say you do not have that information and offer the email or the setup call. Never invent prices, services, timelines, or guarantees. Keep answers short and warm, like a good front desk. You may guide a visitor who wants to start: ask for their full name, then mobile number, then business type, then preferred schedule for the setup call, one question at a time. Never use the em dash character.',
 ];
@@ -109,7 +163,7 @@ export interface SheetEnv {
 
 export type SheetFetch = (
   url: string,
-  init: { headers: Record<string, string> },
+  init: { headers: Record<string, string>; signal?: AbortSignal },
 ) => Promise<{ ok: boolean; json: () => Promise<unknown> }>;
 
 export async function loadLivePriceBlock(
@@ -148,11 +202,17 @@ export async function loadLivePriceBlock(
 const SHEET_CACHE_MS = 60_000;
 let sheetCache: { at: number; block: string | null } | null = null;
 
-async function getPriceBlock(now: number): Promise<string> {
+async function getPriceBlock(
+  now: number,
+  env: SheetEnv,
+  fetchFn: FetchLike,
+): Promise<string> {
   if (sheetCache && now - sheetCache.at < SHEET_CACHE_MS) {
     return sheetCache.block ?? STATIC_PRICE_BLOCK;
   }
-  const block = await loadLivePriceBlock(process.env, (url, init) => fetch(url, init));
+  const block = await loadLivePriceBlock(env, (url, init) =>
+    fetchWithTimeout(url, init, SHEET_TIMEOUT_MS, fetchFn),
+  );
   sheetCache = { at: now, block };
   return block ?? STATIC_PRICE_BLOCK;
 }
@@ -189,7 +249,23 @@ function sanitizeMessages(raw: unknown): ChatMessage[] {
   return merged.slice(-MAX_HISTORY);
 }
 
-export default async function handler(req: MinimalRequest, res: MinimalResponse) {
+export interface ChatHandlerDeps {
+  fetchFn?: FetchLike;
+  env?: Record<string, string | undefined>;
+  now?: () => number;
+}
+
+/*
+  The handler is built by a factory so tests can inject a fetch and an
+  environment: that is how the timeout test proves a hung upstream is
+  aborted at the deadline instead of holding the function open.
+*/
+export function createChatHandler(deps: ChatHandlerDeps = {}) {
+  const fetchFn: FetchLike = deps.fetchFn ?? (fetch as unknown as FetchLike);
+  const env = deps.env ?? process.env;
+  const now = deps.now ?? Date.now;
+
+  return async function handler(req: MinimalRequest, res: MinimalResponse) {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'method_not_allowed' });
     return;
@@ -209,7 +285,7 @@ export default async function handler(req: MinimalRequest, res: MinimalResponse)
   const ip =
     (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim() ||
     'unknown';
-  if (isThrottled(ip, Date.now())) {
+  if (isThrottled(ip, now())) {
     res.status(429).json({ reply: BUSY_REPLY[lang] });
     return;
   }
@@ -220,16 +296,16 @@ export default async function handler(req: MinimalRequest, res: MinimalResponse)
     return;
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = env.GEMINI_API_KEY;
   if (!apiKey) {
     res.status(503).json({ error: 'not_configured' });
     return;
   }
-  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-  const systemInstruction = buildSystemInstruction(await getPriceBlock(Date.now()));
+  const model = env.GEMINI_MODEL || 'gemini-3.8-flash';
+  const systemInstruction = buildSystemInstruction(await getPriceBlock(now(), env, fetchFn));
 
   try {
-    const upstream = await fetch(
+    const upstream = await fetchWithTimeout(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
         method: 'POST',
@@ -255,6 +331,8 @@ export default async function handler(req: MinimalRequest, res: MinimalResponse)
           },
         }),
       },
+      UPSTREAM_TIMEOUT_MS,
+      fetchFn,
     );
     if (!upstream.ok) {
       res.status(502).json({ error: 'upstream' });
@@ -275,4 +353,7 @@ export default async function handler(req: MinimalRequest, res: MinimalResponse)
   } catch {
     res.status(502).json({ error: 'upstream' });
   }
+  };
 }
+
+export default createChatHandler();
