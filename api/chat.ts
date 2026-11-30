@@ -13,6 +13,15 @@
   throttle (10 requests per minute) that answers with a polite busy line.
   When the key is not configured the function returns 503 and the widget
   silently falls back to its rule-based sheet answers.
+
+  GT-245: the price block of the system instruction is read from the
+  business's live Supabase price sheet (the same price_sheet_items table
+  the dashboard editor writes), fetched server-side with the service role
+  key and cached for 60 seconds. The house business is
+  CHATSUKI_BOT_BUSINESS_ID when set, otherwise the earliest created
+  business with active items. Any gap (no service key, no business, empty
+  sheet, fetch error) falls back to the static Chatsuki sheet below, so
+  the bot never quotes a price that is not written down somewhere.
 */
 
 declare const process: { env: Record<string, string | undefined> };
@@ -48,16 +57,105 @@ function isThrottled(ip: string, now: number): boolean {
   return recent.length > THROTTLE_MAX;
 }
 
-const SYSTEM_INSTRUCTION = [
+export const STATIC_PRICE_BLOCK =
+  'Prices, exact, and the only ones you may quote: pilot setup 5,500 pesos one time; deposit to start 2,750 pesos; regular setup 12,000 pesos. Logging in and connecting accounts is free. Never invent another price, discount, retainer, or fee.';
+
+const INSTRUCTION_HEAD = [
   'You are Chatsuki, the front desk assistant of the Chatsuki website. You are a bot, and you never claim to be human.',
   'What Chatsuki is: a Messenger front desk service for Philippine local businesses. It answers customer messages on a business Facebook Page in seconds, quotes only the prices written in the business own price sheet, collects bookings (full name, mobile number, preferred date and time), and sends each confirmed booking to the owner calendar, booking sheet, and phone, with a Telegram alert and a reminder before the slot.',
   'Built for: cafes, restaurants, salons and barbershops, spas, laundry shops, car wash and detailing, clinics, fitness studios, pet services, and pickleball and sports courts.',
   'How it works: (1) customers ask on Messenger and the bot quotes only what is in the price sheet; (2) the bot collects the booking details; (3) the owner sees it instantly in the calendar, the booking sheet, and a Telegram alert.',
-  'Prices, exact, and the only ones you may quote: pilot setup 5,500 pesos one time; deposit to start 2,750 pesos; regular setup 12,000 pesos. Logging in and connecting accounts is free. Never invent another price, discount, retainer, or fee.',
+];
+
+const INSTRUCTION_TAIL = [
   'Pilot process: the owner part takes about 15 minutes (send the price list and business hours, then sign in with their own accounts); our part takes 3 days (load the price list, connect the accounts, test real bookings on their Page); then a live walkthrough together, and the balance is due only at that walkthrough.',
   'Contact: epimetheus.support@gmail.com. To start, the visitor taps Start a pilot and logs in with Google.',
   'Rules: answer only from this sheet. If a question is outside this sheet, say you do not have that information and offer the email or the setup call. Never invent prices, services, timelines, or guarantees. Keep answers short and warm, like a good front desk. You may guide a visitor who wants to start: ask for their full name, then mobile number, then business type, then preferred schedule for the setup call, one question at a time. Never use the em dash character.',
-].join('\n');
+];
+
+export function buildSystemInstruction(priceBlock: string): string {
+  return [...INSTRUCTION_HEAD, priceBlock, ...INSTRUCTION_TAIL].join('\n');
+}
+
+export interface PriceSheetRow {
+  name: string;
+  price: number | string;
+  unit: string | null;
+}
+
+export function formatSheetPriceBlock(rows: PriceSheetRow[]): string | null {
+  const lines: string[] = [];
+  for (const row of rows) {
+    const price = typeof row.price === 'string' ? Number(row.price) : row.price;
+    if (!row || typeof row.name !== 'string' || row.name.trim().length === 0) continue;
+    if (!Number.isFinite(price) || price < 0) continue;
+    const formatted = `₱${Math.round(price).toLocaleString('en-US')}`;
+    lines.push(`- ${row.name}: ${formatted}${row.unit ? ` ${row.unit}` : ''}`);
+  }
+  if (lines.length === 0) return null;
+  return [
+    'Prices, exact, from the business own price sheet, and the only ones you may quote:',
+    ...lines,
+    'Logging in and connecting accounts is free. Never invent another price, discount, retainer, or fee.',
+  ].join('\n');
+}
+
+export interface SheetEnv {
+  SUPABASE_URL?: string | undefined;
+  VITE_SUPABASE_URL?: string | undefined;
+  SUPABASE_SERVICE_ROLE_KEY?: string | undefined;
+  CHATSUKI_BOT_BUSINESS_ID?: string | undefined;
+}
+
+export type SheetFetch = (
+  url: string,
+  init: { headers: Record<string, string> },
+) => Promise<{ ok: boolean; json: () => Promise<unknown> }>;
+
+export async function loadLivePriceBlock(
+  env: SheetEnv,
+  fetchFn: SheetFetch,
+): Promise<string | null> {
+  const base = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+  const key = env.SUPABASE_SERVICE_ROLE_KEY || '';
+  if (!base || !key) return null;
+  const headers = { apikey: key, Authorization: `Bearer ${key}` };
+  try {
+    let businessId = (env.CHATSUKI_BOT_BUSINESS_ID || '').trim();
+    if (!businessId) {
+      const res = await fetchFn(
+        `${base}/rest/v1/businesses?select=id&order=created_at.asc&limit=1`,
+        { headers },
+      );
+      if (!res.ok) return null;
+      const rows = (await res.json()) as Array<{ id?: unknown }> | null;
+      const first = Array.isArray(rows) ? rows[0] : undefined;
+      businessId = typeof first?.id === 'string' ? first.id : '';
+      if (!businessId) return null;
+    }
+    const res = await fetchFn(
+      `${base}/rest/v1/price_sheet_items?select=name,price,unit&business_id=eq.${encodeURIComponent(businessId)}&is_active=eq.true&order=sort_order.asc`,
+      { headers },
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as PriceSheetRow[] | null;
+    return formatSheetPriceBlock(Array.isArray(rows) ? rows : []);
+  } catch {
+    return null;
+  }
+}
+
+const SHEET_CACHE_MS = 60_000;
+let sheetCache: { at: number; block: string | null } | null = null;
+
+async function getPriceBlock(now: number): Promise<string> {
+  if (sheetCache && now - sheetCache.at < SHEET_CACHE_MS) {
+    return sheetCache.block ?? STATIC_PRICE_BLOCK;
+  }
+  const block = await loadLivePriceBlock(process.env, (url, init) => fetch(url, init));
+  sheetCache = { at: now, block };
+  return block ?? STATIC_PRICE_BLOCK;
+}
 
 const BUSY_REPLY = {
   en: 'I am answering a few visitors at once right now. Give me a few seconds and ask again, or email epimetheus.support@gmail.com.',
@@ -128,6 +226,7 @@ export default async function handler(req: MinimalRequest, res: MinimalResponse)
     return;
   }
   const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+  const systemInstruction = buildSystemInstruction(await getPriceBlock(Date.now()));
 
   try {
     const upstream = await fetch(
@@ -142,7 +241,7 @@ export default async function handler(req: MinimalRequest, res: MinimalResponse)
           system_instruction: {
             parts: [
               {
-                text: `${SYSTEM_INSTRUCTION}\nReply in ${lang === 'tl' ? 'Tagalog' : 'English'}.`,
+                text: `${systemInstruction}\nReply in ${lang === 'tl' ? 'Tagalog' : 'English'}.`,
               },
             ],
           },

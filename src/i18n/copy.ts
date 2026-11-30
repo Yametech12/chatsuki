@@ -130,6 +130,7 @@ export interface SiteCopy {
     submitBtn: string;
     errorMissingBusiness: string;
     errorInvalidEmail: string;
+    googlePending: string;
   };
   dashboard: {
     backToSite: string;
@@ -482,6 +483,8 @@ export const EN_COPY: SiteCopy = {
     submitBtn: 'Continue with Google',
     errorMissingBusiness: 'Please enter your business name.',
     errorInvalidEmail: 'Please enter a valid Google email address.',
+    googlePending:
+      'Google sign-in is being activated for this site. Please check back shortly, or email epimetheus.support@gmail.com and we will set you up directly.',
   },
   dashboard: {
     backToSite: 'Back to site',
@@ -849,6 +852,8 @@ export const TL_COPY: SiteCopy = {
     submitBtn: 'Magpatuloy gamit ang Google',
     errorMissingBusiness: 'Ilagay muna ang pangalan ng negosyo mo.',
     errorInvalidEmail: 'Ilagay ang tamang Google email address.',
+    googlePending:
+      'Ina-activate pa ang Google sign-in para sa site na ito. Pakibalik na lang mamaya, o mag-email sa epimetheus.support@gmail.com at kami na ang magse-setup para sa iyo.',
   },
   dashboard: {
     backToSite: 'Bumalik sa site',

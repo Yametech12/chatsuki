@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertCircle, ArrowLeft, Check } from 'lucide-react';
 import type { SiteCopy, SiteLanguage } from '../i18n/copy';
 import { isSupabaseConfigured } from '../lib/supabaseClient';
-import { signInWithGoogle } from '../lib/auth';
+import { isGoogleSignInEnabled, signInWithGoogle } from '../lib/auth';
 
 interface LoginPageProps {
   copy: SiteCopy['login'];
@@ -26,10 +26,34 @@ export function LoginPage({
   const [businessName, setBusinessName] = useState('Kape Kalma Cafe');
   const [email, setEmail] = useState('owner@kapekalma.ph');
   const [error, setError] = useState('');
+  // GT-245: in configured mode, ask the auth server whether the Google
+  // provider is actually on. Until it is, the button stays disabled with
+  // an honest note instead of failing into a raw OAuth error. Unconfigured
+  // (demo) mode never probes and behaves exactly as before.
+  const [googleOff, setGoogleOff] = useState(false);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    let cancelled = false;
+    isGoogleSignInEnabled()
+      .then((enabled) => {
+        if (!cancelled) setGoogleOff(!enabled);
+      })
+      .catch(() => {
+        if (!cancelled) setGoogleOff(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleContinue = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSupabaseConfigured) {
+      if (googleOff) {
+        setError(copy.googlePending);
+        return;
+      }
       const { error: oauthError } = await signInWithGoogle();
       if (oauthError) {
         setError(oauthError.message);
@@ -167,10 +191,15 @@ export function LoginPage({
 
             <button
               type="submit"
-              className="mt-2 min-h-[48px] w-full rounded-full bg-accent px-6 py-3 text-sm font-semibold text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+              disabled={isSupabaseConfigured && googleOff}
+              className="mt-2 min-h-[48px] w-full rounded-full bg-accent px-6 py-3 text-sm font-semibold text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-accent"
             >
               {copy.submitBtn}
             </button>
+
+            {isSupabaseConfigured && googleOff && (
+              <p className="text-xs leading-relaxed text-muted">{copy.googlePending}</p>
+            )}
           </form>
 
           <ul className="mt-6 pt-6 border-t border-line space-y-2.5 text-xs text-muted">
