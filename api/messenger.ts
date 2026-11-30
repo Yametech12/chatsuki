@@ -1,0 +1,183 @@
+/*
+  GT-260: Phase D Messenger webhook endpoint for Chatsuki.
+  POST /api/messenger receives Meta webhook events for connected
+  Facebook Pages; GET /api/messenger answers the webhook subscription
+  handshake.
+
+  The engine is feature-flagged OFF by default: unless
+  MESSENGER_ENGINE_ENABLED is exactly "true", every request answers
+  404 and production behavior is unchanged. Even when enabled, sends
+  go through the dry-run adapter (MESSENGER_DRY_RUN defaults on, and
+  no real Graph adapter exists yet), so this endpoint can never
+  message a real customer in its current state.
+
+  Configuration (Vercel project env, never committed):
+    MESSENGER_ENGINE_ENABLED   "true" to enable, anything else is off
+    META_WEBHOOK_VERIFY_TOKEN  token echoed in the GET handshake
+    META_APP_SECRET            enables X-Hub-Signature-256 checking
+    MESSENGER_DRY_RUN          "false" asks for the real adapter,
+                               which is not implemented yet (503)
+    SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+                               the connections store (005 token storage)
+
+  The engine core (payload parsing, the per-business pipeline, the
+  adapter interface) lives in api/messenger-core.ts; the grounded
+  answering rules live in api/chat.ts and are shared, not copied.
+
+  No em dash characters in this file.
+*/
+
+import {
+  DryRunReplyAdapter,
+  SupabaseConnectionStore,
+  isDryRun,
+  isMessengerEnabled,
+  parseWebhookPayload,
+  processPageMessage,
+  verifyPayloadSignature,
+  verifyWebhookSubscription,
+  type ConnectionStore,
+  type MessengerEnv,
+  type ReplyAdapter,
+} from './messenger-core';
+import type { FetchLike } from './chat';
+
+declare const process: { env: Record<string, string | undefined> };
+
+export const maxDuration = 30;
+
+interface WebhookRequest {
+  method?: string;
+  headers: Record<string, string | string[] | undefined>;
+  query?: Record<string, string | string[] | undefined>;
+  body?: unknown;
+  rawBody?: string;
+}
+
+interface WebhookResponse {
+  status: (code: number) => WebhookResponse;
+  json: (body: unknown) => void;
+  send: (body: string) => void;
+}
+
+export interface MessengerHandlerDeps {
+  env?: Record<string, string | undefined>;
+  fetchFn?: FetchLike;
+  now?: () => number;
+  /* Test seams: inject a store and adapter instead of building them. */
+  store?: ConnectionStore | null;
+  adapter?: ReplyAdapter;
+}
+
+function headerValue(
+  headers: Record<string, string | string[] | undefined>,
+  name: string,
+): string | undefined {
+  const value = headers[name];
+  return Array.isArray(value) ? value[0] : value;
+}
+
+export function createMessengerHandler(deps: MessengerHandlerDeps = {}) {
+  const env = deps.env ?? process.env;
+  const fetchFn: FetchLike = deps.fetchFn ?? (fetch as unknown as FetchLike);
+
+  return async function handler(req: WebhookRequest, res: WebhookResponse) {
+    const mEnv: MessengerEnv = env;
+    if (!isMessengerEnabled(mEnv)) {
+      res.status(404).json({ error: 'not_found' });
+      return;
+    }
+
+    if (req.method === 'GET') {
+      const challenge = verifyWebhookSubscription(
+        req.query ?? {},
+        env.META_WEBHOOK_VERIFY_TOKEN,
+      );
+      if (challenge === null) {
+        res.status(403).json({ error: 'verification_failed' });
+        return;
+      }
+      res.status(200).send(challenge);
+      return;
+    }
+
+    if (req.method !== 'POST') {
+      res.status(405).json({ error: 'method_not_allowed' });
+      return;
+    }
+
+    let body: unknown = req.body;
+    if (typeof body === 'string') {
+      try {
+        body = JSON.parse(body);
+      } catch {
+        body = null;
+      }
+    }
+
+    const signature = verifyPayloadSignature(
+      typeof req.rawBody === 'string'
+        ? req.rawBody
+        : typeof req.body === 'string'
+          ? req.body
+          : JSON.stringify(req.body ?? ''),
+      headerValue(req.headers, 'x-hub-signature-256'),
+      env.META_APP_SECRET,
+    );
+    if (signature === 'invalid') {
+      res.status(401).json({ error: 'invalid_signature' });
+      return;
+    }
+    if (signature === 'not_configured') {
+      console.warn(
+        '[api/messenger] META_APP_SECRET is not set; payload signature check skipped (stub mode).',
+      );
+    }
+
+    const events = parseWebhookPayload(body);
+    if (events.length === 0) {
+      res.status(200).json({ received: true, processed: 0, outcomes: [] });
+      return;
+    }
+
+    if (!isDryRun(mEnv) && !deps.adapter) {
+      /* A real Graph send adapter is a later step; refuse honestly
+         instead of silently dropping customer messages. */
+      res.status(503).json({ error: 'real_adapter_not_implemented' });
+      return;
+    }
+
+    const store =
+      deps.store !== undefined
+        ? deps.store
+        : SupabaseConnectionStore.fromEnv(env, fetchFn);
+    if (!store) {
+      res.status(503).json({ error: 'store_not_configured' });
+      return;
+    }
+    const adapter: ReplyAdapter = deps.adapter ?? new DryRunReplyAdapter();
+
+    const outcomes: Array<{
+      handled: boolean;
+      reason?: string;
+      businessId?: string;
+    }> = [];
+    for (const event of events) {
+      const outcome = await processPageMessage(event, {
+        store,
+        adapter,
+        env,
+        fetchFn,
+        now: deps.now,
+      });
+      outcomes.push(
+        outcome.handled
+          ? { handled: true, businessId: outcome.businessId }
+          : { handled: false, reason: outcome.reason },
+      );
+    }
+    res.status(200).json({ received: true, processed: events.length, outcomes });
+  };
+}
+
+export default createMessengerHandler();
