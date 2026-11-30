@@ -1,0 +1,371 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { NO_SHEET_PRICE_BLOCK, type FetchLike } from './chat';
+import { createDeskHandler, loadBusinessIdentity } from './desk';
+
+/*
+  GT-264: the per-business web desk endpoint. The desk must answer as
+  the named business, from that business's own sheet only: business A
+  never sees business B prices, a sheetless business quotes nothing
+  (and never Chatsuki's own prices), an unknown business is a clean
+  404 with the model never called, and the widget's guards (method,
+  500-char cap, last-12 history, per-IP throttle, 30-message session
+  cap) hold at parity.
+*/
+
+const ENV = {
+  GEMINI_API_KEY: 'test-gemini-key',
+  GEMINI_MODEL: 'test-model',
+  SUPABASE_URL: 'https://example.supabase.co',
+  SUPABASE_SERVICE_ROLE_KEY: 'test-service-key',
+};
+
+const BUSINESS_A = 'aaaaaaaa-1111-4000-8000-000000000001';
+const BUSINESS_B = 'bbbbbbbb-2222-4000-8000-000000000002';
+const BUSINESS_SHEETLESS = 'cccccccc-3333-4000-8000-000000000003';
+const BUSINESS_UNKNOWN = 'dddddddd-4444-4000-8000-000000000004';
+
+const BUSINESSES: Record<
+  string,
+  { name: string; sheet: Array<{ name: string; price: number; unit: string | null }> }
+> = {
+  [BUSINESS_A]: {
+    name: 'Kapehan A',
+    sheet: [{ name: 'A Brew', price: 111, unit: null }],
+  },
+  [BUSINESS_B]: {
+    name: 'Kapehan B',
+    sheet: [{ name: 'B Brew', price: 222, unit: null }],
+  },
+  [BUSINESS_SHEETLESS]: { name: 'Salon Walay Presyo', sheet: [] },
+};
+
+interface GeminiCall {
+  systemText: string;
+  contents: Array<{ role: string; parts: Array<{ text: string }> }>;
+}
+
+function makeFetch(geminiCalls: GeminiCall[]): FetchLike {
+  return async (url, init) => {
+    if (url.includes('generativelanguage.googleapis.com')) {
+      const parsed = JSON.parse(init?.body ?? '{}') as {
+        system_instruction?: { parts?: Array<{ text?: string }> };
+        contents?: GeminiCall['contents'];
+      };
+      geminiCalls.push({
+        systemText: parsed.system_instruction?.parts?.[0]?.text ?? '',
+        contents: parsed.contents ?? [],
+      });
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          candidates: [{ content: { parts: [{ text: 'Grounded answer.' }] } }],
+        }),
+      };
+    }
+    if (url.includes('/rest/v1/businesses')) {
+      const match = url.match(/id=eq\.([^&]+)/);
+      const id = match ? decodeURIComponent(match[1]) : '';
+      const business = BUSINESSES[id];
+      return {
+        ok: true,
+        status: 200,
+        json: async () => (business ? [{ id, name: business.name }] : []),
+      };
+    }
+    if (url.includes('/rest/v1/price_sheet_items')) {
+      const match = url.match(/business_id=eq\.([^&]+)/);
+      const id = match ? decodeURIComponent(match[1]) : '';
+      return {
+        ok: true,
+        status: 200,
+        json: async () => BUSINESSES[id]?.sheet ?? [],
+      };
+    }
+    return { ok: false, status: 404, json: async () => null };
+  };
+}
+
+interface MockRes {
+  code: number;
+  body: unknown;
+  status: (code: number) => MockRes;
+  json: (body: unknown) => void;
+}
+
+function makeRes(): MockRes {
+  const res: MockRes = {
+    code: 0,
+    body: undefined,
+    status(code: number) {
+      res.code = code;
+      return res;
+    },
+    json(body: unknown) {
+      res.body = body;
+    },
+  };
+  return res;
+}
+
+function makeHandler(geminiCalls: GeminiCall[]) {
+  return createDeskHandler({ env: ENV, fetchFn: makeFetch(geminiCalls) });
+}
+
+async function postDesk(
+  handler: ReturnType<typeof makeHandler>,
+  ip: string,
+  body: unknown,
+): Promise<MockRes> {
+  const res = makeRes();
+  await handler(
+    { method: 'POST', headers: { 'x-forwarded-for': ip }, body },
+    res,
+  );
+  return res;
+}
+
+describe('per-business grounding', () => {
+  it('answers as business A from A sheet only, never B prices', async () => {
+    const calls: GeminiCall[] = [];
+    const res = await postDesk(makeHandler(calls), '10.0.0.1', {
+      business: BUSINESS_A,
+      messages: [{ role: 'user', text: 'How much is a brew?' }],
+    });
+    assert.equal(res.code, 200);
+    assert.equal((res.body as { reply?: string }).reply, 'Grounded answer.');
+    assert.equal(calls.length, 1);
+    const system = calls[0].systemText;
+    assert.ok(system.includes('front desk assistant of Kapehan A'));
+    assert.ok(system.includes('A Brew'));
+    assert.ok(system.includes('₱111'));
+    assert.ok(!system.includes('B Brew'));
+    assert.ok(!system.includes('222'));
+    assert.ok(!system.includes('5,500'));
+  });
+
+  it('answers as business B from B sheet only, never A prices', async () => {
+    const calls: GeminiCall[] = [];
+    const res = await postDesk(makeHandler(calls), '10.0.0.2', {
+      business: BUSINESS_B,
+      messages: [{ role: 'user', text: 'How much is a brew?' }],
+    });
+    assert.equal(res.code, 200);
+    assert.equal(calls.length, 1);
+    const system = calls[0].systemText;
+    assert.ok(system.includes('front desk assistant of Kapehan B'));
+    assert.ok(system.includes('B Brew'));
+    assert.ok(system.includes('₱222'));
+    assert.ok(!system.includes('A Brew'));
+    assert.ok(!system.includes('111'));
+  });
+
+  it('sheetless business gets the no-prices block, never Chatsuki prices', async () => {
+    const calls: GeminiCall[] = [];
+    const res = await postDesk(makeHandler(calls), '10.0.0.3', {
+      business: BUSINESS_SHEETLESS,
+      messages: [{ role: 'user', text: 'How much is a haircut?' }],
+    });
+    assert.equal(res.code, 200);
+    assert.equal(calls.length, 1);
+    const system = calls[0].systemText;
+    assert.ok(system.includes('front desk assistant of Salon Walay Presyo'));
+    assert.ok(system.includes(NO_SHEET_PRICE_BLOCK));
+    assert.ok(!system.includes('5,500'));
+    assert.ok(!system.includes('12,000'));
+  });
+});
+
+describe('business resolution', () => {
+  it('unknown business returns a clean 404 and never calls the model', async () => {
+    const calls: GeminiCall[] = [];
+    const res = await postDesk(makeHandler(calls), '10.0.1.1', {
+      business: BUSINESS_UNKNOWN,
+      messages: [{ role: 'user', text: 'Hello?' }],
+    });
+    assert.equal(res.code, 404);
+    assert.equal((res.body as { error?: string }).error, 'business_not_found');
+    assert.equal(calls.length, 0);
+  });
+
+  it('malformed identifier returns 404, missing identifier returns 400', async () => {
+    const handler = makeHandler([]);
+    const malformed = await postDesk(handler, '10.0.1.2', {
+      business: 'bad id!',
+      messages: [{ role: 'user', text: 'Hello?' }],
+    });
+    assert.equal(malformed.code, 404);
+    const missing = await postDesk(handler, '10.0.1.3', {
+      messages: [{ role: 'user', text: 'Hello?' }],
+    });
+    assert.equal(missing.code, 400);
+    assert.equal((missing.body as { error?: string }).error, 'business_required');
+  });
+
+  it('GET info returns the business name, and 404 for unknown', async () => {
+    const handler = makeHandler([]);
+    const okRes = makeRes();
+    await handler(
+      { method: 'GET', headers: {}, query: { business: BUSINESS_A } },
+      okRes,
+    );
+    assert.equal(okRes.code, 200);
+    assert.equal((okRes.body as { name?: string }).name, 'Kapehan A');
+
+    const missingRes = makeRes();
+    await handler(
+      { method: 'GET', headers: {}, query: { business: BUSINESS_UNKNOWN } },
+      missingRes,
+    );
+    assert.equal(missingRes.code, 404);
+    assert.equal(
+      (missingRes.body as { error?: string }).error,
+      'business_not_found',
+    );
+  });
+
+  it('loadBusinessIdentity resolves known and unknown ids', async () => {
+    const fetchFn = makeFetch([]);
+    const known = await loadBusinessIdentity(ENV, fetchFn, BUSINESS_B);
+    assert.equal(known?.name, 'Kapehan B');
+    const unknown = await loadBusinessIdentity(ENV, fetchFn, BUSINESS_UNKNOWN);
+    assert.equal(unknown, null);
+  });
+});
+
+describe('guard parity with the widget handler', () => {
+  it('rejects non-POST chat methods with 405', async () => {
+    const handler = makeHandler([]);
+    const res = makeRes();
+    await handler(
+      {
+        method: 'PUT',
+        headers: { 'x-forwarded-for': '10.0.2.1' },
+        body: {
+          business: BUSINESS_A,
+          messages: [{ role: 'user', text: 'Hi' }],
+        },
+      },
+      res,
+    );
+    assert.equal(res.code, 405);
+    assert.equal((res.body as { error?: string }).error, 'method_not_allowed');
+  });
+
+  it('rejects an empty message list with 400', async () => {
+    const res = await postDesk(makeHandler([]), '10.0.2.2', {
+      business: BUSINESS_A,
+      messages: [],
+    });
+    assert.equal(res.code, 400);
+    assert.equal((res.body as { error?: string }).error, 'no_messages');
+  });
+
+  it('caps each message at 500 characters', async () => {
+    const calls: GeminiCall[] = [];
+    const res = await postDesk(makeHandler(calls), '10.0.2.3', {
+      business: BUSINESS_A,
+      messages: [{ role: 'user', text: 'x'.repeat(600) }],
+    });
+    assert.equal(res.code, 200);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].contents[0].parts[0].text.length, 500);
+  });
+
+  it('keeps only the last 12 messages of history', async () => {
+    const calls: GeminiCall[] = [];
+    const messages = Array.from({ length: 20 }, (_, i) => ({
+      role: i % 2 === 0 ? 'user' : 'model',
+      text: `m${i}`,
+    }));
+    const res = await postDesk(makeHandler(calls), '10.0.2.4', {
+      business: BUSINESS_A,
+      messages,
+    });
+    assert.equal(res.code, 200);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].contents.length, 12);
+    assert.equal(calls[0].contents[0].parts[0].text, 'm8');
+  });
+
+  it('enforces the 30 user-message session cap', async () => {
+    const calls: GeminiCall[] = [];
+    const messages = Array.from({ length: 31 }, (_, i) => ({
+      role: 'user',
+      text: `q${i + 1}`,
+    }));
+    const res = await postDesk(makeHandler(calls), '10.0.2.5', {
+      business: BUSINESS_A,
+      messages,
+    });
+    assert.equal(res.code, 429);
+    assert.ok((res.body as { reply?: string }).reply?.includes('limit'));
+    assert.equal(calls.length, 0);
+  });
+
+  it('throttles the eleventh request in a minute from one IP', async () => {
+    const calls: GeminiCall[] = [];
+    const handler = makeHandler(calls);
+    let last: MockRes | undefined;
+    for (let i = 0; i < 11; i += 1) {
+      last = await postDesk(handler, '10.0.2.6', {
+        business: BUSINESS_A,
+        messages: [{ role: 'user', text: `Ping ${i}` }],
+      });
+      if (i < 10) assert.equal(last.code, 200);
+    }
+    assert.equal(last?.code, 429);
+    assert.ok((last?.body as { reply?: string }).reply);
+  });
+});
+
+describe('GT-264 owner addition: Tagalog mode is Taglish', () => {
+  it('a tl mode desk request instructs the model to reply in Taglish', async () => {
+    const calls: GeminiCall[] = [];
+    const res = await postDesk(makeHandler(calls), '10.0.3.1', {
+      business: BUSINESS_A,
+      messages: [{ role: 'user', text: 'Magkano ang brew?' }],
+      lang: 'tl',
+    });
+    assert.equal(res.code, 200);
+    assert.equal(calls.length, 1);
+    assert.ok(calls[0].systemText.includes('Reply in Taglish'));
+    assert.ok(calls[0].systemText.includes('never formal pure Tagalog'));
+    assert.ok(!calls[0].systemText.includes('Reply in Tagalog.'));
+  });
+
+  it('the tl mode busy fallback reply is Taglish', async () => {
+    const handler = makeHandler([]);
+    let last: MockRes | undefined;
+    for (let i = 0; i < 11; i += 1) {
+      last = await postDesk(handler, '10.0.3.2', {
+        business: BUSINESS_A,
+        messages: [{ role: 'user', text: `Ping ${i}` }],
+        lang: 'tl',
+      });
+      if (i < 10) assert.equal(last.code, 200);
+    }
+    assert.equal(last?.code, 429);
+    const reply = (last?.body as { reply?: string }).reply ?? '';
+    assert.ok(reply.includes('Busy lang kami ngayon'));
+    assert.ok(reply.includes('Wait lang'));
+    assert.ok(reply.includes('magtanong'));
+  });
+
+  it('the tl mode session-full fallback reply is Taglish', async () => {
+    const messages = Array.from({ length: 31 }, (_, i) => ({
+      role: 'user',
+      text: `q${i + 1}`,
+    }));
+    const res = await postDesk(makeHandler([]), '10.0.3.3', {
+      business: BUSINESS_A,
+      messages,
+      lang: 'tl',
+    });
+    assert.equal(res.code, 429);
+    const reply = (res.body as { reply?: string }).reply ?? '';
+    assert.ok(reply.includes('I-refresh'));
+    assert.ok(reply.includes('bagong conversation'));
+  });
+});

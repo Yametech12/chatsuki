@@ -342,6 +342,22 @@ async function getBusinessName(
   return name;
 }
 
+/*
+  GT-264 owner addition: Tagalog mode is TAGLISH. The website pages
+  stay English by default, but when a visitor picks Tagalog mode the
+  bot replies in the natural Tagalog and English mix that local
+  business staff actually use with customers, not formal pure Tagalog.
+  This line is part of the shared grounding core, so the website
+  widget (/api/chat) and the per-business desk (/api/desk) inherit it
+  together. English mode is unchanged. Prices, grounding rules, and
+  every factual behavior are untouched by this wording.
+*/
+export function replyLanguageLine(lang: 'en' | 'tl'): string {
+  return lang === 'tl'
+    ? 'Reply in Taglish, the natural mix of Tagalog and English that local business staff actually use with customers: conversational and warm, code-switching the way people really talk, never formal pure Tagalog.'
+    : 'Reply in English.';
+}
+
 export type GroundedReplyResult =
   | { ok: true; reply: string }
   | { ok: false; error: 'not_configured' | 'upstream' | 'empty_reply' };
@@ -415,7 +431,7 @@ export async function generateGroundedReply(
           system_instruction: {
             parts: [
               {
-                text: `${systemInstruction}\nReply in ${lang === 'tl' ? 'Tagalog' : 'English'}.`,
+                text: `${systemInstruction}\n${replyLanguageLine(lang)}`,
               },
             ],
           },
@@ -464,7 +480,7 @@ export async function generateGroundedReply(
 
 const BUSY_REPLY = {
   en: 'I am answering a few visitors at once right now. Give me a few seconds and ask again, or email epimetheus.support@gmail.com.',
-  tl: 'Marami akong sinasagot sa ngayon. Bigyan mo ako ng ilang segundo at magtanong ulit, o mag-email sa epimetheus.support@gmail.com.',
+  tl: 'Busy lang ako ngayon, maraming sinasagot sabay-sabay. Wait lang ng ilang segundo tapos magtanong ulit, or mag-email sa epimetheus.support@gmail.com.',
 } as const;
 
 export function sanitizeMessages(raw: unknown): ChatMessage[] {
