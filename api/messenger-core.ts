@@ -50,7 +50,7 @@ import {
   type FetchLike,
   type GroundedReplyResult,
   type SheetEnv,
-} from './chat';
+} from './chat.js';
 
 declare const process: { env: Record<string, string | undefined> };
 

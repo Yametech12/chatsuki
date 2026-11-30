@@ -49,8 +49,8 @@ import {
   type ConversationHistoryStore,
   type MessengerEnv,
   type ReplyAdapter,
-} from './messenger-core';
-import type { FetchLike } from './chat';
+} from './messenger-core.js';
+import type { FetchLike } from './chat.js';
 
 declare const process: { env: Record<string, string | undefined> };
 

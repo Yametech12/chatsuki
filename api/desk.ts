@@ -33,7 +33,7 @@ import {
   fetchWithTimeout,
   SHEET_TIMEOUT_MS,
   type FetchLike,
-} from './chat';
+} from './chat.js';
 
 declare const process: { env: Record<string, string | undefined> };
 
