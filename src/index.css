@@ -734,6 +734,35 @@
   }
 }
 
+/* GT-251: idle bob for the floating chat button mark */
+@keyframes chatsuki-mark-bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+/* GT-251: the wink. The patch over the avatar's open eye stays
+   transparent for most of the 4.6s cycle, closes the eye for about
+   180ms, and opens it again. */
+@keyframes chatsuki-wink {
+  0%,
+  89% {
+    opacity: 0;
+  }
+  92%,
+  95% {
+    opacity: 1;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+
 /* Rotating business type word swaps */
 @keyframes chatsuki-word-swap {
   0% {
@@ -748,6 +777,19 @@
 
 .bubble-in {
   opacity: 1;
+}
+
+/* GT-251: the animated brand mark in the chat widget. The bob class
+   only carries a transform under no-preference below; the wink patch
+   is invisible until its keyframes run. */
+.mark-bob {
+  transform: none;
+}
+
+.wink-patch {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .typing-dot {
@@ -836,6 +878,14 @@
 
   .rotator-word {
     animation: chatsuki-word-swap 450ms var(--ease-editorial) both;
+  }
+
+  .mark-bob {
+    animation: chatsuki-mark-bob 3000ms ease-in-out infinite;
+  }
+
+  .wink-patch {
+    animation: chatsuki-wink 4600ms ease-in-out infinite;
   }
 }
 
