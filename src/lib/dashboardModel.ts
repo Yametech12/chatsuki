@@ -5,6 +5,7 @@ import type {
   PriceSheetItemRow,
 } from './data';
 import { formatPhpPrice } from '../utils/demoBot';
+import type { SiteLanguage } from '../i18n/copy';
 
 /*
   GT-234 Phase C: pure view-model derivations for the data-backed
@@ -120,8 +121,20 @@ const MANILA_DAY_HEADING_FORMATTER = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
 });
 
-export function formatDayHeading(date: Date): string {
-  return MANILA_DAY_HEADING_FORMATTER.format(date);
+const MANILA_DAY_HEADING_FORMATTER_TL = new Intl.DateTimeFormat('tl-PH', {
+  timeZone: 'Asia/Manila',
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+});
+
+/*
+  GT-258 Phase 2: the register day heading follows the site language, so
+  TL mode shows Filipino weekday and month names (Sab, Nob) instead of
+  the English ones. Defaults to English for existing callers.
+*/
+export function formatDayHeading(date: Date, language: SiteLanguage = 'en'): string {
+  return (language === 'tl' ? MANILA_DAY_HEADING_FORMATTER_TL : MANILA_DAY_HEADING_FORMATTER).format(date);
 }
 
 const MANILA_DAY_PARTS_FORMATTER = new Intl.DateTimeFormat('en-US', {

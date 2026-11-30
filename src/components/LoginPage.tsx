@@ -6,6 +6,7 @@ import { isGoogleSignInEnabled, signInWithGoogle } from '../lib/auth';
 
 interface LoginPageProps {
   copy: SiteCopy['login'];
+  navCopy: SiteCopy['nav'];
   trustItems: SiteCopy['hero']['trustItems'];
   brand: string;
   language: SiteLanguage;
@@ -16,6 +17,7 @@ interface LoginPageProps {
 
 export function LoginPage({
   copy,
+  navCopy,
   trustItems,
   brand,
   language,
@@ -100,7 +102,7 @@ export function LoginPage({
             <div
               className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas p-1"
               role="group"
-              aria-label="Site language"
+              aria-label={navCopy.languageAria}
             >
               <button
                 type="button"
@@ -113,7 +115,7 @@ export function LoginPage({
                 }`}
               >
                 <span className="sm:hidden">EN</span>
-                <span className="hidden sm:inline">English</span>
+                <span className="hidden sm:inline">{navCopy.langLabelEn}</span>
               </button>
               <button
                 type="button"
@@ -126,7 +128,7 @@ export function LoginPage({
                 }`}
               >
                 <span className="sm:hidden">TL</span>
-                <span className="hidden sm:inline">Tagalog</span>
+                <span className="hidden sm:inline">{navCopy.langLabelTl}</span>
               </button>
             </div>
 

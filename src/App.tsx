@@ -92,8 +92,15 @@ function readInitialLanguage(): SiteLanguage {
 export default function App() {
   const [view, setView] = useState<AppView>('landing');
   const [language, setLanguage] = useState<SiteLanguage>(readInitialLanguage);
-  const [userEmail, setUserEmail] = useState('owner@kapekalma.ph');
-  const [businessName, setBusinessName] = useState('Kape Kalma Cafe');
+  // GT-258 Phase 2: the pre-login demo identity is sample data from the
+  // dictionary, labeled as a sample in both languages, so it can never
+  // be mistaken for a real account (it used to read as one).
+  const [userEmail, setUserEmail] = useState(
+    () => getCopy(readInitialLanguage()).demoIdentity.email,
+  );
+  const [businessName, setBusinessName] = useState(
+    () => getCopy(readInitialLanguage()).demoIdentity.businessName,
+  );
   const [signedIn, setSignedIn] = useState(false);
   const [liveSheet, setLiveSheet] = useState<PriceSheetItem[] | null>(null);
   const [legalDoc, setLegalDoc] = useState<'privacy' | 'terms' | null>(null);
@@ -171,6 +178,7 @@ export default function App() {
       <Suspense fallback={<ViewFallback />}>
         <LoginPage
         copy={copy.login}
+        navCopy={copy.nav}
         trustItems={copy.hero.trustItems}
         brand={copy.nav.brand}
         language={language}
@@ -193,6 +201,7 @@ export default function App() {
       <Suspense fallback={<ViewFallback />}>
         <LoginPage
           copy={copy.login}
+          navCopy={copy.nav}
           trustItems={copy.hero.trustItems}
           brand={copy.nav.brand}
           language={language}
@@ -215,6 +224,7 @@ export default function App() {
       <Suspense fallback={<ViewFallback />}>
         <DashboardPage
         copy={copy.dashboard}
+        navCopy={copy.nav}
         brand={copy.nav.brand}
         language={language}
         onLanguageChange={handleLanguageChange}
@@ -262,7 +272,7 @@ export default function App() {
           </a>
 
           <nav
-            aria-label="Primary navigation"
+            aria-label={copy.nav.primaryAria}
             className="hidden lg:flex items-center gap-4 text-sm text-muted"
           >
             <a
@@ -306,7 +316,7 @@ export default function App() {
             <div
               className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas p-1"
               role="group"
-              aria-label="Site language"
+              aria-label={copy.nav.languageAria}
               data-testid="site-language-toggle"
             >
               <button
@@ -365,7 +375,7 @@ export default function App() {
         {mobileNavOpen && (
           <nav
             id="mobile-nav-panel"
-            aria-label="Primary navigation"
+            aria-label={copy.nav.primaryAria}
             className="lg:hidden border-t border-line bg-surface px-4 py-2"
           >
             {[
@@ -608,7 +618,7 @@ export default function App() {
               </p>
             </div>
             <nav
-              aria-label="Legal"
+              aria-label={copy.footer.legalAria}
               className="flex flex-wrap items-center gap-2 sm:justify-end"
             >
               <button

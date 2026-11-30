@@ -229,7 +229,7 @@ export function buildBookingStepConversation(
   const scheduleReply: ChatMessage = {
     id: 'b-sched-in',
     sender: 'customer',
-    text: 'Saturday, 3:00 PM',
+    text: isTl ? 'Sabado, 3:00 PM' : 'Saturday, 3:00 PM',
     timestamp: '8:15 PM',
   };
 
@@ -237,7 +237,7 @@ export function buildBookingStepConversation(
     ? {
         id: 'b-confirmed',
         sender: 'bot',
-        text: `Confirmed na, Marco! Naka-book ang Barista Tasting Set (${formatted}) mo sa Saturday, 3:00 PM. Nai-save na ito sa calendar at booking sheet, at magpapadala kami ng reminder bago ang slot mo.`,
+        text: `Kumpirmado na, Marco! Naka-book ang Barista Tasting Set (${formatted}) mo sa Sabado, 3:00 PM. Nai-save na ito sa calendar at booking sheet, at magpapadala kami ng reminder bago ang slot mo.`,
         timestamp: '8:15 PM',
       }
     : {
@@ -249,10 +249,10 @@ export function buildBookingStepConversation(
 
   const sync: BookingSyncPreview = isTl
     ? {
-        sheetRow: `Marco Santos · 0917 555 0148 · Barista Tasting Set · ${formatted} · Sat 3:00 PM`,
-        calendarEvent: `Sat 3:00 PM: Marco Santos (Barista Tasting Set, ${formatted})`,
-        telegramAlert: `Bagong booking: Marco Santos (0917 555 0148), Barista Tasting Set (${formatted}), Sat 3:00 PM`,
-        reminderCard: 'Naka-set ang reminder: ipapadala sa Messenger bago ang Saturday 3:00 PM slot ni Marco Santos.',
+        sheetRow: `Marco Santos · 0917 555 0148 · Barista Tasting Set · ${formatted} · Sabado 3:00 PM`,
+        calendarEvent: `Sabado 3:00 PM: Marco Santos (Barista Tasting Set, ${formatted})`,
+        telegramAlert: `Bagong booking: Marco Santos (0917 555 0148), Barista Tasting Set (${formatted}), Sabado 3:00 PM`,
+        reminderCard: 'Naka-set ang reminder: ipapadala sa Messenger bago ang Sabado 3:00 PM na slot ni Marco Santos.',
       }
     : {
         sheetRow: `Marco Santos · 0917 555 0148 · Barista Tasting Set · ${formatted} · Sat 3:00 PM`,

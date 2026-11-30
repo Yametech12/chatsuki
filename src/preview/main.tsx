@@ -225,6 +225,7 @@ createRoot(document.getElementById('root')!).render(
     <main className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10">
       <RealDashboard
         copy={copy.dashboard}
+        language="en"
         client={client}
         userId="user-1"
         userEmail="owner@example.com"

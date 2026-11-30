@@ -22,6 +22,8 @@ export interface SiteCopy {
     langLabelEn: string;
     langLabelTl: string;
     menuLabel: string;
+    primaryAria: string;
+    languageAria: string;
   };
   hero: {
     eyebrow: string;
@@ -119,6 +121,7 @@ export interface SiteCopy {
     privacy: string;
     terms: string;
     ownershipLine: string;
+    legalAria: string;
   };
   login: {
     backToSite: string;
@@ -269,6 +272,10 @@ export interface SiteCopy {
     sendLabel: string;
     capReached: string;
   };
+  demoIdentity: {
+    businessName: string;
+    email: string;
+  };
 }
 
 export const EN_COPY: SiteCopy = {
@@ -283,13 +290,15 @@ export const EN_COPY: SiteCopy = {
     langLabelEn: 'English',
     langLabelTl: 'Tagalog',
     menuLabel: 'Menu',
+    primaryAria: 'Primary navigation',
+    languageAria: 'Site language',
   },
   hero: {
     eyebrow: 'CONNECT ONCE, REPLY FOREVER',
     headline: 'Reply to every customer in seconds. Never lose a booking again.',
     subtext:
       "Chatsuki answers your business's Messenger for you. It quotes the prices from your own price sheet, collects the booking, and sends it to your calendar, your booking sheet, and your phone. Every confirmed booking also reaches your phone by Telegram.",
-    localLine: 'Kahit sarado na ang store, may sumasagot sa customer.',
+    localLine: 'Even when the store is closed, someone still answers your customers.',
     audienceLine: 'Built for cafes, restaurants, salons, spas, shops, and clinics.',
     primaryCta: 'Start a pilot',
     secondaryCta: 'See the demo',
@@ -491,6 +500,7 @@ export const EN_COPY: SiteCopy = {
     terms: 'Terms',
     ownershipLine:
       'Your accounts stay yours. You can disconnect Chatsuki anytime from your Facebook Settings and your Google Account.',
+    legalAria: 'Legal',
   },
   login: {
     backToSite: 'Back to site',
@@ -658,6 +668,10 @@ export const EN_COPY: SiteCopy = {
     capReached:
       'We have covered a lot in this chat. For anything else, email epimetheus.support@gmail.com or tap Start a pilot and we will set up a call.',
   },
+  demoIdentity: {
+    businessName: 'Kape Kalma Cafe (sample business)',
+    email: 'sample@kapekalma.ph',
+  },
 };
 
 export const TL_COPY: SiteCopy = {
@@ -672,6 +686,8 @@ export const TL_COPY: SiteCopy = {
     langLabelEn: 'English',
     langLabelTl: 'Tagalog',
     menuLabel: 'Menu',
+    primaryAria: 'Pangunahing nabigasyon',
+    languageAria: 'Wika ng site',
   },
   hero: {
     eyebrow: 'ISANG CONNECT LANG, TULOY-TULOY ANG REPLY',
@@ -697,11 +713,11 @@ export const TL_COPY: SiteCopy = {
       botQuote:
         '₱1,500 ito para sa 2 pax mula sa sheet namin. Ipadala ang pangalan, mobile number, at gustong schedule para ma-book.',
       customerBooking: 'Marco Santos · 0917 555 0148 · Sabado 3:00 PM',
-      botConfirmed: 'Confirmed sa Sabado, 3:00 PM. Nailagay na sa calendar at reminder list.',
-      customerLabel: 'Customer',
+      botConfirmed: 'Kumpirmado sa Sabado, 3:00 PM. Nailagay na sa calendar at reminder list.',
+      customerLabel: 'Kliyente',
       botLabel: 'Chatsuki Bot',
       confirmedTitle: 'Marco Santos · Sabado 3:00 PM',
-      confirmedMeta: 'Halimbawang booking · Confirmed',
+      confirmedMeta: 'Halimbawang booking · Kumpirmado',
       calendarLabel: 'Google Calendar',
       calendarValue: 'Sabado 3:00 PM · Barista Tasting Set (₱1,500)',
       sheetLabel: 'Booking Sheet',
@@ -716,7 +732,7 @@ export const TL_COPY: SiteCopy = {
     subtitle:
       'Sample demo na may sample na presyo. Palitan ang presyo ng tasting set sa baba at magtanong ulit para makita ang updated na sagot ng bot.',
     sheetTitle: 'Halimbawang Listahan ng Presyo',
-    sheetTag: 'Sample ng cafe',
+    sheetTag: 'Halimbawa ng cafe',
     priceLabel: 'SAMPLE PRESYO NG TASTING SET',
     priceAria: 'Sample presyo ng tasting set sa piso',
     priceError:
@@ -725,15 +741,15 @@ export const TL_COPY: SiteCopy = {
     seeBookingBtn: 'Tingnan ang pag-book',
     resetBtn: 'I-reset ang demo',
     businessName: 'Kape Kalma Cafe',
-    previewSubtitle: 'Messenger preview · Sumasagot sa ilang segundo',
+    previewSubtitle: 'Silip sa Messenger · Sumasagot sa ilang segundo',
     languageGroupAria: 'Wika ng demo reply',
-    customerLabel: 'Customer',
+    customerLabel: 'Kliyente',
     botLabel: 'Chatsuki Bot',
-    stepLabels: ['1. Pangalan', '2. Mobile', '3. Schedule'],
-    collectingStatus: 'Pangalan muna ang hinihingi. Hindi pa confirmed ang booking.',
+    stepLabels: ['1. Pangalan', '2. Mobile number', '3. Iskedyul'],
+    collectingStatus: 'Pangalan muna ang hinihingi. Hindi pa kumpirmado ang booking.',
     needMobileStatus: 'Nakuha na ang pangalan. Hinihintay pa ang mobile number at schedule.',
     needScheduleStatus: 'Nakuha na ang pangalan at mobile. Hinihintay pa ang schedule.',
-    confirmedStatus: 'Kumpleto na ang tatlo. Confirmed ang booking at naka-set ang reminder.',
+    confirmedStatus: 'Kumpleto na ang tatlo. Kumpirmado na ang booking at naka-set ang reminder.',
     syncHeading: 'Awtomatikong ipinapadala pagka-confirm',
     sheetSyncLabel: 'Booking sheet:',
     calendarSyncLabel: 'Event sa calendar:',
@@ -754,7 +770,7 @@ export const TL_COPY: SiteCopy = {
     heading: 'Ang araw-araw na sakit ng ulo ng local business, maayos na.',
     items: [
       {
-        problem: '50 beses sa isang araw may nagtatanong ng "Magkano?" o "Pila?"',
+        problem: '50 beses sa isang araw may nagtatanong ng "Magkano?"',
         fix: 'sumasagot ang bot mula sa sarili mong price sheet sa ilang segundo.',
       },
       {
@@ -797,7 +813,7 @@ export const TL_COPY: SiteCopy = {
         description: "automated ang pickup at delivery request, pati ang follow-up na 'ready na?'.",
       },
       {
-        type: 'Car Wash at Detailing',
+        type: 'Mga Car Wash at Detailing',
         description: 'naka-reserve ang slot sa chat at na-quote agad ang mga package.',
       },
       {
@@ -880,13 +896,14 @@ export const TL_COPY: SiteCopy = {
     terms: 'Mga Tuntunin',
     ownershipLine:
       'Mananatiling sa iyo ang mga account mo. Pwedeng i-disconnect si Chatsuki kahit kailan sa Facebook Settings at sa Google Account mo.',
+    legalAria: 'Legal',
   },
   login: {
     backToSite: 'Bumalik sa site',
-    eyebrow: 'Access sa pilot dashboard',
+    eyebrow: 'Pagpasok sa pilot dashboard',
     heading: 'Mag-log in gamit ang Google',
     subtitle:
-      'Mag-sign in para ikonekta ang Facebook Page, Google Calendar & Sheet, at Telegram alerts mo. Libre ang pag-log in, at magbabayad ka lang kapag kinumpirma mo ang ₱5,500 pilot.',
+      'Mag-log in para ikonekta ang Facebook Page, Google Calendar & Sheet, at mga alerto sa Telegram mo. Libre ang pag-log in, at magbabayad ka lang kapag kinumpirma mo ang ₱5,500 pilot.',
     businessLabel: 'Pangalan ng negosyo',
     businessPlaceholder: 'hal. Kape Kalma Cafe',
     emailLabel: 'Email ng Google account',
@@ -924,7 +941,7 @@ export const TL_COPY: SiteCopy = {
       telegram: {
         title: '3. Mga Alerto sa Telegram',
         body: 'Nagpapadala ng agarang booking alert at reminder update direkta sa phone mo.',
-        inputLabel: 'Telegram username',
+        inputLabel: 'Username sa Telegram',
         connectBtn: 'Ikonekta ang Telegram',
         disconnectBtn: 'I-disconnect ang Telegram',
       },
@@ -1046,6 +1063,10 @@ export const TL_COPY: SiteCopy = {
     sendLabel: 'Ipadala',
     capReached:
       'Marami na tayong napag-usapan sa chat na ito. Para sa iba pa, mag-email sa epimetheus.support@gmail.com o pindutin ang Simulan ang pilot at magse-set up tayo ng tawag.',
+  },
+  demoIdentity: {
+    businessName: 'Kape Kalma Cafe (halimbawang negosyo)',
+    email: 'sample@kapekalma.ph',
   },
 };
 
