@@ -21,6 +21,7 @@ export interface SiteCopy {
     startPilot: string;
     langLabelEn: string;
     langLabelTl: string;
+    menuLabel: string;
   };
   hero: {
     eyebrow: string;
@@ -60,6 +61,7 @@ export interface SiteCopy {
     sheetTag: string;
     priceLabel: string;
     priceAria: string;
+    priceError: string;
     askAgainBtn: string;
     seeBookingBtn: string;
     resetBtn: string;
@@ -280,6 +282,7 @@ export const EN_COPY: SiteCopy = {
     startPilot: 'Start a pilot',
     langLabelEn: 'English',
     langLabelTl: 'Tagalog',
+    menuLabel: 'Menu',
   },
   hero: {
     eyebrow: 'CONNECT ONCE, REPLY FOREVER',
@@ -327,6 +330,8 @@ export const EN_COPY: SiteCopy = {
     sheetTag: 'Cafe sample',
     priceLabel: 'SAMPLE TASTING PRICE',
     priceAria: 'Sample tasting price in pesos',
+    priceError:
+      'That is not a usable price. Enter an amount above zero, like 1500 or 1500.50. Your last price stays in place until you do.',
     askAgainBtn: 'Ask again',
     seeBookingBtn: 'See a booking happen',
     resetBtn: 'Reset the demo',
@@ -457,19 +462,19 @@ export const EN_COPY: SiteCopy = {
         body: 'Send us your price list and business hours, then sign in to your own Facebook, Google, and Telegram using your own accounts.',
       },
       {
-        label: 'OUR PART (3 DAYS)',
+        label: 'OUR PART',
         title: 'We configure everything',
         body: 'We load your price list into the bot, connect your accounts, and test real bookings end to end on your Page.',
       },
       {
         label: 'TOGETHER (LIVE WALKTHROUGH)',
         title: 'You see it answer, then it is live',
-        body: 'We walk you through the bot live on your own Page. The balance is due only at this walkthrough, when you see it work.',
+        body: 'We walk you through the bot live on your own Page. The remaining ₱2,750 is due only at this walkthrough, when you see it work.',
       },
     ],
     pilotAmount: '₱5,500',
     pilotBadge: 'ONE-TIME PILOT',
-    depositLine: '₱2,750 deposit to start · Regular setup ₱12,000',
+    depositLine: '₱2,750 deposit to start · ₱2,750 due at the live walkthrough · Regular setup ₱12,000',
     startInstructions:
       'To get started, log in with Google, then finish the three connections in your dashboard.',
     startCta: 'Start a pilot',
@@ -537,12 +542,12 @@ export const EN_COPY: SiteCopy = {
     },
     shareHeading: 'Share your price list & hours',
     shareBody:
-      'Paste your Google Sheet link or summarize your business hours and services. We load everything into your bot within 3 days.',
+      'Paste your Google Sheet link or summarize your business hours and services. We load everything into your bot.',
     sharePlaceholder:
       'Example: Open daily 9 AM to 9 PM. Paste Google Sheet link or list key items & prices...',
     shareAria: 'Price list and business hours',
     pilotBadge: '₱5,500 one-time pilot',
-    depositNote: '₱2,750 deposit to start · Balance due only at live walkthrough',
+    depositNote: '₱2,750 deposit to start · ₱2,750 balance due at the live walkthrough',
     confirmBtn: 'Confirm ₱5,500 pilot',
     readyNote: 'All 3 accounts connected. Ready to confirm.',
     incompletePrefix: 'Connect all 3 accounts above (',
@@ -550,7 +555,7 @@ export const EN_COPY: SiteCopy = {
     confirmedTitle: 'Pilot request recorded',
     confirmedBodyPrefix: "We'll reach out to",
     confirmedBodySuffix:
-      'with the ₱2,750 deposit details and begin your 3-day setup. Questions? Email epimetheus.support@gmail.com.',
+      'with the ₱2,750 deposit details and begin your setup. Questions? Email epimetheus.support@gmail.com.',
     real: {
       loading: 'Loading your saved setup...',
       loadError: 'We could not load this section. Please try again.',
@@ -666,6 +671,7 @@ export const TL_COPY: SiteCopy = {
     startPilot: 'Simulan ang pilot',
     langLabelEn: 'English',
     langLabelTl: 'Tagalog',
+    menuLabel: 'Menu',
   },
   hero: {
     eyebrow: 'ISANG CONNECT LANG, TULOY-TULOY ANG REPLY',
@@ -713,6 +719,8 @@ export const TL_COPY: SiteCopy = {
     sheetTag: 'Sample ng cafe',
     priceLabel: 'SAMPLE PRESYO NG TASTING SET',
     priceAria: 'Sample presyo ng tasting set sa piso',
+    priceError:
+      'Hindi magagamit ang presyong iyan. Maglagay ng halagang higit sa zero, gaya ng 1500 o 1500.50. Mananatili ang huling presyo mo hangga’t hindi ka naglalagay ng bago.',
     askAgainBtn: 'Magtanong ulit',
     seeBookingBtn: 'Tingnan ang pag-book',
     resetBtn: 'I-reset ang demo',
@@ -843,19 +851,19 @@ export const TL_COPY: SiteCopy = {
         body: 'Ipadala sa amin ang price list at business hours mo, tapos mag-sign in sa sarili mong Facebook, Google, at Telegram gamit ang sarili mong mga account.',
       },
       {
-        label: 'AMING BAHAGI (3 ARAW)',
+        label: 'AMING BAHAGI',
         title: 'Kami ang mag-aayos ng lahat',
         body: 'Ilalagay namin ang price list mo sa bot, ikokonekta ang mga account mo, at ite-test ang totoong booking mula umpisa hanggang dulo sa Page mo.',
       },
       {
         label: 'MAGKASAMA (LIVE WALKTHROUGH)',
         title: 'Makikita mong sumagot, tapos live na',
-        body: 'Ipapakita namin sa iyo nang live ang bot sa sarili mong Page. Sa walkthrough na ito lang babayaran ang balanse kapag nakita mo nang gumagana.',
+        body: 'Ipapakita namin sa iyo nang live ang bot sa sarili mong Page. Ang natitirang ₱2,750 ay sa walkthrough na ito lang babayaran kapag nakita mo nang gumagana.',
       },
     ],
     pilotAmount: '₱5,500',
     pilotBadge: 'ISANG BESES NA PILOT',
-    depositLine: '₱2,750 deposit para magsimula · Regular setup ₱12,000',
+    depositLine: '₱2,750 deposit para magsimula · ₱2,750 sa live walkthrough · Regular setup ₱12,000',
     startInstructions:
       'Para magsimula, mag-log in gamit ang Google, tapos tapusin ang tatlong koneksyon sa dashboard mo.',
     startCta: 'Simulan ang pilot',
@@ -923,12 +931,12 @@ export const TL_COPY: SiteCopy = {
     },
     shareHeading: 'Ibahagi ang price list at oras ng bukas',
     shareBody:
-      'I-paste ang Google Sheet link mo o ilista ang oras ng bukas at mga serbisyo. Ilalagay namin lahat sa bot sa loob ng 3 araw.',
+      'I-paste ang Google Sheet link mo o ilista ang oras ng bukas at mga serbisyo. Ilalagay namin lahat sa bot mo.',
     sharePlaceholder:
       'Halimbawa: Bukas araw-araw 9 AM hanggang 9 PM. I-paste ang Google Sheet link o ilista ang mga serbisyo at presyo...',
     shareAria: 'Price list at oras ng negosyo',
     pilotBadge: '₱5,500 isang beses na pilot',
-    depositNote: '₱2,750 deposit para magsimula · Balanse sa live walkthrough na lang',
+    depositNote: '₱2,750 deposit para magsimula · ₱2,750 na balanse sa live walkthrough',
     confirmBtn: 'Kumpirmahin ang ₱5,500 pilot',
     readyNote: 'Nakakonekta na ang lahat ng 3 account. Handa nang kumpirmahin.',
     incompletePrefix: 'Ikonekta muna ang lahat ng 3 account sa itaas (',
@@ -936,7 +944,7 @@ export const TL_COPY: SiteCopy = {
     confirmedTitle: 'Naitala na ang pilot request',
     confirmedBodyPrefix: 'Makikipag-ugnayan kami sa',
     confirmedBodySuffix:
-      'para sa detalye ng ₱2,750 deposit at sisimulan na ang 3-day setup mo. May tanong? Mag-email sa epimetheus.support@gmail.com.',
+      'para sa detalye ng ₱2,750 deposit at sisimulan na ang setup mo. May tanong? Mag-email sa epimetheus.support@gmail.com.',
     real: {
       loading: 'Nilo-load ang naka-save mong setup...',
       loadError: 'Hindi namin na-load ang bahaging ito. Pakisubukan ulit.',

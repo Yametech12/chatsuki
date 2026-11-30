@@ -19,7 +19,9 @@ export type SiteBotTopic =
   | 'prices'
   | 'process'
   | 'contact'
-  | 'start';
+  | 'start'
+  | 'cancel'
+  | 'afterPilot';
 
 export interface SiteBotAnswer {
   topic: SiteBotTopic | 'fallback';
@@ -32,13 +34,17 @@ const ANSWERS: Record<SiteLanguage, Record<SiteBotTopic | 'fallback', string>> =
     who: 'Chatsuki is built for cafes, restaurants, salons and barbershops, spas, laundry shops, car wash and detailing, clinics, fitness studios, pet services, and pickleball and sports courts.',
     how: 'Three steps. 1) Customers ask on Messenger: prices, hours, services, and the bot quotes only what is written in your price sheet. 2) The bot collects the booking: full name, mobile number, and preferred date and time. 3) You see it instantly: a row in your booking sheet, an event on your calendar, and a Telegram alert on your phone.',
     prices:
-      'The pilot setup is ₱5,500 one time, with a ₱2,750 deposit to start. Regular setup is ₱12,000. Logging in and connecting your accounts is free; you pay only when you confirm your pilot.',
+      'The pilot setup is ₱5,500 one time in total: a ₱2,750 deposit to start, and the remaining ₱2,750 is due at the live walkthrough. Regular setup is ₱12,000. Logging in and connecting your accounts is free; you pay only when you confirm your pilot.',
     process:
-      'Your part takes about 15 minutes: send your price list and business hours, then sign in with your own accounts. Our part takes 3 days: we load your price list, connect your accounts, and test real bookings on your Page. Then a live walkthrough together: you see the bot answer, and the balance is due only at that walkthrough.',
+      'Your part takes about 15 minutes: send your price list and business hours, then sign in with your own accounts. Our part: we load your price list, connect your accounts, and test real bookings on your Page. Then a live walkthrough together: you see the bot answer, and the remaining ₱2,750 is due only at that walkthrough.',
     contact:
       'You can reach us at epimetheus.support@gmail.com. Or tap Start a pilot here and I will walk you through booking a setup call.',
     start:
       'Let us book your setup call. I will ask for four things, the same way Chatsuki collects a booking: your full name, mobile number, business type, and preferred schedule.',
+    cancel:
+      'I do not have a published cancellation policy in my sheet, and disconnecting your Facebook Page, Google account, or Telegram is not the same as cancelling. For cancellation, please email epimetheus.support@gmail.com and a person will help you.',
+    afterPilot:
+      'Pricing after the pilot is not published in my sheet, so I cannot quote a monthly or yearly rate, a discount, or a refund. For post-pilot pricing, email epimetheus.support@gmail.com and a person will reply.',
     fallback:
       'I do not have that in my sheet yet. I can answer about prices, how Chatsuki works, who it is for, and the pilot process. For anything else, email epimetheus.support@gmail.com and a person will reply.',
   },
@@ -47,13 +53,17 @@ const ANSWERS: Record<SiteLanguage, Record<SiteBotTopic | 'fallback', string>> =
     who: 'Ginawa si Chatsuki para sa mga cafe, restaurant, salon at barbershop, spa, laundry shop, car wash at detailing, clinic, fitness studio, pet services, at pickleball at sports courts.',
     how: 'Tatlong hakbang. 1) Magtatanong ang customer sa Messenger: presyo, oras, serbisyo, at kung ano lang ang nasa price sheet mo ang sasabihin ng bot. 2) Kokolektahin ng bot ang booking: buong pangalan, mobile number, at gustong petsa at oras. 3) Makikita mo agad: bagong row sa booking sheet mo, event sa calendar mo, at Telegram alert sa phone mo.',
     prices:
-      '₱5,500 isang beses ang pilot setup, at ₱2,750 ang deposit para magsimula. ₱12,000 ang regular setup. Libre ang mag-log in at mag-connect ng mga account; magbabayad ka lang kapag kinumpirma mo ang pilot mo.',
+      '₱5,500 isang beses ang kabuuang pilot setup: ₱2,750 na deposit para magsimula, at ang natitirang ₱2,750 ay babayaran sa live walkthrough. ₱12,000 ang regular setup. Libre ang mag-log in at mag-connect ng mga account; magbabayad ka lang kapag kinumpirma mo ang pilot mo.',
     process:
-      'Mga 15 minuto ang bahagi mo: ipadala ang price list at business hours mo, tapos mag-sign in gamit ang sarili mong mga account. 3 araw ang bahagi namin: ilalagay namin ang price list mo, ikokonekta ang mga account mo, at ite-test ang totoong booking sa Page mo. Pagkatapos, live walkthrough na magkasama: makikita mong sumagot ang bot, at sa walkthrough lang babayaran ang balanse.',
+      'Mga 15 minuto ang bahagi mo: ipadala ang price list at business hours mo, tapos mag-sign in gamit ang sarili mong mga account. Bahagi namin: ilalagay namin ang price list mo, ikokonekta ang mga account mo, at ite-test ang totoong booking sa Page mo. Pagkatapos, live walkthrough na magkasama: makikita mong sumagot ang bot, at ang natitirang ₱2,750 ay sa walkthrough lang babayaran.',
     contact:
       'Maaabot mo kami sa epimetheus.support@gmail.com. O pindutin ang Simulan ang pilot dito at tutulungan kitang mag-book ng setup call.',
     start:
       'Mag-book na tayo ng setup call mo. Apat na bagay ang hihingin ko, gaya ng pagkolekta ni Chatsuki ng booking: buong pangalan mo, mobile number, uri ng negosyo, at gustong schedule.',
+    cancel:
+      'Wala akong nakalathalang patakaran sa pagkansela sa sheet ko, at ang pag-disconnect ng Facebook Page, Google account, o Telegram mo ay hindi katumbas ng pagkansela. Para sa pagkansela, mag-email sa epimetheus.support@gmail.com at tao ang tutulong sa iyo.',
+    afterPilot:
+      'Hindi nakalathala sa sheet ko ang presyo pagkatapos ng pilot, kaya hindi ako makakapagbanggit ng buwanan o taunang rate, diskwento, o refund. Para sa presyo pagkatapos ng pilot, mag-email sa epimetheus.support@gmail.com at tao ang sasagot.',
     fallback:
       'Wala pa iyan sa sheet ko. Kaya kong sagutin ang tungkol sa presyo, paano gumagana si Chatsuki, para kanino ito, at ang proseso ng pilot. Para sa iba pa, mag-email sa epimetheus.support@gmail.com at tao ang sasagot.',
   },
@@ -62,10 +72,29 @@ const ANSWERS: Record<SiteLanguage, Record<SiteBotTopic | 'fallback', string>> =
 /*
   Keyword matching is bilingual on purpose: a visitor can type Tagalog into
   the English toggle (or the reverse) and still land on the right topic.
-  Order is priority: prices first, so "how much is the deposit" lands on
-  prices, and start last, so "how does booking work" lands on how.
+  Order is priority. GT-257 Phase 1: cancel and afterPilot come FIRST, so
+  "how do I cancel?" lands on the cancellation answer instead of being
+  swallowed by the broad "how do" match in the how topic, and "how much
+  per month?" lands on the honest not-published answer instead of the
+  price list. Then prices, so "how much is the deposit" lands on prices,
+  and start last, so "how does booking work" lands on how.
 */
 const KEYWORDS: Array<{ topic: SiteBotTopic; words: string[] }> = [
+  {
+    topic: 'cancel',
+    words: [
+      'cancel', 'cancellation', 'kansela', 'pagkansela', 'stop the service',
+      'end the service', 'terminate', 'unsubscribe',
+    ],
+  },
+  {
+    topic: 'afterPilot',
+    words: [
+      'monthly', 'per month', 'yearly', 'per year', 'annual', 'buwanan',
+      'taunan', 'discount', 'diskwento', 'refund', 'after the pilot',
+      'pagkatapos ng pilot', 'post-pilot', 'subscription', 'renew',
+    ],
+  },
   {
     topic: 'prices',
     words: [

@@ -8,6 +8,7 @@ import {
   countConnectedAccounts,
   formatPhpPrice,
   getPriceSheetWithCustomTasting,
+  parsePriceInput,
   sanitizePriceInput,
 } from './demoBot';
 import { EN_COPY, TL_COPY } from '../i18n/copy';
@@ -27,10 +28,33 @@ test('formatPhpPrice formats peso amounts with comma separators', () => {
   assert.equal(formatPhpPrice(2750), '₱2,750');
 });
 
-test('sanitizePriceInput strips non-digits and clamps range', () => {
+test('sanitizePriceInput returns the parsed price or 0 for unusable input', () => {
   assert.equal(sanitizePriceInput('₱1,750'), 1750);
   assert.equal(sanitizePriceInput('abc'), 0);
-  assert.equal(sanitizePriceInput('9999999'), 999999);
+  // GT-257: over-max input is invalid now, never silently clamped.
+  assert.equal(sanitizePriceInput('9999999'), 0);
+});
+
+test('GT-257: parsePriceInput validates real prices and rejects the rest', () => {
+  // Valid: plain, comma-separated, peso-prefixed, and real decimals.
+  assert.deepEqual(parsePriceInput('1500'), { ok: true, value: 1500 });
+  assert.deepEqual(parsePriceInput('1,500'), { ok: true, value: 1500 });
+  assert.deepEqual(parsePriceInput('₱2,750'), { ok: true, value: 2750 });
+  assert.deepEqual(parsePriceInput('1500.50'), { ok: true, value: 1500.5 });
+  assert.deepEqual(parsePriceInput('1500.5'), { ok: true, value: 1500.5 });
+  assert.deepEqual(parsePriceInput('999999'), { ok: true, value: 999999 });
+  // Invalid: zero, negative, blank, text, over-max. None may be
+  // silently stripped, reset, or clamped into a different price.
+  for (const raw of ['0', '0.00', '-500', '', '   ', 'abc', '12a', '1000000', '1.2.3', '1500.505']) {
+    assert.deepEqual(parsePriceInput(raw), { ok: false }, `input: ${JSON.stringify(raw)}`);
+  }
+});
+
+test('GT-257: formatPhpPrice keeps centavos on decimal prices', () => {
+  assert.equal(formatPhpPrice(1500.5), '₱1,500.50');
+  assert.equal(formatPhpPrice(1500), '₱1,500');
+  const quote = buildQuoteConversation(1500.5, 'en');
+  assert.ok(quote[1].text.includes('₱1,500.50'));
 });
 
 test('getPriceSheetWithCustomTasting updates only the editable row while keeping fixed rows', () => {

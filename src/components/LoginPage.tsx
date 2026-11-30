@@ -23,8 +23,11 @@ export function LoginPage({
   onSuccess,
   onBack,
 }: LoginPageProps) {
-  const [businessName, setBusinessName] = useState('Kape Kalma Cafe');
-  const [email, setEmail] = useState('owner@kapekalma.ph');
+  // GT-257 Phase 1: the sample values are placeholders only (copy
+  // businessPlaceholder / emailPlaceholder). They used to be prefilled
+  // state values, which read as a real account in a clean session.
+  const [businessName, setBusinessName] = useState('');
+  const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   // GT-245: in configured mode, ask the auth server whether the Google
   // provider is actually on. Until it is, the button stays disabled with

@@ -7,7 +7,7 @@ import {
   buildBookingStepConversation,
   formatPhpPrice,
   getPriceSheetWithCustomTasting,
-  sanitizePriceInput,
+  parsePriceInput,
   type BookingStage,
   type PriceSheetItem,
 } from '../utils/demoBot';
@@ -125,8 +125,16 @@ export function InteractiveDemo({
     };
   }, [quotedPrice]);
 
-  const parsedInput = sanitizePriceInput(priceInput);
-  const effectivePrice = parsedInput > 0 ? parsedInput : DEFAULT_TASTING_PRICE;
+  /*
+    GT-257 Phase 1: validated parsing. A valid entry (commas and real
+    decimals allowed) becomes the price the buttons apply; an invalid
+    entry (zero, negative, blank, text) shows the error under the field
+    and every action keeps the last valid quoted price. Nothing is
+    silently stripped, reset, or clamped anymore.
+  */
+  const parsedInput = parsePriceInput(priceInput);
+  const priceInvalid = !parsedInput.ok;
+  const effectivePrice = parsedInput.ok ? parsedInput.value : quotedPrice;
   const priceDirty = effectivePrice !== quotedPrice;
   const priceEdited = quotedPrice !== DEFAULT_TASTING_PRICE;
   const formattedQuotedPrice = formatPhpPrice(quotedPrice);
@@ -315,9 +323,11 @@ export function InteractiveDemo({
                   </label>
                   <div
                     className={`mt-2 flex min-h-[48px] items-center rounded-2xl border bg-canvas px-4 py-2 transition-[border-color,box-shadow] duration-state ease-press focus-within:border-accent focus-within:shadow-[0_0_0_3px_rgba(82,32,129,0.16)] ${
-                      priceDirty
-                        ? 'border-accent shadow-[0_0_0_3px_rgba(82,32,129,0.16)]'
-                        : 'border-line'
+                      priceInvalid
+                        ? 'border-warning shadow-[0_0_0_3px_rgba(168,74,38,0.18)]'
+                        : priceDirty
+                          ? 'border-accent shadow-[0_0_0_3px_rgba(82,32,129,0.16)]'
+                          : 'border-line'
                     }`}
                   >
                     <span className="font-mono text-base text-accent mr-2" aria-hidden="true">
@@ -326,19 +336,31 @@ export function InteractiveDemo({
                     <input
                       id="sample-tasting-price"
                       type="text"
-                      inputMode="numeric"
+                      inputMode="decimal"
                       value={priceInput}
                       onChange={(e) => setPriceInput(e.target.value)}
                       className="w-full bg-transparent font-mono text-base tabular-nums text-ink focus:outline-none"
                       aria-label={copy.priceAria}
+                      aria-invalid={priceInvalid}
+                      aria-describedby={priceInvalid ? 'sample-price-error' : undefined}
                     />
-                    {priceDirty && (
+                    {priceDirty && !priceInvalid && (
                       <span
                         aria-hidden="true"
                         className="ml-2 h-2 w-2 shrink-0 rounded-full bg-accent"
                       />
                     )}
                   </div>
+                  {priceInvalid && (
+                    <p
+                      id="sample-price-error"
+                      role="alert"
+                      data-testid="demo-price-error"
+                      className="mt-2 text-xs font-medium leading-relaxed text-warning"
+                    >
+                      {copy.priceError}
+                    </p>
+                  )}
                 </>
               )}
 
