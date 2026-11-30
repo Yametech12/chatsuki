@@ -18,10 +18,13 @@ export function PilotPricing({ copy, onStartPilot }: PilotPricingProps) {
       {/* GT-239 flat decoration, GT-242 placement: concentric arcs in
           flat deep purple and blue strokes, pushed into the section's
           top corner at whisper strength so they texture the margin
-          instead of crossing the heading and subtitle. */}
+          instead of crossing the heading and subtitle. GT-246: at
+          phone width the 400px rings still crossed the text column, so
+          below lg they push further out and drop to a whisper of the
+          desktop strength; the margin device stays in the margin. */}
       <svg
         aria-hidden="true"
-        className="absolute -left-56 -top-24 h-[400px] w-[400px] opacity-30"
+        className="absolute -left-56 -top-24 h-[400px] w-[400px] opacity-30 max-lg:-left-72 max-lg:opacity-[0.12]"
         viewBox="0 0 200 200"
         fill="none"
       >
@@ -75,8 +78,11 @@ export function PilotPricing({ copy, onStartPilot }: PilotPricingProps) {
           {/* Right: Dominant ₱5,500 Pilot Commitment Panel. GT-239: the
               flat deep purple is spent in exactly two places here, the
               hairline frame and the primary CTA, so the price figure in
-              plain ink stays the loudest element. Prices are unchanged. */}
-          <div className="card-lift border-gradient-hairline relative bg-card lg:col-span-6 rounded-3xl p-6 sm:p-8 shadow-card-raised">
+              plain ink stays the loudest element. Prices are unchanged.
+              GT-246: below lg the panel takes the first slot, so the
+              figure lands right under the subtitle instead of after the
+              full walkthrough; on desktop the split is unchanged. */}
+          <div className="card-lift border-gradient-hairline relative bg-card max-lg:order-first lg:col-span-6 rounded-3xl p-6 sm:p-8 shadow-card-raised">
             {/* GT-242: the commitment panel speaks, so it gets the
                 bubble's tail: one small rotated square at its top edge
                 in the panel's own surface and frame tone. */}

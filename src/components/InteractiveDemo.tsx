@@ -247,9 +247,18 @@ export function InteractiveDemo({
           <p className="mt-4 text-lede leading-relaxed text-on-accent-muted">{copy.subtitle}</p>
         </div>
 
-        <div className="mt-12 sm:mt-16 grid gap-6 lg:gap-8 lg:grid-cols-12 items-start">
+        {/* GT-246: the two instruments become one console. On a phone the
+            sheet and the Messenger preview used to stack as two
+            separately framed, separately shadowed cards, so the demo's
+            cause (edit the price) and its effect (the bot's new answer)
+            never read as one machine. They now share a single frame and
+            a single stage shadow on the purple ground, divided by a
+            hairline: side by side on desktop, stacked inside the same
+            frame on a phone. Presentation only; every control, timer,
+            and test id is exactly where it was. */}
+        <div className="stage-card border-gradient-hairline mt-12 grid overflow-hidden rounded-[2rem] bg-card sm:mt-16 lg:grid-cols-12">
           {/* Left: Price Sheet + Controls */}
-          <div className="card-lift border-gradient-hairline stage-card lg:col-span-5 rounded-3xl bg-card p-6 sm:p-8">
+          <div className="p-6 sm:p-8 lg:col-span-5">
             <div className="flex items-center justify-between gap-4 pb-4 border-b border-line">
               <div className="flex items-center gap-2.5">
                 <Tag className="h-4 w-4 text-muted shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -363,8 +372,10 @@ export function InteractiveDemo({
             </div>
           </div>
 
-          {/* Right: Messenger Preview */}
-          <div className="card-lift stage-card lg:col-span-7 rounded-3xl border border-line bg-card p-6 sm:p-8">
+          {/* Right: Messenger Preview. GT-246: inside the console it
+              carries only the divider hairline, top on a phone, left on
+              desktop; the frame and shadow belong to the console now. */}
+          <div className="border-t border-line p-6 sm:p-8 lg:col-span-7 lg:border-l lg:border-t-0">
             <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-line">
               <div className="flex items-center gap-3">
                 <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-muted">
@@ -408,8 +419,12 @@ export function InteractiveDemo({
               </div>
             </div>
 
-            {/* Step progression indicator: strictly Name -> Mobile -> Schedule */}
-            <div className="mt-4 rounded-2xl border border-line bg-canvas p-4">
+            {/* Step progression indicator: strictly Name -> Mobile -> Schedule.
+                GT-246: the bordered panel box is gone. Inside the console
+                the progress hairline, chips, and status sit directly on
+                the card, so the Messenger half carries one control layer,
+                not a box inside a card inside a frame. */}
+            <div className="mt-5">
               <div
                 aria-hidden="true"
                 className="mb-3 h-1 overflow-hidden rounded-full bg-line/50"
