@@ -1,0 +1,1 @@
+{"rewrites":[{"destination":"/desk.html","source":"/desk/:id"},{"destination":"/desk.html","source":"/desk"}]}

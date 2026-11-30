@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Business front desk</title>
+    <meta
+      name="description"
+      content="Chat with this business front desk: prices, bookings, and questions answered right away."
+    />
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png" />
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        background: #f6f4ef;
+        color: #22201c;
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+      }
+      header {
+        padding: 16px 20px 10px;
+        border-bottom: 1px solid #ddd6c9;
+        background: #fffdf8;
+      }
+      header h1 { margin: 0; font-size: 22px; line-height: 1.25; }
+      header p { margin: 4px 0 0; font-size: 14px; color: #6b665c; }
+      main {
+        flex: 1;
+        width: 100%;
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      #messages { display: flex; flex-direction: column; gap: 8px; }
+      .msg {
+        max-width: 85%;
+        padding: 10px 12px;
+        border-radius: 12px;
+        font-size: 15px;
+        line-height: 1.45;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+      }
+      .msg.user { align-self: flex-end; background: #2f2a24; color: #fff; }
+      .msg.model { align-self: flex-start; background: #ffffff; border: 1px solid #ddd6c9; }
+      .msg.note { align-self: center; background: none; color: #6b665c; font-size: 13px; text-align: center; }
+      form { display: flex; gap: 8px; margin-top: auto; }
+      input[type="text"] {
+        flex: 1;
+        padding: 12px;
+        font-size: 15px;
+        border: 1px solid #c9c2b2;
+        border-radius: 10px;
+        background: #ffffff;
+      }
+      button {
+        padding: 12px 18px;
+        font-size: 15px;
+        border: 0;
+        border-radius: 10px;
+        background: #2f2a24;
+        color: #fff;
+        cursor: pointer;
+      }
+      button:disabled, input:disabled { opacity: 0.5; cursor: default; }
+      footer {
+        padding: 12px 16px 16px;
+        text-align: center;
+        font-size: 12px;
+        color: #8a8478;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1 id="business-name">Front desk</h1>
+      <p id="business-sub">Ask about prices, services, or bookings.</p>
+    </header>
+    <main>
+      <div id="messages"></div>
+      <form id="chat-form">
+        <input
+          id="chat-input"
+          type="text"
+          autocomplete="off"
+          maxlength="500"
+          placeholder="Type your message"
+          aria-label="Your message"
+        />
+        <button id="chat-send" type="submit">Send</button>
+      </form>
+    </main>
+    <footer>Made by Mohammad Sidique Ibrahim</footer>
+    <script>
+      // GT-264 placeholder desk page. Plain and functional on purpose:
+      // the frontend owner reskins this later. The business identifier
+      // comes from the URL path (/desk/<id>, rewritten to this file) or
+      // from the ?b=<id> query parameter when the file is opened
+      // directly as /desk.html.
+      (function () {
+        var SESSION_USER_CAP = 30;
+        var pathMatch = window.location.pathname.match(/\/desk\/([^/?#]+)/);
+        var business = pathMatch
+          ? decodeURIComponent(pathMatch[1])
+          : new URLSearchParams(window.location.search).get('b') || '';
+
+        var nameEl = document.getElementById('business-name');
+        var subEl = document.getElementById('business-sub');
+        var listEl = document.getElementById('messages');
+        var formEl = document.getElementById('chat-form');
+        var inputEl = document.getElementById('chat-input');
+        var sendEl = document.getElementById('chat-send');
+
+        var history = [];
+        var userCount = 0;
+        var ready = false;
+
+        function addMessage(role, text) {
+          var div = document.createElement('div');
+          div.className = 'msg ' + role;
+          div.textContent = text;
+          listEl.appendChild(div);
+          window.scrollTo(0, document.body.scrollHeight);
+          return div;
+        }
+
+        function setEnabled(on) {
+          inputEl.disabled = !on;
+          sendEl.disabled = !on;
+        }
+
+        if (!business) {
+          nameEl.textContent = 'Desk not available';
+          subEl.textContent = 'This link is missing its business reference.';
+          addMessage('note', 'Please use the full link the business shared with you.');
+          setEnabled(false);
+          return;
+        }
+
+        fetch('/api/desk?business=' + encodeURIComponent(business))
+          .then(function (res) {
+            if (!res.ok) throw new Error('not found');
+            return res.json();
+          })
+          .then(function (data) {
+            var name = data && data.name ? data.name : 'Front desk';
+            nameEl.textContent = name;
+            document.title = name + ' front desk';
+            addMessage(
+              'model',
+              'Hello, this is the front desk of ' + name + '. Ask me about prices, services, or bookings.'
+            );
+            ready = true;
+            setEnabled(true);
+            inputEl.focus();
+          })
+          .catch(function () {
+            nameEl.textContent = 'Desk not available';
+            subEl.textContent = 'We could not find this business desk.';
+            addMessage('note', 'Please check the link, or message the business on their Facebook Page.');
+            setEnabled(false);
+          });
+
+        formEl.addEventListener('submit', function (event) {
+          event.preventDefault();
+          if (!ready) return;
+          var text = inputEl.value.trim().slice(0, 500);
+          if (!text) return;
+          inputEl.value = '';
+          userCount += 1;
+          history.push({ role: 'user', text: text });
+          addMessage('user', text);
+          if (userCount >= SESSION_USER_CAP) {
+            addMessage('note', 'This chat session has reached its limit. Refresh the page to start a new conversation.');
+            setEnabled(false);
+            return;
+          }
+          setEnabled(false);
+          var pending = addMessage('model', '...');
+          fetch('/api/desk', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ business: business, messages: history, lang: 'en' }),
+          })
+            .then(function (res) {
+              return res.json().then(function (data) {
+                return { ok: res.ok, data: data };
+              });
+            })
+            .then(function (result) {
+              var reply =
+                result.data && result.data.reply
+                  ? result.data.reply
+                  : 'Sorry, I cannot answer right now. Please try again in a moment.';
+              pending.textContent = reply;
+              if (result.data && result.data.reply) {
+                history.push({ role: 'model', text: reply });
+              }
+            })
+            .catch(function () {
+              pending.textContent = 'Sorry, I cannot answer right now. Please try again in a moment.';
+            })
+            .finally(function () {
+              setEnabled(true);
+              inputEl.focus();
+            });
+        });
+      })();
+    </script>
+  </body>
+</html>

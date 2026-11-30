@@ -10,6 +10,7 @@ import {
   formatSheetPriceBlock,
   loadLivePriceBlock,
   maxDuration,
+  replyLanguageLine,
   type SheetFetch,
 } from './chat';
 
@@ -285,5 +286,112 @@ describe('loadLivePriceBlock', () => {
       throw new Error('network down');
     };
     assert.equal(await loadLivePriceBlock(ENV, throwing), null);
+  });
+});
+
+describe('GT-264: Tagalog mode is Taglish (owner order, Nov 30, 2026)', () => {
+  it('the language line specifies Taglish for tl and plain English for en', () => {
+    const tl = replyLanguageLine('tl');
+    assert.ok(tl.includes('Taglish'));
+    assert.ok(tl.includes('natural mix of Tagalog and English'));
+    assert.ok(tl.includes('never formal pure Tagalog'));
+    assert.equal(replyLanguageLine('en'), 'Reply in English.');
+  });
+
+  function capturingFetch(captured: { instruction: string }) {
+    return async (url: string, init?: { body?: string }) => {
+      assert.ok(url.includes('generativelanguage.googleapis.com'));
+      const parsed = JSON.parse(init?.body ?? '{}') as {
+        system_instruction?: { parts?: Array<{ text?: string }> };
+      };
+      captured.instruction = parsed.system_instruction?.parts?.[0]?.text ?? '';
+      return {
+        ok: true,
+        json: async () => ({
+          candidates: [{ content: { parts: [{ text: 'Mocked reply' }] } }],
+        }),
+      };
+    };
+  }
+
+  function makeResBox() {
+    const box = { code: 0, payload: null as unknown };
+    const res = {
+      status(code: number) {
+        box.code = code;
+        return res;
+      },
+      json(body: unknown) {
+        box.payload = body;
+      },
+    };
+    return { box, res };
+  }
+
+  it('a tl mode request instructs the model to reply in Taglish', async () => {
+    const captured = { instruction: '' };
+    const handler = createChatHandler({
+      fetchFn: capturingFetch(captured),
+      env: { GEMINI_API_KEY: 'test-key' },
+    });
+    const { box, res } = makeResBox();
+    await handler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '203.0.113.211' },
+        body: { messages: [{ role: 'user', text: 'Magkano po?' }], lang: 'tl' },
+      },
+      res,
+    );
+    assert.equal(box.code, 200);
+    assert.ok(captured.instruction.includes('Reply in Taglish'));
+    assert.ok(!captured.instruction.includes('Reply in Tagalog.'));
+  });
+
+  it('an en mode request still instructs plain English, never Taglish', async () => {
+    const captured = { instruction: '' };
+    const handler = createChatHandler({
+      fetchFn: capturingFetch(captured),
+      env: { GEMINI_API_KEY: 'test-key' },
+    });
+    const { box, res } = makeResBox();
+    await handler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '203.0.113.212' },
+        body: { messages: [{ role: 'user', text: 'How much?' }], lang: 'en' },
+      },
+      res,
+    );
+    assert.equal(box.code, 200);
+    assert.ok(captured.instruction.includes('Reply in English.'));
+    assert.ok(!captured.instruction.includes('Taglish'));
+  });
+
+  it('the tl mode busy fallback reply is Taglish', async () => {
+    const captured = { instruction: '' };
+    const handler = createChatHandler({
+      fetchFn: capturingFetch(captured),
+      env: { GEMINI_API_KEY: 'test-key' },
+    });
+    let last = { code: 0, payload: null as unknown };
+    for (let i = 0; i < 11; i += 1) {
+      const { box, res } = makeResBox();
+      await handler(
+        {
+          method: 'POST',
+          headers: { 'x-forwarded-for': '203.0.113.213' },
+          body: { messages: [{ role: 'user', text: `Ping ${i}` }], lang: 'tl' },
+        },
+        res,
+      );
+      last = box;
+    }
+    assert.equal(last.code, 429);
+    const reply = (last.payload as { reply?: string }).reply ?? '';
+    // Taglish markers: English words mixed into a Tagalog sentence.
+    assert.ok(reply.includes('Busy lang'));
+    assert.ok(reply.includes('Wait lang'));
+    assert.ok(reply.includes('magtanong'));
   });
 });
