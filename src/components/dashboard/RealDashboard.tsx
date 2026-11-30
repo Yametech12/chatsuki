@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Bell, Calendar, MessageSquare } from 'lucide-react';
 import type { SiteCopy } from '../../i18n/copy';
@@ -23,29 +23,51 @@ import {
 import {
   bookingReceiptStates,
   buildBotQuoteLine,
+  buildRegisterDays,
   connectionsToCardStates,
   countConnectedCards,
+  formatDayHeading,
+  formatRegisterTime,
   formatScheduledFor,
   parsePriceInput,
   swapSortOrders,
   type ConnectionCardState,
 } from '../../lib/dashboardModel';
 import { formatPhpPrice } from '../../utils/demoBot';
+import {
+  ConfirmPilotPanel,
+  RailNav,
+  StatusStamp,
+  TabBar,
+  WireBand,
+  WireCounter,
+  WireStrip,
+  recordBtnClass,
+  useDesktopWorkbench,
+  type DashboardView,
+  type WireConnection,
+} from './workbench';
 
 type DashCopy = SiteCopy['dashboard'];
 type LoadState = 'loading' | 'ready' | 'error';
 
+/*
+  GT-254: the data-backed dashboard in the workbench composition. One
+  desk (rail, register, sheet paper, connection wire) replaces the
+  card stack. Every data call below is the one the previous layout
+  made; only the composition, states, and presentation changed.
+*/
+
 const inputClass =
-  'mt-1.5 min-h-[44px] w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none transition-colors duration-state ease-press';
+  'mt-1.5 min-h-[44px] w-full rounded-md border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none transition-colors duration-state ease-press';
 const labelClass = 'block text-xs font-medium text-muted';
 const primaryBtnClass =
-  'min-h-[44px] min-w-[44px] rounded-full bg-accent px-5 py-2.5 text-xs font-semibold text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-60 disabled:cursor-not-allowed';
+  'min-h-[46px] min-w-[44px] rounded-md bg-accent px-5 py-2.5 text-xs font-semibold text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60 disabled:cursor-not-allowed';
 const ghostBtnClass =
-  'min-h-[44px] min-w-[44px] rounded-full border border-line bg-surface px-5 py-2.5 text-xs font-semibold text-ink hover:border-accent/60 hover:bg-canvas active:translate-y-[1px] active:scale-[0.98] transition-[border-color,background-color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-60 disabled:cursor-not-allowed';
+  'min-h-[46px] min-w-[44px] rounded-md border border-line bg-card px-5 py-2.5 text-xs font-semibold text-ink hover:border-accent/60 active:scale-[0.98] transition-[border-color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60 disabled:cursor-not-allowed';
 const smallBtnClass =
-  'min-h-[36px] rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:border-accent/60 active:scale-[0.98] transition-[border-color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 disabled:cursor-not-allowed';
-const cardClass =
-  'rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.65)]';
+  'min-h-[44px] rounded-md border border-line bg-card px-3 py-2 text-xs font-semibold text-ink hover:border-accent/60 active:scale-[0.98] transition-[border-color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 disabled:cursor-not-allowed';
+const panelClass = 'border border-line bg-card p-5 sm:p-6';
 
 function SectionStatus({
   state,
@@ -74,6 +96,8 @@ function SectionStatus({
   return null;
 }
 
+const CONNECTION_ORDER: ConnectionType[] = ['facebook_page', 'google_calendar', 'telegram'];
+
 interface RealDashboardProps {
   copy: DashCopy;
   client: SupabaseClient;
@@ -81,6 +105,7 @@ interface RealDashboardProps {
   userEmail: string;
   onBusinessName: (name: string) => void;
   onConnectedCount: (count: number) => void;
+  onLogout: () => void;
 }
 
 export function RealDashboard({
@@ -90,6 +115,7 @@ export function RealDashboard({
   userEmail,
   onBusinessName,
   onConnectedCount,
+  onLogout,
 }: RealDashboardProps) {
   const [business, setBusiness] = useState<BusinessRow | null>(null);
   const [state, setState] = useState<LoadState>('loading');
@@ -98,6 +124,9 @@ export function RealDashboard({
   const [categoryInput, setCategoryInput] = useState('');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState(false);
+  const [view, setView] = useState<DashboardView>('bookings');
+  const [pilotConfirmed, setPilotConfirmed] = useState(false);
+  const desktop = useDesktopWorkbench();
 
   useEffect(() => {
     let cancelled = false;
@@ -134,16 +163,11 @@ export function RealDashboard({
     }
   };
 
-  return (
-    <div className="space-y-6">
-      <article className={cardClass}>
+  if (state !== 'ready' || !business) {
+    return (
+      <div className={panelClass}>
         <h2 className="text-lg font-semibold text-ink">{copy.real.businessHeading}</h2>
         <SectionStatus state={state} copy={copy} onRetry={() => setReloadKey((k) => k + 1)} />
-        {state === 'ready' && business && (
-          <p className="mt-2 text-sm text-muted">
-            {business.name} · {business.category}
-          </p>
-        )}
         {state === 'ready' && !business && (
           <div className="mt-3 space-y-4">
             <p className="text-sm text-muted">{copy.real.businessNone}</p>
@@ -188,98 +212,256 @@ export function RealDashboard({
             </button>
           </div>
         )}
-      </article>
+      </div>
+    );
+  }
 
-      {business && (
-        <>
-          <RealConnections
-            copy={copy}
-            client={client}
-            businessId={business.id}
-            userEmail={userEmail}
-            onConnectedCount={onConnectedCount}
-          />
-          <PriceSheetEditor copy={copy} client={client} businessId={business.id} />
-          <BookingsView copy={copy} client={client} businessId={business.id} />
-        </>
-      )}
-    </div>
+  return (
+    <RealWorkbench
+      copy={copy}
+      client={client}
+      business={business}
+      userEmail={userEmail}
+      view={view}
+      onViewChange={setView}
+      desktop={desktop}
+      pilotConfirmed={pilotConfirmed}
+      onPilotConfirmed={() => setPilotConfirmed(true)}
+      onPilotReset={() => setPilotConfirmed(false)}
+      onConnectedCount={onConnectedCount}
+      onLogout={onLogout}
+    />
   );
 }
 
-function RealConnections({
+function RealWorkbench({
   copy,
   client,
-  businessId,
+  business,
   userEmail,
+  view,
+  onViewChange,
+  desktop,
+  pilotConfirmed,
+  onPilotConfirmed,
+  onPilotReset,
   onConnectedCount,
+  onLogout,
 }: {
   copy: DashCopy;
   client: SupabaseClient;
-  businessId: string;
+  business: BusinessRow;
   userEmail: string;
+  view: DashboardView;
+  onViewChange: (view: DashboardView) => void;
+  desktop: boolean;
+  pilotConfirmed: boolean;
+  onPilotConfirmed: () => void;
+  onPilotReset: () => void;
   onConnectedCount: (count: number) => void;
+  onLogout: () => void;
 }) {
-  const [state, setState] = useState<LoadState>('loading');
+  const [connState, setConnState] = useState<LoadState>('loading');
   const [cards, setCards] = useState<Record<ConnectionType, ConnectionCardState> | null>(null);
   const [telegramHandle, setTelegramHandle] = useState('');
-  const [busy, setBusy] = useState<ConnectionType | null>(null);
-  const [actionError, setActionError] = useState(false);
+  const [connBusy, setConnBusy] = useState<ConnectionType | null>(null);
+  const [connActionError, setConnActionError] = useState(false);
 
-  const load = useCallback(async () => {
-    setState('loading');
+  const loadConnections = useCallback(async () => {
+    setConnState('loading');
     try {
-      const rows = await listConnections(client, businessId);
+      const rows = await listConnections(client, business.id);
       const next = connectionsToCardStates(rows);
       setCards(next);
       onConnectedCount(countConnectedCards(next));
       const telegramLabel = next.telegram.externalLabel;
       if (telegramLabel) setTelegramHandle(telegramLabel);
-      setState('ready');
+      setConnState('ready');
     } catch {
-      setState('error');
+      setConnState('error');
     }
-  }, [client, businessId, onConnectedCount]);
+  }, [client, business.id, onConnectedCount]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    void loadConnections();
+  }, [loadConnections]);
+
+  const connectedCount = cards ? countConnectedCards(cards) : 0;
+
+  useEffect(() => {
+    if (connectedCount < 3) onPilotReset();
+  }, [connectedCount, onPilotReset]);
 
   const handleDisconnect = async (type: ConnectionType) => {
-    if (busy) return;
-    setBusy(type);
-    setActionError(false);
+    if (connBusy) return;
+    setConnBusy(type);
+    setConnActionError(false);
     try {
-      await disconnectConnection(client, businessId, type);
-      await load();
+      await disconnectConnection(client, business.id, type);
+      await loadConnections();
     } catch {
-      setActionError(true);
+      setConnActionError(true);
     } finally {
-      setBusy(null);
+      setConnBusy(null);
     }
   };
 
   const handleTelegramConnect = async () => {
     const handle = telegramHandle.trim();
-    if (!handle || busy) return;
-    setBusy('telegram');
-    setActionError(false);
+    if (!handle || connBusy) return;
+    setConnBusy('telegram');
+    setConnActionError(false);
     try {
       await upsertConnection(client, {
-        business_id: businessId,
+        business_id: business.id,
         type: 'telegram',
         status: 'connected',
         external_id: handle,
         external_label: handle,
       });
-      await load();
+      await loadConnections();
     } catch {
-      setActionError(true);
+      setConnActionError(true);
     } finally {
-      setBusy(null);
+      setConnBusy(null);
     }
   };
 
+  const wireNames: Record<ConnectionType, string> = {
+    facebook_page: copy.real.connNameFacebook,
+    google_calendar: copy.real.connNameGoogle,
+    telegram: copy.real.connNameTelegram,
+  };
+  const wireConnections: WireConnection[] = CONNECTION_ORDER.map((type) => ({
+    name: wireNames[type],
+    connected: Boolean(cards?.[type].isConnected),
+  }));
+  const firstMissing = CONNECTION_ORDER.find((type) => !cards?.[type].isConnected);
+  const missingName = firstMissing ? wireNames[firstMissing] : null;
+
+  const sheetEditor = (
+    <PriceSheetEditor copy={copy} client={client} businessId={business.id} />
+  );
+  const confirmPanel = (
+    <ConfirmPilotPanel
+      copy={copy}
+      connectedCount={connectedCount}
+      missingName={missingName}
+      confirmed={pilotConfirmed}
+      onConfirm={onPilotConfirmed}
+      userEmail={userEmail}
+    />
+  );
+  const connectionsView = (
+    <ConnectionsWire
+      copy={copy}
+      state={connState}
+      cards={cards}
+      telegramHandle={telegramHandle}
+      onTelegramHandleChange={setTelegramHandle}
+      busy={connBusy}
+      actionError={connActionError}
+      userEmail={userEmail}
+      connectedCount={connectedCount}
+      onRetry={() => void loadConnections()}
+      onDisconnect={(type) => void handleDisconnect(type)}
+      onTelegramConnect={() => void handleTelegramConnect()}
+    />
+  );
+
+  const center = desktop ? (
+    view === 'connections' ? (
+      connectionsView
+    ) : view === 'sheet' ? (
+      sheetEditor
+    ) : (
+      <BookingsRegister copy={copy} client={client} businessId={business.id} />
+    )
+  ) : view === 'connections' ? (
+    connectionsView
+  ) : view === 'sheet' ? (
+    <div className="space-y-6">
+      {sheetEditor}
+      {confirmPanel}
+    </div>
+  ) : (
+    <div className="space-y-4">
+      <WireStrip
+        copy={copy}
+        connections={wireConnections}
+        count={connectedCount}
+        onSelectConnections={() => onViewChange('connections')}
+      />
+      <BookingsRegister copy={copy} client={client} businessId={business.id} />
+    </div>
+  );
+
+  return (
+    <div className="pb-20 min-[1280px]:pb-0">
+      <div className="min-[1280px]:flex min-[1280px]:items-start min-[1280px]:gap-8">
+        {desktop && (
+          <RailNav
+            copy={copy}
+            view={view}
+            onViewChange={onViewChange}
+            businessName={business.name}
+            businessCategory={business.category}
+            userEmail={userEmail}
+            onLogout={onLogout}
+          />
+        )}
+        <div className="min-w-0 flex-1">
+          {desktop && (
+            <div className="mb-5">
+              <WireBand
+                copy={copy}
+                connections={wireConnections}
+                count={connectedCount}
+                onSelectConnections={() => onViewChange('connections')}
+              />
+            </div>
+          )}
+          {center}
+        </div>
+        {desktop && (
+          <aside className="w-[320px] shrink-0 space-y-6">
+            {view !== 'sheet' && sheetEditor}
+            {confirmPanel}
+          </aside>
+        )}
+      </div>
+      <TabBar copy={copy} view={view} onViewChange={onViewChange} />
+    </div>
+  );
+}
+
+function ConnectionsWire({
+  copy,
+  state,
+  cards,
+  telegramHandle,
+  onTelegramHandleChange,
+  busy,
+  actionError,
+  userEmail,
+  connectedCount,
+  onRetry,
+  onDisconnect,
+  onTelegramConnect,
+}: {
+  copy: DashCopy;
+  state: LoadState;
+  cards: Record<ConnectionType, ConnectionCardState> | null;
+  telegramHandle: string;
+  onTelegramHandleChange: (value: string) => void;
+  busy: ConnectionType | null;
+  actionError: boolean;
+  userEmail: string;
+  connectedCount: number;
+  onRetry: () => void;
+  onDisconnect: (type: ConnectionType) => void;
+  onTelegramConnect: () => void;
+}) {
   const badge = (card: ConnectionCardState | undefined) => {
     if (!card) return null;
     if (card.status === 'error') {
@@ -292,20 +474,30 @@ function RealConnections({
     );
   };
 
-  const oauthCard = (
+  const nodeDot = (card: ConnectionCardState | undefined) => (
+    <span
+      className={`absolute left-0 top-2 h-3 w-3 rounded-full border-2 ${
+        card?.isConnected ? 'border-brand-blue bg-brand-blue' : 'border-muted bg-card'
+      }`}
+    />
+  );
+
+  const oauthBlock = (
     type: 'facebook_page' | 'google_calendar',
     title: string,
     body: string,
     icon: React.ReactNode,
     fallbackLabel: string,
     disconnectLabel: string,
+    connectLabel: string,
   ) => {
     const card = cards?.[type];
     return (
-      <article className={cardClass}>
-        <div className="flex items-start gap-3.5 min-w-0">
+      <div className="relative pl-8">
+        {nodeDot(card)}
+        <div className="flex items-start gap-3.5">
           <span
-            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border bg-surface ${
+            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border bg-surface ${
               card?.isConnected ? 'border-accent/45 text-accent' : 'border-line text-muted'
             }`}
           >
@@ -313,20 +505,20 @@ function RealConnections({
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-lg font-semibold text-ink">{title}</h3>
+              <h3 className="text-base font-semibold text-ink">{title}</h3>
               {badge(card)}
             </div>
             <p className="mt-1 text-sm leading-relaxed text-muted">{body}</p>
           </div>
         </div>
-        <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="flex-1 min-w-0 rounded-xl border border-line bg-canvas px-3 py-3 text-xs text-ink truncate">
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="min-w-0 flex-1 truncate border border-line bg-canvas px-3 py-3 text-xs text-ink">
             {card?.externalLabel ?? fallbackLabel}
           </p>
           {card?.isConnected || card?.status === 'error' ? (
             <button
               type="button"
-              onClick={() => void handleDisconnect(type)}
+              onClick={() => onDisconnect(type)}
               disabled={busy === type}
               className={ghostBtnClass}
             >
@@ -334,51 +526,58 @@ function RealConnections({
             </button>
           ) : (
             <button type="button" disabled className={ghostBtnClass}>
-              {type === 'facebook_page'
-                ? copy.cards.facebook.connectBtn
-                : copy.cards.google.connectBtn}
+              {connectLabel}
             </button>
           )}
         </div>
         {!card?.isConnected && card?.status !== 'error' && (
-          <p className="mt-3 text-xs text-muted">{copy.real.oauthNote}</p>
+          <p className="mt-2 text-xs text-muted">{copy.real.oauthNote}</p>
         )}
-      </article>
+      </div>
     );
   };
 
   const telegramCard = cards?.telegram;
 
   return (
-    <div className="space-y-6">
-      <SectionStatus state={state} copy={copy} onRetry={() => void load()} />
+    <section aria-label={copy.heading}>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h2 className="text-xl font-semibold text-ink">{copy.heading}</h2>
+        <WireCounter copy={copy} count={connectedCount} />
+      </div>
+      <div className="mt-3">
+        <SectionStatus state={state} copy={copy} onRetry={onRetry} />
+      </div>
       {actionError && (
-        <p className="text-sm text-ink" role="alert">
+        <p className="mt-2 text-sm text-ink" role="alert">
           {copy.real.loadError}
         </p>
       )}
       {state === 'ready' && (
-        <>
-          {oauthCard(
+        <div className="relative mt-6 space-y-9 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-[2px] before:bg-line">
+          {oauthBlock(
             'facebook_page',
             copy.cards.facebook.title,
             copy.cards.facebook.body,
             <MessageSquare className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />,
             copy.cards.facebook.inputLabel,
             copy.cards.facebook.disconnectBtn,
+            copy.cards.facebook.connectBtn,
           )}
-          {oauthCard(
+          {oauthBlock(
             'google_calendar',
             copy.cards.google.title,
             copy.cards.google.body,
             <Calendar className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />,
             userEmail,
             copy.cards.google.disconnectBtn,
+            copy.cards.google.connectBtn,
           )}
-          <article className={cardClass}>
-            <div className="flex items-start gap-3.5 min-w-0">
+          <div className="relative pl-8">
+            {nodeDot(telegramCard)}
+            <div className="flex items-start gap-3.5">
               <span
-                className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border bg-surface ${
+                className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border bg-surface ${
                   telegramCard?.isConnected ? 'border-accent/45 text-accent' : 'border-line text-muted'
                 }`}
               >
@@ -386,7 +585,7 @@ function RealConnections({
               </span>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-lg font-semibold text-ink">{copy.cards.telegram.title}</h3>
+                  <h3 className="text-base font-semibold text-ink">{copy.cards.telegram.title}</h3>
                   {badge(telegramCard)}
                 </div>
                 <p className="mt-1 text-sm leading-relaxed text-muted">
@@ -394,8 +593,8 @@ function RealConnections({
                 </p>
               </div>
             </div>
-            <div className="mt-4 flex flex-col sm:flex-row sm:items-end gap-3">
-              <div className="flex-1 min-w-0">
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="min-w-0 flex-1">
                 <label htmlFor="real-tg-handle" className={labelClass}>
                   {copy.cards.telegram.inputLabel}
                 </label>
@@ -403,14 +602,14 @@ function RealConnections({
                   id="real-tg-handle"
                   type="text"
                   value={telegramHandle}
-                  onChange={(e) => setTelegramHandle(e.target.value)}
+                  onChange={(e) => onTelegramHandleChange(e.target.value)}
                   className={inputClass}
                 />
               </div>
               {telegramCard?.isConnected || telegramCard?.status === 'error' ? (
                 <button
                   type="button"
-                  onClick={() => void handleDisconnect('telegram')}
+                  onClick={() => onDisconnect('telegram')}
                   disabled={busy === 'telegram'}
                   className={ghostBtnClass}
                 >
@@ -419,7 +618,7 @@ function RealConnections({
               ) : (
                 <button
                   type="button"
-                  onClick={() => void handleTelegramConnect()}
+                  onClick={onTelegramConnect}
                   disabled={busy === 'telegram' || !telegramHandle.trim()}
                   className={primaryBtnClass}
                 >
@@ -427,10 +626,10 @@ function RealConnections({
                 </button>
               )}
             </div>
-          </article>
-        </>
+          </div>
+        </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -498,7 +697,7 @@ function DraftFields({
             inputMode={key === 'price' ? 'decimal' : undefined}
             value={draft[key]}
             onChange={(e) => set({ [key]: e.target.value } as Partial<ItemDraft>)}
-            className={inputClass}
+            className={`${inputClass} ${key === 'price' ? 'border-accent' : ''}`}
           />
         </div>
       ))}
@@ -586,7 +785,7 @@ function PriceSheetEditor({
   const sheetCopy = copy.real.priceSheet;
 
   return (
-    <article className={cardClass}>
+    <section aria-label={sheetCopy.heading} className={panelClass}>
       <h2 className="text-lg font-semibold text-ink">{sheetCopy.heading}</h2>
       <SectionStatus state={state} copy={copy} onRetry={() => void load()} />
       {actionError && (
@@ -595,12 +794,12 @@ function PriceSheetEditor({
         </p>
       )}
       {state === 'ready' && (
-        <div className="mt-4 space-y-4">
-          {items.length === 0 && <p className="text-sm text-muted">{sheetCopy.empty}</p>}
+        <div className="mt-2">
+          {items.length === 0 && <p className="py-3 text-sm text-muted">{sheetCopy.empty}</p>}
           {items.map((item, index) => (
-            <div key={item.id} className="rounded-2xl border border-line bg-surface p-4 space-y-3">
+            <div key={item.id} className="border-t border-line py-4 first:border-t-0 first:pt-3">
               {editingId === item.id ? (
-                <>
+                <div className="space-y-3">
                   <DraftFields
                     draft={editDraft}
                     onChange={setEditDraft}
@@ -624,31 +823,45 @@ function PriceSheetEditor({
                       {sheetCopy.cancelBtn}
                     </button>
                   </div>
-                </>
+                </div>
               ) : (
-                <>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-ink">
-                      {item.name}{' '}
-                      <span className="font-mono font-medium tabular-nums">
-                        {formatPhpPrice(item.price)}
-                      </span>
-                    </p>
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p
+                        className={`text-sm font-semibold ${item.is_active ? 'text-ink' : 'text-muted'}`}
+                      >
+                        {item.name}
+                      </p>
+                      {(item.group_label || item.unit || item.description) && (
+                        <p className="mt-0.5 text-xs text-muted">
+                          {[item.group_label, item.unit, item.description]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingId(item.id);
+                        setEditDraft(draftFromRow(item));
+                      }}
+                      aria-label={`${sheetCopy.editBtn}: ${item.name}`}
+                      className="min-h-[36px] shrink-0 cursor-pointer rounded-md border border-line bg-surface px-2.5 py-1.5 font-mono text-sm font-semibold tabular-nums text-ink transition-colors duration-state ease-press hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      {formatPhpPrice(item.price)}
+                    </button>
+                  </div>
+                  <p className="mt-1.5 text-xs text-muted">
+                    {sheetCopy.botSaysPrefix} {buildBotQuoteLine(item)}
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                     <span
-                      className={`text-xs font-semibold ${item.is_active ? 'text-accent' : 'text-muted'}`}
+                      className={`mr-1 text-xs font-semibold ${item.is_active ? 'text-accent' : 'text-muted'}`}
                     >
                       {item.is_active ? sheetCopy.activeBadge : sheetCopy.inactiveBadge}
                     </span>
-                  </div>
-                  {(item.group_label || item.unit || item.description) && (
-                    <p className="text-xs text-muted">
-                      {[item.group_label, item.unit, item.description].filter(Boolean).join(' · ')}
-                    </p>
-                  )}
-                  <p className="text-xs text-muted">
-                    {sheetCopy.botSaysPrefix} {buildBotQuoteLine(item)}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => {
@@ -688,12 +901,12 @@ function PriceSheetEditor({
                       {sheetCopy.moveDownBtn}
                     </button>
                   </div>
-                </>
+                </div>
               )}
             </div>
           ))}
 
-          <div className="rounded-2xl border border-line bg-surface p-4 space-y-3">
+          <div className="mt-2 space-y-3 border-t border-dashed border-line pt-4">
             <DraftFields draft={newDraft} onChange={setNewDraft} copy={copy} idPrefix="new-item" />
             <button
               type="button"
@@ -706,7 +919,7 @@ function PriceSheetEditor({
           </div>
         </div>
       )}
-    </article>
+    </section>
   );
 }
 
@@ -719,7 +932,7 @@ const BOOKING_FILTERS: Array<BookingStatus | 'all'> = [
   'completed',
 ];
 
-function BookingsView({
+function BookingsRegister({
   copy,
   client,
   businessId,
@@ -731,6 +944,7 @@ function BookingsView({
   const [filter, setFilter] = useState<BookingStatus | 'all'>('all');
   const [state, setState] = useState<LoadState>('loading');
   const [bookings, setBookings] = useState<BookingRow[]>([]);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setState('loading');
@@ -747,10 +961,8 @@ function BookingsView({
   }, [load]);
 
   const bookingsCopy = copy.real.bookings;
-  const filterLabel = (value: BookingStatus | 'all'): string => {
+  const statusLabel = (value: BookingStatus): string => {
     switch (value) {
-      case 'all':
-        return bookingsCopy.filterAll;
       case 'pending':
         return bookingsCopy.statusPending;
       case 'confirmed':
@@ -763,6 +975,8 @@ function BookingsView({
         return bookingsCopy.statusCompleted;
     }
   };
+  const filterLabel = (value: BookingStatus | 'all'): string =>
+    value === 'all' ? bookingsCopy.filterAll : statusLabel(value);
 
   const receiptLine = (label: string, delivered: boolean) => (
     <span className="inline-flex items-center gap-1.5">
@@ -773,58 +987,133 @@ function BookingsView({
     </span>
   );
 
+  const days = buildRegisterDays(bookings);
+
   return (
-    <article className={cardClass}>
-      <h2 className="text-lg font-semibold text-ink">{bookingsCopy.heading}</h2>
-      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label={bookingsCopy.heading}>
+    <section aria-label={bookingsCopy.heading}>
+      <h2 className="text-xl font-semibold text-ink">{bookingsCopy.heading}</h2>
+      <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label={bookingsCopy.heading}>
         {BOOKING_FILTERS.map((value) => (
           <button
             key={value}
             type="button"
             onClick={() => setFilter(value)}
             aria-pressed={filter === value}
-            className={`min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+            className={`min-h-[44px] cursor-pointer rounded-md border px-3 py-2 text-xs font-semibold transition-[background-color,border-color,color] duration-state ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
               filter === value
-                ? 'border border-accent/65 bg-surface text-accent'
-                : 'border border-line bg-canvas text-muted hover:text-ink'
+                ? 'border-accent/65 bg-surface text-accent'
+                : 'border-line bg-card text-muted hover:text-ink'
             }`}
           >
             {filterLabel(value)}
           </button>
         ))}
       </div>
-      <div className="mt-4">
+      <div className="mt-3">
         <SectionStatus state={state} copy={copy} onRetry={() => void load()} />
       </div>
       {state === 'ready' && (
-        <div className="mt-2 space-y-3">
-          {bookings.length === 0 && <p className="text-sm text-muted">{bookingsCopy.empty}</p>}
-          {bookings.map((booking) => {
-            const receipts = bookingReceiptStates(booking);
-            return (
-              <div key={booking.id} className="rounded-2xl border border-line bg-surface p-4 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-ink">{booking.service_name}</p>
-                  <span className="text-xs font-semibold text-accent">
-                    {filterLabel(booking.status)}
-                  </span>
-                </div>
-                <p className="text-xs text-muted">
-                  {[booking.customer_name, booking.customer_mobile].filter(Boolean).join(' · ')}
+        <div className="mt-2 border border-line bg-card">
+          <div className="hidden grid-cols-[92px_minmax(0,1fr)_minmax(0,1fr)_auto] gap-3 border-b border-line px-4 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-wide text-muted sm:grid">
+            <span>{bookingsCopy.colTime}</span>
+            <span>{bookingsCopy.colName}</span>
+            <span>{bookingsCopy.colService}</span>
+            <span className="text-right">{bookingsCopy.colStatus}</span>
+          </div>
+          {bookings.length === 0 && (
+            <div
+              className="flex min-h-[180px] items-center justify-center px-6 py-10"
+              style={{
+                backgroundImage:
+                  'repeating-linear-gradient(to bottom, transparent 0, transparent 35px, var(--color-line) 35px, var(--color-line) 36px)',
+              }}
+            >
+              <p className="bg-card px-3 text-center font-mono text-sm text-muted">
+                {bookingsCopy.empty}
+              </p>
+            </div>
+          )}
+          {days.map((day) => (
+            <Fragment key={day.key}>
+              <div className="flex items-center gap-3 px-4 pb-1 pt-4">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  {day.isToday ? bookingsCopy.todayLabel : formatDayHeading(day.date)}
                 </p>
-                <p className="text-xs text-muted">
-                  {formatScheduledFor(booking.scheduled_for) ?? bookingsCopy.notScheduled}
-                </p>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-                  {receiptLine(bookingsCopy.calendarLabel, receipts.calendar)}
-                  {receiptLine(bookingsCopy.sheetLabel, receipts.sheet)}
-                  {receiptLine(bookingsCopy.telegramLabel, receipts.telegram)}
-                </div>
+                <span className="h-px flex-1 bg-line" />
               </div>
-            );
-          })}
+              {day.bookings.map((booking) => {
+                const receipts = bookingReceiptStates(booking);
+                const expanded = expandedId === booking.id;
+                return (
+                  <div key={booking.id} className="border-t border-line">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedId(expanded ? null : booking.id)}
+                      aria-expanded={expanded}
+                      className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 text-left transition-colors duration-state ease-press hover:bg-surface/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:grid-cols-[92px_minmax(0,1fr)_minmax(0,1fr)_auto]"
+                    >
+                      <span className="hidden font-mono text-xs tabular-nums text-muted sm:block">
+                        {formatRegisterTime(booking.scheduled_for) ?? bookingsCopy.notScheduled}
+                      </span>
+                      <span className="min-w-0 sm:hidden">
+                        <span className="flex items-baseline gap-2">
+                          <span className="shrink-0 font-mono text-xs tabular-nums text-muted">
+                            {formatRegisterTime(booking.scheduled_for) ??
+                              bookingsCopy.notScheduled}
+                          </span>
+                          <span className="truncate text-sm font-semibold text-ink">
+                            {booking.customer_name ?? booking.service_name}
+                          </span>
+                        </span>
+                        <span className="mt-0.5 block truncate text-xs text-muted">
+                          {booking.service_name}
+                        </span>
+                      </span>
+                      <span className="hidden min-w-0 truncate text-sm font-semibold text-ink sm:block">
+                        {booking.customer_name ?? booking.service_name}
+                      </span>
+                      <span className="hidden min-w-0 truncate text-sm text-muted sm:block">
+                        {booking.service_name}
+                      </span>
+                      <span className="justify-self-end">
+                        <StatusStamp status={booking.status} label={statusLabel(booking.status)} />
+                      </span>
+                    </button>
+                    {expanded && (
+                      <div className="border-t border-dashed border-line px-4 py-3">
+                        <p className="text-xs text-muted">
+                          {[booking.customer_name, booking.customer_mobile]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                        <p className="mt-1 text-xs text-muted">
+                          {booking.service_name} ·{' '}
+                          {formatScheduledFor(booking.scheduled_for) ?? bookingsCopy.notScheduled}
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+                          {receiptLine(bookingsCopy.calendarLabel, receipts.calendar)}
+                          {receiptLine(bookingsCopy.sheetLabel, receipts.sheet)}
+                          {receiptLine(bookingsCopy.telegramLabel, receipts.telegram)}
+                          {(booking.status === 'no_show' || booking.reminder_sent_at) && (
+                            <span className="inline-flex items-center gap-1.5">
+                              <strong className="text-ink">{bookingsCopy.reminderLabel}</strong>
+                              <span className={booking.reminder_sent_at ? 'text-accent' : 'text-muted'}>
+                                {booking.reminder_sent_at
+                                  ? `${bookingsCopy.delivered} · ${formatScheduledFor(booking.reminder_sent_at)}`
+                                  : bookingsCopy.pending}
+                              </span>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </Fragment>
+          ))}
         </div>
       )}
-    </article>
+    </section>
   );
 }
