@@ -26,7 +26,7 @@
 
 declare const process: { env: Record<string, string | undefined> };
 
-interface ChatMessage {
+export interface ChatMessage {
   role: 'user' | 'model';
   text: string;
 }
@@ -62,7 +62,7 @@ export const SHEET_TIMEOUT_MS = 3_000;
 export const UPSTREAM_TIMEOUT_MS = 8_000;
 export const maxDuration = 30;
 
-type FetchLike = (
+export type FetchLike = (
   url: string,
   init?: {
     method?: string;
@@ -166,6 +166,34 @@ export type SheetFetch = (
   init: { headers: Record<string, string>; signal?: AbortSignal },
 ) => Promise<{ ok: boolean; json: () => Promise<unknown> }>;
 
+/*
+  GT-260: the sheet fetch for one known business, split out of
+  loadLivePriceBlock so the Messenger engine can ground answers on the
+  sheet of the business whose Page received the message. Same query,
+  same formatting, same null-on-any-gap contract.
+*/
+export async function loadBusinessPriceBlock(
+  env: SheetEnv,
+  fetchFn: SheetFetch,
+  businessId: string,
+): Promise<string | null> {
+  const base = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+  const key = env.SUPABASE_SERVICE_ROLE_KEY || '';
+  if (!base || !key || !businessId) return null;
+  const headers = { apikey: key, Authorization: `Bearer ${key}` };
+  try {
+    const res = await fetchFn(
+      `${base}/rest/v1/price_sheet_items?select=name,price,unit&business_id=eq.${encodeURIComponent(businessId)}&is_active=eq.true&order=sort_order.asc`,
+      { headers },
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as PriceSheetRow[] | null;
+    return formatSheetPriceBlock(Array.isArray(rows) ? rows : []);
+  } catch {
+    return null;
+  }
+}
+
 export async function loadLivePriceBlock(
   env: SheetEnv,
   fetchFn: SheetFetch,
@@ -187,13 +215,7 @@ export async function loadLivePriceBlock(
       businessId = typeof first?.id === 'string' ? first.id : '';
       if (!businessId) return null;
     }
-    const res = await fetchFn(
-      `${base}/rest/v1/price_sheet_items?select=name,price,unit&business_id=eq.${encodeURIComponent(businessId)}&is_active=eq.true&order=sort_order.asc`,
-      { headers },
-    );
-    if (!res.ok) return null;
-    const rows = (await res.json()) as PriceSheetRow[] | null;
-    return formatSheetPriceBlock(Array.isArray(rows) ? rows : []);
+    return await loadBusinessPriceBlock(env, fetchFn, businessId);
   } catch {
     return null;
   }
@@ -217,12 +239,143 @@ async function getPriceBlock(
   return block ?? STATIC_PRICE_BLOCK;
 }
 
+/*
+  GT-260: price block for a business that has no published sheet rows.
+  The website bot falls back to the static Chatsuki sheet because it IS
+  Chatsuki's own desk; a client business's Messenger desk must never
+  quote Chatsuki's prices to that business's customers, so its fallback
+  is a no-prices block inside the same grounding rules.
+*/
+export const NO_SHEET_PRICE_BLOCK =
+  'This business has not published a price sheet here yet. Do not quote any price, discount, retainer, or fee. If the customer asks about prices, say the price list is not available yet and offer to take their full name and mobile number so the owner can send it.';
+
+const businessSheetCache = new Map<string, { at: number; block: string | null }>();
+
+async function getBusinessPriceBlock(
+  now: number,
+  env: SheetEnv,
+  fetchFn: FetchLike,
+  businessId: string,
+): Promise<string> {
+  const cached = businessSheetCache.get(businessId);
+  if (cached && now - cached.at < SHEET_CACHE_MS) {
+    return cached.block ?? NO_SHEET_PRICE_BLOCK;
+  }
+  const block = await loadBusinessPriceBlock(env, (url, init) =>
+    fetchWithTimeout(url, init, SHEET_TIMEOUT_MS, fetchFn),
+  businessId);
+  businessSheetCache.set(businessId, { at: now, block });
+  return block ?? NO_SHEET_PRICE_BLOCK;
+}
+
+export type GroundedReplyResult =
+  | { ok: true; reply: string }
+  | { ok: false; error: 'not_configured' | 'upstream' | 'empty_reply' };
+
+export interface GroundedReplyDeps {
+  env?: Record<string, string | undefined>;
+  fetchFn?: FetchLike;
+  now?: () => number;
+  /*
+    When set, the answer is grounded on that business's own price sheet
+    (the Messenger engine path). When omitted, the house sheet path used
+    by the website widget runs, unchanged.
+  */
+  businessId?: string;
+}
+
+/*
+  GT-260: the grounded answering core, extracted from the HTTP handler
+  below so the website widget and the Messenger bot engine run the exact
+  same price and grounding rules: one system instruction builder, one
+  sheet contract, one upstream call with the same deadlines. The handler
+  keeps only the HTTP concerns (method, throttle, status codes).
+*/
+export async function generateGroundedReply(
+  messages: ChatMessage[],
+  lang: 'en' | 'tl',
+  deps: GroundedReplyDeps = {},
+): Promise<GroundedReplyResult> {
+  const fetchFn: FetchLike = deps.fetchFn ?? (fetch as unknown as FetchLike);
+  const env = deps.env ?? process.env;
+  const now = deps.now ?? Date.now;
+
+  const apiKey = env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return { ok: false, error: 'not_configured' };
+  }
+  const model = env.GEMINI_MODEL || 'gemini-3.8-flash';
+  const priceBlock = deps.businessId
+    ? await getBusinessPriceBlock(now(), env, fetchFn, deps.businessId)
+    : await getPriceBlock(now(), env, fetchFn);
+  const systemInstruction = buildSystemInstruction(priceBlock);
+
+  try {
+    const upstream = await fetchWithTimeout(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify({
+          system_instruction: {
+            parts: [
+              {
+                text: `${systemInstruction}\nReply in ${lang === 'tl' ? 'Tagalog' : 'English'}.`,
+              },
+            ],
+          },
+          contents: messages.map((message) => ({
+            role: message.role,
+            parts: [{ text: message.text }],
+          })),
+          generationConfig: {
+            maxOutputTokens: MAX_OUTPUT_TOKENS,
+            temperature: 0.4,
+          },
+        }),
+      },
+      UPSTREAM_TIMEOUT_MS,
+      fetchFn,
+    );
+    if (!upstream.ok) {
+      let detail = '';
+      try {
+        detail = JSON.stringify(await upstream.json())?.slice(0, 500) ?? '';
+      } catch {
+        detail = '(no error body)';
+      }
+      console.error(`[api/chat] gemini upstream HTTP ${upstream.status ?? '?'}: ${detail}`);
+      return { ok: false, error: 'upstream' };
+    }
+    const data = (await upstream.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }>;
+    };
+    const reply = (data.candidates?.[0]?.content?.parts ?? [])
+      .map((part) => (typeof part.text === 'string' ? part.text : ''))
+      .join('')
+      .trim();
+    if (!reply) {
+      console.error('[api/chat] gemini upstream returned an empty reply');
+      return { ok: false, error: 'empty_reply' };
+    }
+    return { ok: true, reply };
+  } catch (err) {
+    console.error(
+      `[api/chat] gemini upstream fetch failed: ${err instanceof Error ? `${err.name}: ${err.message}` : String(err)}`,
+    );
+    return { ok: false, error: 'upstream' };
+  }
+}
+
 const BUSY_REPLY = {
   en: 'I am answering a few visitors at once right now. Give me a few seconds and ask again, or email epimetheus.support@gmail.com.',
   tl: 'Marami akong sinasagot sa ngayon. Bigyan mo ako ng ilang segundo at magtanong ulit, o mag-email sa epimetheus.support@gmail.com.',
 } as const;
 
-function sanitizeMessages(raw: unknown): ChatMessage[] {
+export function sanitizeMessages(raw: unknown): ChatMessage[] {
   if (!Array.isArray(raw)) return [];
   const cleaned: ChatMessage[] = [];
   for (const item of raw) {
@@ -296,74 +449,14 @@ export function createChatHandler(deps: ChatHandlerDeps = {}) {
     return;
   }
 
-  const apiKey = env.GEMINI_API_KEY;
-  if (!apiKey) {
-    res.status(503).json({ error: 'not_configured' });
+  const result = await generateGroundedReply(messages, lang, { env, fetchFn, now });
+  if (!result.ok) {
+    res
+      .status(result.error === 'not_configured' ? 503 : 502)
+      .json({ error: result.error });
     return;
   }
-  const model = env.GEMINI_MODEL || 'gemini-3.8-flash';
-  const systemInstruction = buildSystemInstruction(await getPriceBlock(now(), env, fetchFn));
-
-  try {
-    const upstream = await fetchWithTimeout(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify({
-          system_instruction: {
-            parts: [
-              {
-                text: `${systemInstruction}\nReply in ${lang === 'tl' ? 'Tagalog' : 'English'}.`,
-              },
-            ],
-          },
-          contents: messages.map((message) => ({
-            role: message.role,
-            parts: [{ text: message.text }],
-          })),
-          generationConfig: {
-            maxOutputTokens: MAX_OUTPUT_TOKENS,
-            temperature: 0.4,
-          },
-        }),
-      },
-      UPSTREAM_TIMEOUT_MS,
-      fetchFn,
-    );
-    if (!upstream.ok) {
-      let detail = '';
-      try {
-        detail = JSON.stringify(await upstream.json())?.slice(0, 500) ?? '';
-      } catch {
-        detail = '(no error body)';
-      }
-      console.error(`[api/chat] gemini upstream HTTP ${upstream.status ?? '?'}: ${detail}`);
-      res.status(502).json({ error: 'upstream' });
-      return;
-    }
-    const data = (await upstream.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }>;
-    };
-    const reply = (data.candidates?.[0]?.content?.parts ?? [])
-      .map((part) => (typeof part.text === 'string' ? part.text : ''))
-      .join('')
-      .trim();
-    if (!reply) {
-      console.error('[api/chat] gemini upstream returned an empty reply');
-      res.status(502).json({ error: 'empty_reply' });
-      return;
-    }
-    res.status(200).json({ reply });
-  } catch (err) {
-    console.error(
-      `[api/chat] gemini upstream fetch failed: ${err instanceof Error ? `${err.name}: ${err.message}` : String(err)}`,
-    );
-    res.status(502).json({ error: 'upstream' });
-  }
+  res.status(200).json({ reply: result.reply });
   };
 }
 
