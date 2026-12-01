@@ -69,6 +69,25 @@ interface ChatWidgetProps {
   object-contain so the round launcher mask and the panel avatar
   never crop the cat's ears or whiskers.
 
+  GT-277: the launcher IS the cat now (owner order, with his phone
+  screenshot of the white circle still around it). The closed
+  floating button carries no white circle, no ring, and no
+  clipping mask: the transparent cutout sits bare in the same
+  56px box, its only shadow a drop shadow that follows the cat's
+  own silhouette, with a subtle hover brightness lift on the cat
+  and the unchanged red presence dot at the cat's upper right.
+  The panel header avatar is bare too (its white rounded holder
+  is gone), matching the GT-276 footer treatment. The open state
+  still shows the accent circle with the close X; that is a
+  control, not the mark.
+
+  GT-277 (Motion removal): the cat is also STILL now. The owner
+  removed the nav Motion toggle and pinned the site to Calm, so
+  the launcher no longer passes the bob prop to AnimatedMark.
+  The bob keyframes stay in index.css and the prop stays on the
+  component, so the motion can be restored by passing bob again;
+  nothing was ripped out.
+
   GT-274: the widget mark is the owner's decided cat badge now (the
   same /brand/icon-192.png asset). GT-251's wink patch is removed:
   its position and colors were measured on the retired bubble mark's
@@ -85,6 +104,8 @@ interface ChatWidgetProps {
   to prefers-reduced-motion: no-preference, with the global reduce
   rule as the second lock. (The GT-251 wink patch that used to ride
   on the avatar was removed in GT-274; see the note above.)
+  GT-277: the launcher no longer opts into the bob (the site is
+  pinned to Calm); the mechanism stays for reversibility.
 */
 function AnimatedMark({
   className = '',
@@ -350,17 +371,20 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
         onClick={() => (open ? setOpen(false) : openPanel())}
         aria-label={open ? copy.closeLabel : copy.openLabel}
         aria-expanded={open}
-        className={`fixed bottom-5 right-4 sm:right-5 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full ring-1 ring-inset ring-line shadow-[0_18px_44px_-10px_rgba(31,42,55,0.28),0_10px_32px_-8px_rgba(31,42,55,0.30)] active:translate-y-[1px] active:scale-[0.97] transition-[filter,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
+        className={`fixed bottom-5 right-4 sm:right-5 z-50 inline-flex h-14 w-14 items-center justify-center active:translate-y-[1px] active:scale-[0.97] transition-[filter,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
           open
-            ? 'bg-accent text-white hover:bg-accent-hover'
-            : 'overflow-hidden bg-white hover:brightness-[1.02]'
+            ? 'rounded-full bg-accent text-white shadow-[0_18px_44px_-10px_rgba(31,42,55,0.28),0_10px_32px_-8px_rgba(31,42,55,0.30)] hover:bg-accent-hover'
+            : 'bg-transparent hover:brightness-[1.05]'
         }`}
       >
         {open ? (
           <X className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
         ) : (
           <span className="block h-full w-full p-1">
-            <AnimatedMark bob className="h-full w-full" />
+            <AnimatedMark
+              className="h-full w-full"
+              imgClassName="drop-shadow-[0_10px_14px_rgba(31,42,55,0.35)]"
+            />
           </span>
         )}
         {!open && (
@@ -395,10 +419,7 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
         >
           <header className="flex items-center gap-3 border-b border-line px-5 py-3.5 shadow-[inset_0_1px_0_rgba(248,249,253,0.06)]">
             <span className="relative inline-flex h-11 w-11 shrink-0">
-              <AnimatedMark
-                className="h-full w-full"
-                imgClassName="rounded-[0.8rem] bg-white ring-1 ring-line"
-              />
+              <AnimatedMark className="h-full w-full" />
               <span
                 aria-hidden="true"
                 className="absolute -bottom-1 -right-1 inline-flex rounded-full"

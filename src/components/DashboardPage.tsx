@@ -8,7 +8,6 @@ import {
 } from '../utils/demoBot';
 import { isSupabaseConfigured, supabaseClient } from '../lib/supabaseClient';
 import { getSession } from '../lib/auth';
-import { LanguagePill } from './LanguagePill';
 import { RealDashboard } from './dashboard/RealDashboard';
 import {
   ConfirmPilotPanel,
@@ -43,10 +42,8 @@ const demoLabelClass = 'block text-xs font-medium text-muted';
 
 export function DashboardPage({
   copy,
-  navCopy,
   brand,
   language,
-  onLanguageChange,
   userEmail,
   businessName,
   onBackToSite,
@@ -127,15 +124,8 @@ export function DashboardPage({
               {userEmail}
             </span>
 
-            {/* GT-275: the shared landing-style language pill,
-                restyled from the segmented control the owner flagged. */}
-            <LanguagePill
-              language={language}
-              onLanguageChange={onLanguageChange}
-              ariaLabel={navCopy.languageAria}
-              testId="dashboard-language-toggle"
-            />
-
+            {/* GT-277: the language pill is removed by owner order;
+                the language props stay wired in App for restore. */}
             <button
               type="button"
               onClick={onBackToSite}

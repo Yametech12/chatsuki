@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   ArrowRight,
   Compass,
@@ -6,7 +6,6 @@ import {
   Store,
   Tag,
   User,
-  Zap,
 } from 'lucide-react';
 import type { LoginPlan, SiteLanguage } from '../i18n/copy';
 import '../still-space.css';
@@ -134,7 +133,6 @@ export interface StillSpaceLandingProps {
 
 export function StillSpaceLanding({
   language,
-  onLanguageChange,
   onStartPilot,
   loginLabel,
   privacyLabel,
@@ -144,11 +142,13 @@ export function StillSpaceLanding({
 }: StillSpaceLandingProps) {
   const t = strings[language];
   const rootRef = useRef<HTMLDivElement>(null);
-  const [calm, setCalm] = useState<boolean>(
-    () =>
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  );
+  /* GT-277: the Motion toggle is removed by owner order and the
+     presentation is pinned to Calm. The calm class drives the
+     existing still presentation (static hero exchange, no mascot
+     float, no typing loop, instant reveals); every animation rule
+     stays in still-space.css, so restoring motion later is a
+     one-line change back to the reduced-motion default. */
+  const calm = true;
 
   // Section and chat reveal, plus the mascot off-screen pause: the same
   // observer behavior as Egris's script, driven from React refs.
@@ -203,7 +203,7 @@ export function StillSpaceLanding({
       </a>
       <header className="nav">
         <div className="wrap nav-inner">
-          <a className="wordmark" href="#top">
+          <a className="wordmark" href="#top" aria-label="Chatsuki">
             <span className="brand-icon-wrap">
               <img
                 src={brandIconSrc}
@@ -213,7 +213,7 @@ export function StillSpaceLanding({
                 className="brand-icon-img"
               />
             </span>
-            <span>
+            <span className="wordmark-text">
               Chatsuki<span className="dot">.</span>
             </span>
           </a>
@@ -232,41 +232,18 @@ export function StillSpaceLanding({
             </a>
           </nav>
           <div className="nav-toggles">
+            {/* GT-277: the EN | TL toggle is removed by owner
+                order. The language state and dictionaries stay in
+                App and src/i18n, so the toggle can be restored
+                without touching the copy machinery. */}
+            {/* GT-277: the Motion pill is removed with the toggle
+                above; the presentation is pinned to Calm (see the
+                calm constant), so there is nothing left to switch. */}
+            {/* GT-277: Log in stays in the bar at every width
+                (owner order); on phones it shares the single row
+                with the brand tile and the demo CTA. */}
             <button
-              className="toggle-btn utility-pill"
-              type="button"
-              onClick={() => onLanguageChange(language === 'en' ? 'tl' : 'en')}
-              aria-label={
-                language === 'en' ? 'Switch to Tagalog' : 'Switch to English'
-              }
-            >
-              {/* GT-275: no globe icon (owner order); the pill is
-                  the "EN | TL" text alone. */}
-              <span className="pill-text">
-                <span className={language === 'en' ? 'on' : undefined}>EN</span>
-                <span className="pill-sep">|</span>
-                <span className={language === 'tl' ? 'on' : undefined}>TL</span>
-              </span>
-            </button>
-            <button
-              className="toggle-btn utility-pill pill-aux"
-              type="button"
-              aria-pressed={calm}
-              onClick={() => setCalm((current) => !current)}
-            >
-              <Zap
-                size={13.5}
-                strokeWidth={1.75}
-                className="pill-icon"
-                aria-hidden="true"
-              />
-              <span className="pill-text">
-                {t.motionLabel}{' '}
-                <strong>{calm ? t.motionCalm : t.motionFull}</strong>
-              </span>
-            </button>
-            <button
-              className="toggle-btn utility-pill pill-aux"
+              className="toggle-btn utility-pill pill-login"
               type="button"
               onClick={() => onStartPilot()}
             >
@@ -504,27 +481,8 @@ export function StillSpaceLanding({
                 <a href="#demo">{t.navDemo}</a>
                 <a href="#pricing">{t.navPricing}</a>
               </div>
-              <div>
-                <h4>{t.footLanguage}</h4>
-                <a
-                  href="#top"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onLanguageChange('en');
-                  }}
-                >
-                  English
-                </a>
-                <a
-                  href="#top"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onLanguageChange('tl');
-                  }}
-                >
-                  Tagalog
-                </a>
-              </div>
+              {/* GT-277: the footer language column is removed
+                  with the header toggle (owner order). */}
               <div>
                 <h4>{t.footLegal}</h4>
                 <a
@@ -551,7 +509,7 @@ export function StillSpaceLanding({
           <div className="foot-signoff">
             <p>{t.footSignoff}</p>
           </div>
-          <p className="credit">Made by Mohammad Sidique Ibrahim</p>
+          {/* GT-277: the owner credit line is removed by owner order. */}
         </div>
       </footer>
     </div>

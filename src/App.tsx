@@ -1,6 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { StillSpaceLanding } from './components/StillSpaceLanding';
-import { LanguagePill } from './components/LanguagePill';
 import { getCopy, type LoginPlan, type SiteLanguage } from './i18n/copy';
 import { isSupabaseConfigured, supabaseClient } from './lib/supabaseClient';
 import { getSession, onSessionChange, signOutSupabase } from './lib/auth';
@@ -88,10 +87,21 @@ export default function App() {
   useEffect(() => {
     if (!isSupabaseConfigured || !supabaseClient) return;
     let cancelled = false;
-    const applySession = async (session: Awaited<ReturnType<typeof getSession>>) => {
+    /* GT-277: a signed-in user never sits on the landing page
+       (owner order). The initial session restore at load and a
+       genuine SIGNED_IN event route straight to the dashboard,
+       matching the demo login's onSuccess path. Token refreshes
+       and other session events only refresh the data: they must
+       not yank a signed-in owner who chose Back to site back into
+       the dashboard. */
+    const applySession = async (
+      session: Awaited<ReturnType<typeof getSession>>,
+      routeToDashboard = false,
+    ) => {
       if (cancelled) return;
       if (!session) return;
       setSignedIn(true);
+      if (routeToDashboard) setView('dashboard');
       if (session.user.email) setUserEmail(session.user.email);
       if (supabaseClient && session.user.id) {
         try {
@@ -108,10 +118,12 @@ export default function App() {
         if (!cancelled) setLiveSheet(sheet);
       }
     };
-    void getSession().then(applySession).catch(() => undefined);
-    const { unsubscribe } = onSessionChange((_event, session) => {
+    void getSession()
+      .then((session) => applySession(session, true))
+      .catch(() => undefined);
+    const { unsubscribe } = onSessionChange((event, session) => {
       if (session) {
-        void applySession(session);
+        void applySession(session, event === 'SIGNED_IN');
       } else if (!cancelled) {
         setSignedIn(false);
         setLiveSheet(null);
@@ -164,12 +176,8 @@ export default function App() {
               />
               {copy.nav.brand}
             </a>
-            {/* GT-275: the shared landing-style language pill. */}
-            <LanguagePill
-              language={language}
-              onLanguageChange={handleLanguageChange}
-              ariaLabel={copy.nav.languageAria}
-            />
+            {/* GT-277: the language pill is removed by owner order;
+                the language state stays in App for restore. */}
           </div>
         </header>
         <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-16">
@@ -184,7 +192,7 @@ export default function App() {
             </a>
           </div>
         </main>
-        <p className="pb-8 text-center text-sm text-muted">Made by Mohammad Sidique Ibrahim</p>
+        {/* GT-277: the owner credit line is removed by owner order. */}
       </div>
     );
   }

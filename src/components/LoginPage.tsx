@@ -3,7 +3,6 @@ import { AlertCircle, ArrowLeft, Check } from 'lucide-react';
 import type { LoginPlan, SiteCopy, SiteLanguage } from '../i18n/copy';
 import { isSupabaseConfigured } from '../lib/supabaseClient';
 import { isGoogleSignInEnabled, signInWithGoogle } from '../lib/auth';
-import { LanguagePill } from './LanguagePill';
 
 interface LoginPageProps {
   copy: SiteCopy['login'];
@@ -21,12 +20,9 @@ interface LoginPageProps {
 
 export function LoginPage({
   copy,
-  navCopy,
   trustItems,
   brand,
-  language,
   plan,
-  onLanguageChange,
   onSuccess,
   onBack,
 }: LoginPageProps) {
@@ -105,13 +101,8 @@ export function LoginPage({
           </button>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* GT-275: the shared landing-style language pill. */}
-            <LanguagePill
-              language={language}
-              onLanguageChange={onLanguageChange}
-              ariaLabel={navCopy.languageAria}
-            />
-
+            {/* GT-277: the language pill is removed by owner order;
+                the language props stay wired in App for restore. */}
             <button
               type="button"
               onClick={onBack}

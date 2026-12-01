@@ -452,12 +452,17 @@
     object-fit: contain;
     display: block;
   }
-.ss .foot-links { display: flex; gap: 48px; }
+/* GT-277: with the language column gone, the two remaining
+   columns share one box width and a wider gutter, so Product and
+   Legal sit on an even rhythm ending at the rail. */
+.ss .foot-links { display: flex; gap: 56px; }
+.ss .foot-links > div { min-width: 128px; }
 .ss .foot-links h4 { font-family: var(--font-label); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--indigo); margin-bottom: 10px; }
 .ss .foot-links a { display: flex; align-items: center; min-height: 44px; margin-bottom: 2px; font-size: 15px; }
-.ss .foot-signoff { text-align: center; margin-top: 56px; }
+/* GT-277: the signoff steps up to the footer's 48px rhythm now
+   that the credit line below it is removed by owner order. */
+.ss .foot-signoff { text-align: center; margin-top: 48px; }
 .ss .foot-signoff p { font-family: var(--font-display); font-weight: 500; font-size: 22px; }
-.ss .credit { text-align: center; margin-top: 40px; font-size: 14px; opacity: 0.70; }
 @keyframes riseIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 /* Section headers reveal as a curtain: a named reveal system, not a
    fade-up. The clip opens downward while the header settles 10px. */
@@ -553,12 +558,23 @@
   /* The row is sized to the 375px rail in both languages: the
      wordmark steps down, the CTA drops its arrow (the label stays
      whole), and the paddings tighten. Measured fit is in the
-     GT-275 report. */
+     GT-275 report.
+     GT-277: the bar now holds the brand tile, Log in, and the CTA
+     (the language and Motion pills are removed at every width,
+     and Log in is restored here by owner order). The wordmark
+     text steps out entirely on phones: with Log in back, the full
+     wordmark plus the TL labels would overrun the 375px rail,
+     while the tile alone keeps both languages clean. */
   .ss header .wordmark { font-size: 18px; gap: 6px; }
+  .ss header .wordmark .wordmark-text { display: none; }
   .ss .nav-toggles { margin-left: auto; gap: 4px; flex-wrap: nowrap; }
   .ss .toggle-btn.utility-pill { min-height: 44px; padding: 0 8px; font-size: 12px; }
-  .ss .pill-aux { display: none; }
   .ss .nav-divider { display: none; }
+  /* GT-277: footer stacking on phones: brand block first, then
+     the two link columns side by side inside the rail, and the
+     signoff on a tighter step. */
+  .ss .foot-links { flex-wrap: wrap; gap: 28px 56px; }
+  .ss .foot-signoff { margin-top: 40px; }
   .ss .nav-toggles .nav-cta-btn { height: 44px; padding: 0 10px; font-size: 12px; }
   .ss .nav-cta-btn .nav-cta-arrow { display: none; }
   .ss .hero-cta { flex-direction: column; align-items: stretch; }
