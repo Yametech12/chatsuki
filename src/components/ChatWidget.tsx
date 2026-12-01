@@ -64,6 +64,11 @@ interface ChatWidgetProps {
   below): the floating button bobs gently. CSS only, reduced-motion
   safe.
 
+  GT-276: the mark is the owner's cat-only cutout now (transparent,
+  no disc, no white background). The avatar image fits with
+  object-contain so the round launcher mask and the panel avatar
+  never crop the cat's ears or whiskers.
+
   GT-274: the widget mark is the owner's decided cat badge now (the
   same /brand/icon-192.png asset). GT-251's wink patch is removed:
   its position and colors were measured on the retired bubble mark's
@@ -100,7 +105,7 @@ function AnimatedMark({
         alt=""
         width={192}
         height={192}
-        className={`h-full w-full object-cover ${imgClassName}`}
+        className={`h-full w-full object-contain ${imgClassName}`}
       />
     </span>
   );

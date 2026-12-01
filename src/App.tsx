@@ -160,7 +160,7 @@ export default function App() {
                 alt=""
                 width={192}
                 height={192}
-                className="h-8 w-8 rounded-[10px] shrink-0 bg-white ring-1 ring-line"
+                className="h-8 w-8 rounded-[10px] shrink-0 bg-white ring-1 ring-line object-contain"
               />
               {copy.nav.brand}
             </a>

@@ -267,7 +267,7 @@ export function RailNav({
           alt=""
           width={192}
           height={192}
-          className="h-9 w-9 shrink-0 rounded-[10px] bg-white ring-1 ring-line"
+          className="h-9 w-9 shrink-0 rounded-[10px] bg-white ring-1 ring-line object-contain"
         />
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-ink">{businessName}</p>

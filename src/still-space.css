@@ -32,7 +32,14 @@
    not the hand-drawn CatMark; the language pill loses its globe
    icon; and the decorative lines are gone by owner order (section
    and footer hairlines, step rules, the hero red rule, the featured
-   card's rust top bar, the animated underlines). */
+   card's rust top bar, the animated underlines).
+
+   GT-276: owner correction: the official logo is the CAT ONLY, no
+   blue disc and no white background. The brand files are now derived
+   from the cat-only cutout on transparency, and the surfaces styled
+   around the badge disc are fixed: the header tile drops the
+   disc-fill scale, the hero mascot keeps the cat's own aspect, and
+   the footer seal loses its circular disc holder entirely. */
 .ss {
     --paper: #EEF0EC;
     --ink: #1F2A37;
@@ -154,12 +161,10 @@
 .ss .brand-icon-img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    /* GT-276: the cat-only mark is transparent and wider than tall;
+       it sits inside the same tile with contain, no disc-fill scale. */
+    object-fit: contain;
     display: block;
-    /* GT-274: the decided badge's navy disc spans 89.06% of its
-       square frame; scaling by the reciprocal lets the disc fill
-       the tile edge to edge like the retired full-bleed mark did. */
-    transform: scale(1.123);
   }
 .ss .wordmark .dot { color: var(--seal); }
 .ss .nav-links {
@@ -335,7 +340,8 @@
 .ss .mascot {
     width: 56px; height: 56px;
     background: transparent;
-    border-radius: 50% 50% 50% 8px;
+    /* GT-276: the old disc border-radius is gone; the box is a plain
+       stage for the transparent cat-only mark. */
     display: flex; align-items: center; justify-content: center;
     animation: bob 8s var(--ease-loop) infinite;
     transition: transform 0.2s var(--ease-soft);
@@ -360,8 +366,10 @@
 /* GT-275: the hero mascot is the official cat badge image now, not
    the hand-drawn CatMark SVG (owner's logo completion order). It
    sits in the same .mascot box at the old mark's 46px width; the
-   bob animation on .mascot is unchanged. */
-.ss .mascot-img { width: 46px; height: 46px; display: block; }
+   bob animation on .mascot is unchanged.
+   GT-276: the mark is the cat-only cutout now; height follows the
+   cat's own aspect (1396x1257) instead of a forced square. */
+.ss .mascot-img { width: 46px; height: auto; display: block; }
 .ss .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; margin-top: var(--block-gap); }
 /* GT-275: the steps' top rules are removed (owner's decorative-line
    ban); the padding that followed them stays, so step tops hold
@@ -428,24 +436,21 @@
 .ss .foot-top { display: flex; justify-content: space-between; gap: 48px; flex-wrap: wrap; }
 .ss .foot-brand { max-width: 340px; }
 .ss .foot-brand p { margin-top: 12px; }
-/* GT-274: the footer seal is the decided cat badge now, held in the
-   same 40px box the SVG seal used. The badge's navy disc is scaled
-   to fill the circular holder edge to edge (see .brand-icon-img). */
+/* GT-274: the footer seal carried the decided cat badge in the
+   same 40px box the SVG seal used.
+   GT-276: the circular disc holder is removed by owner correction;
+   the box is just a 40px stage and the cat-only mark sits in it
+   directly on the footer ground, no disc, no mask, no scale. */
 .ss .seal-mark {
-    width: 40px; height: 40px; border-radius: 50%;
-    background: #ffffff;
-    border: 1px solid rgba(31, 42, 55, 0.08);
-    box-shadow: 0 6px 14px rgba(31, 42, 55, 0.14), 0 2px 4px rgba(31, 42, 55, 0.08);
+    width: 40px; height: 40px;
     margin-bottom: 16px;
-    overflow: hidden;
     display: flex; align-items: center; justify-content: center;
   }
 .ss .seal-mark-img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     display: block;
-    transform: scale(1.123);
   }
 .ss .foot-links { display: flex; gap: 48px; }
 .ss .foot-links h4 { font-family: var(--font-label); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--indigo); margin-bottom: 10px; }

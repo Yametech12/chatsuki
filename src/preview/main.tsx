@@ -215,7 +215,7 @@ createRoot(document.getElementById('root')!).render(
             alt=""
             width={192}
             height={192}
-            className="h-8 w-8 rounded-[10px] bg-white ring-1 ring-line"
+            className="h-8 w-8 rounded-[10px] bg-white ring-1 ring-line object-contain"
           />
           {copy.nav.brand}
         </p>
