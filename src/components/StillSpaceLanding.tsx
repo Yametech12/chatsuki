@@ -1,4 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  ChevronDown,
+  Compass,
+  Globe,
+  Monitor,
+  Store,
+  Tag,
+  User,
+  Zap,
+} from 'lucide-react';
 import type { SiteLanguage } from '../i18n/copy';
 import '../still-space.css';
 
@@ -204,52 +215,114 @@ export function StillSpaceLanding({
       <header className="nav">
         <div className="wrap nav-inner">
           <a className="wordmark" href="#top">
-            <img
-              src={brandIconSrc}
-              alt=""
-              width={192}
-              height={192}
-              style={{
-                height: 30,
-                width: 30,
-                borderRadius: 8,
-                verticalAlign: 'middle',
-                marginRight: 10,
-              }}
-            />
-            Chatsuki<span className="dot">.</span>
+            <span className="brand-icon-wrap">
+              <img
+                src={brandIconSrc}
+                alt=""
+                width={192}
+                height={192}
+                className="brand-icon-img"
+              />
+            </span>
+            <span>
+              Chatsuki<span className="dot">.</span>
+            </span>
           </a>
           <nav className="nav-links" aria-label="Primary">
-            <a href="#how">{t.navHow}</a>
-            <a href="#demo">{t.navDemo}</a>
-            <a href="#pricing">{t.navPricing}</a>
+            <a href="#how">
+              <Compass size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span>{t.navHow}</span>
+            </a>
+            <a href="#demo">
+              <Monitor size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span>{t.navDemo}</span>
+            </a>
+            <a href="#pricing">
+              <Tag size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span>{t.navPricing}</span>
+            </a>
           </nav>
           <div className="nav-toggles">
             <button
-              className="toggle-btn"
+              className="toggle-btn utility-pill"
               type="button"
               onClick={() => onLanguageChange(language === 'en' ? 'tl' : 'en')}
               aria-label={
                 language === 'en' ? 'Switch to Tagalog' : 'Switch to English'
               }
             >
-              <span className={language === 'en' ? 'on' : undefined}>EN</span>
-              {' | '}
-              <span className={language === 'tl' ? 'on' : undefined}>TL</span>
+              <Globe
+                size={13.5}
+                strokeWidth={1.75}
+                className="pill-icon"
+                aria-hidden="true"
+              />
+              <span className="pill-text">
+                <span className={language === 'en' ? 'on' : undefined}>EN</span>
+                <span className="pill-sep">|</span>
+                <span className={language === 'tl' ? 'on' : undefined}>TL</span>
+              </span>
+              <ChevronDown
+                size={12}
+                strokeWidth={2}
+                className="pill-chevron"
+                aria-hidden="true"
+              />
             </button>
             <button
-              className="toggle-btn"
+              className="toggle-btn utility-pill"
               type="button"
               aria-pressed={calm}
               onClick={() => setCalm((current) => !current)}
             >
-              {t.motionLabel} <span>{calm ? t.motionCalm : t.motionFull}</span>
+              <Zap
+                size={13.5}
+                strokeWidth={1.75}
+                className="pill-icon"
+                aria-hidden="true"
+              />
+              <span className="pill-text">
+                {t.motionLabel}{' '}
+                <strong>{calm ? t.motionCalm : t.motionFull}</strong>
+              </span>
             </button>
-            <button className="toggle-btn" type="button" onClick={onStartPilot}>
-              {loginLabel}
+            <button
+              className="toggle-btn utility-pill"
+              type="button"
+              onClick={onStartPilot}
+            >
+              {loginLabel === 'Log in' || loginLabel === 'Mag-log in' ? (
+                <User
+                  size={13.5}
+                  strokeWidth={1.75}
+                  className="pill-icon"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Store
+                  size={13.5}
+                  strokeWidth={1.75}
+                  className="pill-icon"
+                  aria-hidden="true"
+                />
+              )}
+              <span className="pill-text">{loginLabel}</span>
+              <ChevronDown
+                size={12}
+                strokeWidth={2}
+                className="pill-chevron"
+                aria-hidden="true"
+              />
             </button>
-            <a className="btn btn-solid" href="#demo">
-              {t.navCta}
+            <span className="nav-divider" aria-hidden="true" />
+            <a className="btn btn-solid nav-cta-btn" href="#demo">
+              <span>{t.navCta}</span>
+              <ArrowRight
+                size={14}
+                strokeWidth={2}
+                className="nav-cta-arrow"
+                aria-hidden="true"
+              />
             </a>
           </div>
         </div>

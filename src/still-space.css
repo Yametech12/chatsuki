@@ -86,30 +86,174 @@
 .ss .sec-sub { font-size: 17px; max-width: 560px; text-wrap: pretty; }
 .ss h3 { font-family: var(--font-display); font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.375rem); font-weight: 500; }
 .ss header.nav {
-    padding: 16px 0;
+    padding: 14px 0;
     border-bottom: 1px solid var(--hairline);
+    background: var(--paper);
   }
-.ss .nav-inner { display: flex; align-items: center; gap: 32px; }
-.ss .wordmark { font-family: var(--font-display); font-weight: 600; font-size: 26px; color: var(--ink); display: inline-flex; align-items: center; padding: 6px 0; }
+.ss header.nav .wrap { max-width: 1240px; }
+.ss .nav-inner {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 24px;
+  }
+.ss .wordmark {
+    justify-self: start;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 26px;
+    line-height: 1;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+    padding: 4px 0;
+  }
+.ss .brand-icon-wrap {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: #ffffff;
+    border: 1px solid rgba(31, 42, 55, 0.08);
+    box-shadow: 0 6px 14px rgba(31, 42, 55, 0.14), 0 2px 4px rgba(31, 42, 55, 0.08);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-soft);
+  }
+.ss .wordmark:hover .brand-icon-wrap {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px rgba(31, 42, 55, 0.18), 0 3px 6px rgba(31, 42, 55, 0.10);
+  }
+.ss .brand-icon-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
 .ss .wordmark .dot { color: var(--seal); }
-.ss .nav-links { display: flex; gap: 28px; margin-left: auto; }
-.ss .nav-links a { color: var(--ink); font-size: 15px; position: relative; display: inline-block; padding: 10px 0; }
+.ss .nav-links {
+    justify-self: center;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+  }
+.ss .nav-links a {
+    color: var(--ink);
+    font-family: var(--font-label);
+    font-size: 14px;
+    font-weight: 500;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 2px;
+    white-space: nowrap;
+    transition: color 0.2s var(--ease-soft);
+  }
+.ss .nav-links a svg {
+    color: var(--ink);
+    opacity: 0.72;
+    flex-shrink: 0;
+    transition: opacity 0.2s var(--ease-soft), color 0.2s var(--ease-soft);
+  }
+.ss .nav-links a:hover svg {
+    opacity: 1;
+    color: var(--seal);
+  }
 .ss .nav-links a::after {
-    content: ""; position: absolute; left: 0; bottom: 5px;
+    content: ""; position: absolute; left: 0; bottom: 3px;
     width: 100%; height: 2px; background: var(--seal);
     transform: scaleX(0); transform-origin: left;
     transition: transform 0.25s var(--ease-out);
   }
 .ss .nav-links a:hover::after { transform: scaleX(1); }
-.ss .nav-toggles { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ss .nav-toggles {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
 .ss .toggle-btn {
     background: none; border: none; cursor: pointer;
     font-family: var(--font-label);
-    font-size: 13px; font-weight: 500; letter-spacing: 0.05em; color: var(--ink);
-    min-height: 44px; display: inline-flex; align-items: center;
-    padding: 0 6px; white-space: nowrap;
+    font-size: 12.5px; font-weight: 500; letter-spacing: 0.01em; color: var(--ink);
+    min-height: 36px; display: inline-flex; align-items: center;
+    padding: 0 10px; white-space: nowrap;
+  }
+.ss .toggle-btn.utility-pill {
+    height: 34px;
+    min-height: 34px;
+    padding: 0 12px;
+    gap: 6px;
+    border-radius: 9999px;
+    border: 1px solid rgba(31, 42, 55, 0.14);
+    background: rgba(255, 255, 255, 0.68);
+    transition: background-color 0.2s var(--ease-soft), border-color 0.2s var(--ease-soft), box-shadow 0.2s var(--ease-soft), transform 0.2s var(--ease-out);
+  }
+.ss .toggle-btn.utility-pill:hover {
+    background: #ffffff;
+    border-color: rgba(31, 42, 55, 0.28);
+    box-shadow: 0 1px 3px rgba(31, 42, 55, 0.06);
+  }
+.ss .toggle-btn.utility-pill:active {
+    transform: translateY(0.5px);
+  }
+.ss .utility-pill .pill-icon {
+    color: var(--ink);
+    opacity: 0.72;
+    flex-shrink: 0;
+  }
+.ss .utility-pill .pill-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+.ss .utility-pill .pill-sep {
+    opacity: 0.35;
+  }
+.ss .utility-pill .pill-chevron {
+    opacity: 0.55;
+    flex-shrink: 0;
+  }
+.ss .utility-pill strong {
+    font-weight: 600;
   }
 .ss .toggle-btn .on { color: var(--seal); font-weight: 700; }
+.ss .nav-divider {
+    width: 1px;
+    height: 22px;
+    background: rgba(31, 42, 55, 0.14);
+    margin: 0 4px;
+    flex-shrink: 0;
+  }
+.ss .nav-cta-btn {
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 7px;
+    font-family: var(--font-label);
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    box-shadow: 0 2px 6px rgba(178, 58, 42, 0.22);
+    flex-shrink: 0;
+  }
+.ss .nav-cta-btn::after {
+    display: none;
+  }
+.ss .nav-cta-btn .nav-cta-arrow {
+    transition: transform 0.25s var(--ease-out);
+  }
+.ss .nav-cta-btn:hover .nav-cta-arrow {
+    transform: translateX(2px);
+  }
 .ss .btn {
     display: inline-block; font-family: var(--font-text);
     font-size: 16px; padding: 13px 26px; cursor: pointer; white-space: nowrap;
@@ -327,25 +471,40 @@
   .ss .vertical-col { display: none; }
   .ss .hero { grid-template-columns: minmax(0, 600px) 320px; }
 }
+@media (max-width: 1080px) {
+  .ss .nav-inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: 10px;
+  }
+  .ss .nav-links {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+    gap: 24px;
+    padding-top: 8px;
+    border-top: 1px solid var(--hairline);
+  }
+}
 @media (max-width: 900px) {
   .ss .hero { grid-template-columns: 1fr; }
   .ss .hero-copy { max-width: 640px; }
   .ss .hero-side { padding-top: 8px; }
   .ss .hero-desk { max-width: 340px; }
   .ss .steps, .ss .cards { grid-template-columns: 1fr; }
-  .ss .nav-inner { flex-wrap: wrap; }
-  .ss .nav-links { display: flex; order: 3; width: 100%; gap: 20px; padding-top: 4px; margin-top: 4px; border-top: 1px solid var(--hairline); }
-  .ss .nav-links a { font-size: 14px; }
+  .ss .nav-links a { font-size: 14px; min-height: 40px; }
   .ss .mascot-wrap { margin: 0 auto 24px; }
 }
 @media (max-width: 640px) {
   .ss header.nav { padding: 10px 0; }
-  .ss .nav-inner { flex-wrap: wrap; row-gap: 4px; }
-  .ss .nav-toggles { margin-left: auto; }
+  .ss .nav-inner { row-gap: 8px; }
+  .ss .nav-toggles { margin-left: auto; gap: 6px; flex-wrap: wrap; }
+  .ss .toggle-btn.utility-pill { min-height: 36px; padding: 0 10px; font-size: 12px; }
   /* The nav CTA duplicates the hero's own Try the demo button and the
      Demo nav link, both still on screen; dropping the duplicate on
-     small screens keeps the header to two rows plus the links row. */
-  .ss .nav-toggles .btn { display: none; }
+     small screens keeps the header compact and balanced. */
+  .ss .nav-divider, .ss .nav-toggles .btn { display: none; }
   .ss .hero-cta { flex-direction: column; align-items: stretch; }
   .ss .hero-cta .btn { text-align: center; }
   .ss .chat-frame { padding: 28px 20px 24px; }
