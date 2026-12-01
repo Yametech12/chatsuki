@@ -86,6 +86,12 @@
 .ss .sec-sub { font-size: 17px; max-width: 560px; text-wrap: pretty; }
 .ss h3 { font-family: var(--font-display); font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.375rem); font-weight: 500; }
 .ss header.nav {
+    /* GT-272: sticky on every width, matching the fixed-header feel
+       the mobile layout already had. Sticky keeps the header in flow,
+       so its height is reserved and the page does not jump. */
+    position: sticky;
+    top: 0;
+    z-index: 60;
     padding: 14px 0;
     border-bottom: 1px solid var(--hairline);
     background: var(--paper);
@@ -215,10 +221,6 @@
 .ss .utility-pill .pill-sep {
     opacity: 0.35;
   }
-.ss .utility-pill .pill-chevron {
-    opacity: 0.55;
-    flex-shrink: 0;
-  }
 .ss .utility-pill strong {
     font-weight: 600;
   }
@@ -296,12 +298,21 @@
 .ss .hero-note .price { color: var(--seal); }
 .ss .hero-side { padding-top: 84px; }
 .ss .hero-desk { max-width: 320px; border: 1px solid var(--hairline); background: #fff; box-shadow: var(--shadow-panel); padding: 22px 22px 18px; margin-top: 20px; }
-.ss .hero-desk-label { font-family: var(--font-label); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--indigo); margin-bottom: 14px; }
-.ss .hero-desk-q { font-size: 15px; background: var(--sand); padding: 10px 12px; border-radius: 4px; margin-bottom: 10px; animation: deskIn 0.5s var(--ease-out) 0.95s both; }
-.ss .hero-typing { margin: 2px 0 8px; opacity: 0; animation: heroTyping 1.15s var(--ease-soft) 1.55s both; }
-@keyframes heroTyping { 0% { opacity: 0; } 15% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
-.ss .hero-desk-a { font-size: 15px; line-height: 1.6; margin-bottom: 6px; animation: deskIn 0.55s var(--ease-out) 2.65s both; }
-@keyframes deskIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.ss .hero-desk-label { font-family: var(--font-label); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--indigo); margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ss .hero-desk-tag { font-size: 10px; letter-spacing: 0.12em; color: var(--seal); border: 1px solid var(--seal); border-radius: 9999px; padding: 2px 8px; white-space: nowrap; }
+/* GT-272: the hero exchange loops on one 11s cycle. The question
+   lands promptly, the typing beat is short, the answer follows, and
+   the completed exchange then holds on screen for most of the cycle;
+   only the brief fade at the end separates one loop from the next, so
+   the panel never sits blank. In calm / reduced-motion mode the
+   animations are switched off further down and the completed exchange
+   simply stands still. */
+.ss .hero-desk-q { font-size: 15px; background: var(--sand); padding: 10px 12px; border-radius: 4px; margin-bottom: 10px; animation: heroQ 11s var(--ease-loop) infinite; }
+.ss .hero-typing { margin: 2px 0 8px; opacity: 0; animation: heroTypingLoop 11s var(--ease-soft) infinite; }
+.ss .hero-desk-a { font-size: 15px; line-height: 1.6; margin-bottom: 6px; animation: heroA 11s var(--ease-loop) infinite; }
+@keyframes heroQ { 0% { opacity: 0; transform: translateY(8px); } 3% { opacity: 1; transform: translateY(0); } 90% { opacity: 1; } 96% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes heroTypingLoop { 0%, 8% { opacity: 0; } 12% { opacity: 1; } 20% { opacity: 1; } 24%, 100% { opacity: 0; } }
+@keyframes heroA { 0%, 22% { opacity: 0; transform: translateY(8px); } 28% { opacity: 1; transform: translateY(0); } 90% { opacity: 1; } 96% { opacity: 0; } 100% { opacity: 0; } }
 .ss .vertical-col {
     writing-mode: vertical-rl;
     text-orientation: upright;

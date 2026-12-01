@@ -1,1 +1,1 @@
-{"rewrites":[{"destination":"/desk.html","source":"/desk/:id"},{"destination":"/desk.html","source":"/desk"}]}
+{"rewrites":[{"destination":"/desk.html","source":"/desk/:id"},{"destination":"/desk.html","source":"/desk"},{"destination":"/index.html","source":"/((?!api/|desk|assets/|brand/|fonts/|src/|.*\\.).*)"}]}

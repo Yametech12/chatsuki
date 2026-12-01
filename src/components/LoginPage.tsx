@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, ArrowLeft, Check } from 'lucide-react';
-import type { SiteCopy, SiteLanguage } from '../i18n/copy';
+import type { LoginPlan, SiteCopy, SiteLanguage } from '../i18n/copy';
 import { isSupabaseConfigured } from '../lib/supabaseClient';
 import { isGoogleSignInEnabled, signInWithGoogle } from '../lib/auth';
 
@@ -10,6 +10,9 @@ interface LoginPageProps {
   trustItems: SiteCopy['hero']['trustItems'];
   brand: string;
   language: SiteLanguage;
+  /* GT-272: the plan chosen on the pricing cards, when the visitor
+     arrived from one. Null (header Log in) keeps the pilot wording. */
+  plan?: LoginPlan | null;
   onLanguageChange: (language: SiteLanguage) => void;
   onSuccess: (email: string, businessName: string) => void;
   onBack: () => void;
@@ -21,10 +24,12 @@ export function LoginPage({
   trustItems,
   brand,
   language,
+  plan,
   onLanguageChange,
   onSuccess,
   onBack,
 }: LoginPageProps) {
+  const planCopy = copy.plans[plan ?? 'pilot'];
   // GT-257 Phase 1: the sample values are placeholders only (copy
   // businessPlaceholder / emailPlaceholder). They used to be prefilled
   // state values, which read as a real account in a clean session.
@@ -147,10 +152,10 @@ export function LoginPage({
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-16">
         <div className="w-full max-w-md rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_28px_72px_-16px_rgba(82,32,129,0.26)] transition-[border-color] duration-state ease-press hover:border-accent/35">
           <p className="text-xs font-semibold uppercase tracking-eyebrow text-muted">
-            {copy.eyebrow}
+            {planCopy.eyebrow}
           </p>
-          <h1 className="mt-2 text-3xl font-semibold text-ink">{copy.heading}</h1>
-          <p className="mt-3 text-sm leading-relaxed text-muted">{copy.subtitle}</p>
+          <h1 className="mt-2 text-3xl font-semibold text-ink">{planCopy.heading}</h1>
+          <p className="mt-3 text-sm leading-relaxed text-muted">{planCopy.subtitle}</p>
 
           <form onSubmit={handleContinue} className="mt-6 space-y-4">
             <div>

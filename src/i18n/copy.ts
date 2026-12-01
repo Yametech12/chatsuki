@@ -1,5 +1,9 @@
 export type SiteLanguage = 'en' | 'tl';
 
+/* GT-272: the pricing card a visitor tapped, threaded into the login
+   view so its copy quotes the plan they actually picked. */
+export type LoginPlan = 'pilot' | 'deposit' | 'regular';
+
 export interface ProblemItem {
   problem: string;
   fix: string;
@@ -128,6 +132,11 @@ export interface SiteCopy {
     eyebrow: string;
     heading: string;
     subtitle: string;
+    plans: {
+      pilot: { eyebrow: string; heading: string; subtitle: string };
+      deposit: { eyebrow: string; heading: string; subtitle: string };
+      regular: { eyebrow: string; heading: string; subtitle: string };
+    };
     businessLabel: string;
     businessPlaceholder: string;
     emailLabel: string;
@@ -247,6 +256,11 @@ export interface SiteCopy {
         pending: string;
       };
     };
+  };
+  notFound: {
+    heading: string;
+    body: string;
+    homeLabel: string;
   };
   legal: {
     privacyTitle: string;
@@ -508,6 +522,26 @@ export const EN_COPY: SiteCopy = {
     heading: 'Log in with Google',
     subtitle:
       'Sign in to connect your Facebook Page, Google Calendar & Sheet, and Telegram alerts. Logging in is free, and you pay only when you confirm your ₱5,500 pilot.',
+    plans: {
+      pilot: {
+        eyebrow: 'Pilot dashboard access',
+        heading: 'Log in with Google',
+        subtitle:
+          'Sign in to connect your Facebook Page, Google Calendar & Sheet, and Telegram alerts. Logging in is free, and you pay only when you confirm your ₱5,500 pilot.',
+      },
+      deposit: {
+        eyebrow: 'Reserve your pilot slot',
+        heading: 'Log in with Google',
+        subtitle:
+          'Sign in to connect your Facebook Page, Google Calendar & Sheet, and Telegram alerts. Logging in is free. You picked the deposit: ₱2,750 now to hold your pilot slot, and the remaining ₱2,750 only at the live walkthrough, once you have seen the bot replying on your Page.',
+      },
+      regular: {
+        eyebrow: 'Regular setup access',
+        heading: 'Log in with Google',
+        subtitle:
+          'Sign in to connect your Facebook Page, Google Calendar & Sheet, and Telegram alerts. Logging in is free, and you pay only when you confirm your ₱12,000 regular setup.',
+      },
+    },
     businessLabel: 'Business name',
     businessPlaceholder: 'e.g. Kape Kalma Cafe',
     emailLabel: 'Google account email',
@@ -633,6 +667,11 @@ export const EN_COPY: SiteCopy = {
         pending: 'Pending',
       },
     },
+  },
+  notFound: {
+    heading: 'This page could not be found',
+    body: 'The link may be old, or the page may have moved. Head back to the Chatsuki home page.',
+    homeLabel: 'Back to home',
   },
   legal: {
     privacyTitle: 'Privacy Policy',
@@ -904,6 +943,26 @@ export const TL_COPY: SiteCopy = {
     heading: 'Mag-log in gamit ang Google',
     subtitle:
       'Mag-log in para ikonekta ang Facebook Page, Google Calendar & Sheet, at mga alerto sa Telegram mo. Libre ang pag-log in, at magbabayad ka lang kapag kinumpirma mo ang ₱5,500 pilot.',
+    plans: {
+      pilot: {
+        eyebrow: 'Pagpasok sa pilot dashboard',
+        heading: 'Mag-log in gamit ang Google',
+        subtitle:
+          'Mag-log in para ikonekta ang Facebook Page, Google Calendar & Sheet, at mga alerto sa Telegram mo. Libre ang pag-log in, at magbabayad ka lang kapag kinumpirma mo ang ₱5,500 pilot.',
+      },
+      deposit: {
+        eyebrow: 'I-reserve ang pilot slot mo',
+        heading: 'Mag-log in gamit ang Google',
+        subtitle:
+          'Mag-log in para ikonekta ang Facebook Page, Google Calendar & Sheet, at mga alerto sa Telegram mo. Libre ang pag-log in. Pinili mo ang deposit: ₱2,750 ngayon para ma-hold ang pilot slot mo, at ang natitirang ₱2,750 ay sa live walkthrough lang, kapag nakita mo nang sumasagot ang bot sa Page mo.',
+      },
+      regular: {
+        eyebrow: 'Pagpasok sa regular setup',
+        heading: 'Mag-log in gamit ang Google',
+        subtitle:
+          'Mag-log in para ikonekta ang Facebook Page, Google Calendar & Sheet, at mga alerto sa Telegram mo. Libre ang pag-log in, at magbabayad ka lang kapag kinumpirma mo ang ₱12,000 regular setup mo.',
+      },
+    },
     businessLabel: 'Pangalan ng negosyo',
     businessPlaceholder: 'hal. Kape Kalma Cafe',
     emailLabel: 'Email ng Google account',
@@ -1030,13 +1089,18 @@ export const TL_COPY: SiteCopy = {
       },
     },
   },
+  notFound: {
+    heading: 'Hindi makita ang page na ito',
+    body: 'Baka luma na ang link, o nalipat na ang page. Bumalik sa home page ng Chatsuki.',
+    homeLabel: 'Bumalik sa home',
+  },
   legal: {
     privacyTitle: 'Patakaran sa Privacy',
     termsTitle: 'Mga Tuntunin ng Serbisyo',
     closeBtn: 'Isara',
     privacyParagraphs: [
       'Kumokonekta lang si Chatsuki sa Facebook Page, Google account, at Telegram chat na pinayagan mo sa ilalim ng sarili mong pangalan.',
-      'Hindi namin nakikita o sine-save ang mga password mo. Ang detalye ng booking ng customer (pangalan, mobile number, at napiling schedule) ay direkta sa sarili mong Google Sheet, Google Calendar, at Telegram alert channel napupunta.',
+      'Hindi namin nakikita o sine-save ang mga password mo. Ang detalye ng booking ng customer (pangalan, mobile number, at napiling schedule) ay direktang napupunta sa sarili mong Google Sheet, Google Calendar, at Telegram alert channel.',
       'Pwedeng i-disconnect si Chatsuki kahit kailan sa Facebook Settings at sa Google Account mo. Para sa mga tanong, mag-email sa epimetheus.support@gmail.com.',
     ],
     termsParagraphs: [

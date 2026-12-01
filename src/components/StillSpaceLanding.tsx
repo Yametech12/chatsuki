@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
-  ChevronDown,
   Compass,
   Globe,
   Monitor,
@@ -10,7 +9,7 @@ import {
   User,
   Zap,
 } from 'lucide-react';
-import type { SiteLanguage } from '../i18n/copy';
+import type { LoginPlan, SiteLanguage } from '../i18n/copy';
 import '../still-space.css';
 
 /*
@@ -55,6 +54,7 @@ const strings: Record<SiteLanguage, Record<string, string>> = {
     demoHead: 'Try the demo',
     demoSub: 'This is a scripted demo chat with Chatsuki, using our fictional demo café, Kape Kalma. A customer asks the hours, books a table, and Chatsuki saves the lead.',
     chatHead: 'Kape Kalma · Messenger',
+    demoTag: 'Demo',
     whoCustomer: 'Customer', whoChatsuki: 'Chatsuki',
     bubble1: 'Hi! What time do you open?',
     bubble2: 'Hello! Kape Kalma opens at 8 in the morning and closes at 9 in the evening. Would you like to book a table?',
@@ -67,8 +67,8 @@ const strings: Record<SiteLanguage, Record<string, string>> = {
     pricingHead: 'Pricing',
     pricingSub: 'Pay once. No monthly fee. Pick where to start.',
     priceDesc1: 'Page connected, hours, prices, and bookings loaded, dashboard ready, at the pilot price.',
-    priceDesc2: 'Pay the deposit now to hold your pilot slot. Pay the remaining ₱2,750 when setup starts.',
-    priceDesc3: 'The same setup, at the regular price.',
+    priceDesc2: 'Pay the deposit now to hold your pilot slot. The remaining ₱2,750 is due only at the live walkthrough, once you have seen the bot replying on your Page.',
+    priceDesc3: 'The same setup as the pilot, at the regular price: Page connected, hours, prices, and bookings loaded, dashboard ready, paid once in full.',
     priceCta1: 'Start with the pilot', priceCta2: 'Reserve my slot', priceCta3: 'Book regular setup',
   },
   tl: {
@@ -94,6 +94,7 @@ const strings: Record<SiteLanguage, Record<string, string>> = {
     demoHead: 'Subukan ang demo',
     demoSub: 'Scripted demo chat ito kay Chatsuki, gamit ang fictional demo café naming Kape Kalma. Nagtanong ang customer ng oras, nag-book ng mesa, at sine-save ni Chatsuki ang lead.',
     chatHead: 'Kape Kalma · Messenger',
+    demoTag: 'Demo',
     whoCustomer: 'Customer', whoChatsuki: 'Chatsuki',
     bubble1: 'Hi! Anong oras kayo nagbubukas?',
     bubble2: 'Hello! Nagbubukas ang Kape Kalma ng 8 ng umaga at nagsasara ng 9 ng gabi. Gusto mo bang mag-book ng mesa?',
@@ -106,8 +107,8 @@ const strings: Record<SiteLanguage, Record<string, string>> = {
     pricingHead: 'Presyo',
     pricingSub: 'Bayad nang isang beses. Walang buwanang bayad. Piliin kung saan magsisimula.',
     priceDesc1: 'Naka-connect ang Page, naka-load ang oras, presyo, at booking, handa ang dashboard, sa presyong pilot.',
-    priceDesc2: 'Bayaran ang deposit ngayon para ma-hold ang pilot slot mo. Bayaran ang natitirang ₱2,750 kapag nagsimula na ang setup.',
-    priceDesc3: 'Parehong setup, sa regular na presyo.',
+    priceDesc2: 'Bayaran ang deposit ngayon para ma-hold ang pilot slot mo. Ang natitirang ₱2,750 ay babayaran lang sa live walkthrough, kapag nakita mo nang sumasagot ang bot sa Page mo.',
+    priceDesc3: 'Parehong setup tulad ng pilot, sa regular na presyo: naka-connect ang Page, naka-load ang oras, presyo, at booking, handa ang dashboard, bayad nang isang beses nang buo.',
     priceCta1: 'Simulan sa pilot', priceCta2: 'I-reserve ang slot ko', priceCta3: 'Mag-book ng regular setup',
   },
 };
@@ -135,7 +136,9 @@ function CatMark({ size, seal }: { size: number; seal?: boolean }) {
 export interface StillSpaceLandingProps {
   language: SiteLanguage;
   onLanguageChange: (language: SiteLanguage) => void;
-  onStartPilot: () => void;
+  /* GT-272: pricing buttons pass the plan they were tapped from; the
+     header Log in entry passes no plan and keeps the pilot default. */
+  onStartPilot: (plan?: LoginPlan) => void;
   loginLabel: string;
   privacyLabel: string;
   termsLabel: string;
@@ -262,12 +265,6 @@ export function StillSpaceLanding({
                 <span className="pill-sep">|</span>
                 <span className={language === 'tl' ? 'on' : undefined}>TL</span>
               </span>
-              <ChevronDown
-                size={12}
-                strokeWidth={2}
-                className="pill-chevron"
-                aria-hidden="true"
-              />
             </button>
             <button
               className="toggle-btn utility-pill"
@@ -289,7 +286,7 @@ export function StillSpaceLanding({
             <button
               className="toggle-btn utility-pill"
               type="button"
-              onClick={onStartPilot}
+              onClick={() => onStartPilot()}
             >
               {loginLabel === 'Log in' || loginLabel === 'Mag-log in' ? (
                 <User
@@ -307,12 +304,6 @@ export function StillSpaceLanding({
                 />
               )}
               <span className="pill-text">{loginLabel}</span>
-              <ChevronDown
-                size={12}
-                strokeWidth={2}
-                className="pill-chevron"
-                aria-hidden="true"
-              />
             </button>
             <span className="nav-divider" aria-hidden="true" />
             <a className="btn btn-solid nav-cta-btn" href="#demo">
@@ -358,7 +349,10 @@ export function StillSpaceLanding({
                 <div className="mascot-shadow" />
               </div>
               <div className="hero-desk" aria-hidden="true">
-                <p className="hero-desk-label">{t.chatHead}</p>
+                <p className="hero-desk-label">
+                  <span>{t.chatHead}</span>
+                  <span className="hero-desk-tag">{t.demoTag}</span>
+                </p>
                 <p className="hero-desk-q">{t.bubble1}</p>
                 <p className="typing hero-typing">
                   <span />
@@ -463,7 +457,7 @@ export function StillSpaceLanding({
                 <p className="price-figure">₱5,500</p>
                 <p className="price-kind">one-time</p>
                 <p>{t.priceDesc1}</p>
-                <button className="btn btn-solid" type="button" onClick={onStartPilot}>
+                <button className="btn btn-solid" type="button" onClick={() => onStartPilot('pilot')}>
                   {t.priceCta1}
                 </button>
               </div>
@@ -472,7 +466,7 @@ export function StillSpaceLanding({
                 <p className="price-figure">₱2,750</p>
                 <p className="price-kind">deposit</p>
                 <p>{t.priceDesc2}</p>
-                <button className="btn btn-outline" type="button" onClick={onStartPilot}>
+                <button className="btn btn-outline" type="button" onClick={() => onStartPilot('deposit')}>
                   {t.priceCta2}
                 </button>
               </div>
@@ -481,7 +475,7 @@ export function StillSpaceLanding({
                 <p className="price-figure">₱12,000</p>
                 <p className="price-kind">one-time</p>
                 <p>{t.priceDesc3}</p>
-                <button className="btn btn-outline" type="button" onClick={onStartPilot}>
+                <button className="btn btn-outline" type="button" onClick={() => onStartPilot('regular')}>
                   {t.priceCta3}
                 </button>
               </div>
@@ -498,7 +492,9 @@ export function StillSpaceLanding({
                 <CatMark size={26} seal />
               </div>
               <a className="wordmark" href="#top">
-                Chatsuki<span className="dot">.</span>
+                <span>
+                  Chatsuki<span className="dot">.</span>
+                </span>
               </a>
               <p>{t.footBrand}</p>
             </div>

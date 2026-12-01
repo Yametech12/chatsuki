@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { StillSpaceLanding } from './components/StillSpaceLanding';
-import { getCopy, type SiteLanguage } from './i18n/copy';
+import { getCopy, type LoginPlan, type SiteLanguage } from './i18n/copy';
 import { isSupabaseConfigured, supabaseClient } from './lib/supabaseClient';
 import { getSession, onSessionChange, signOutSupabase } from './lib/auth';
 import { getOwnBusiness } from './lib/data';
@@ -31,6 +31,21 @@ function ViewFallback() {
 
 type AppView = 'landing' | 'login' | 'dashboard';
 
+/*
+  GT-272: branded 404. vercel.json now rewrites unknown paths to the
+  SPA entry (scoped so /api, /desk, and real files never match), so a
+  direct visit to a path that is not a known view renders the branded
+  not-found view below instead of Vercel's platform page. The app's
+  own views all live at the root; login and dashboard are state, not
+  paths.
+*/
+const KNOWN_PATHS = new Set(['/', '/index.html']);
+
+function isUnknownPath(): boolean {
+  if (typeof window === 'undefined') return false;
+  return !KNOWN_PATHS.has(window.location.pathname);
+}
+
 const LANGUAGE_STORAGE_KEY = 'chatsuki_lang';
 
 function readInitialLanguage(): SiteLanguage {
@@ -58,6 +73,10 @@ export default function App() {
   const [signedIn, setSignedIn] = useState(false);
   const [liveSheet, setLiveSheet] = useState<PriceSheetItem[] | null>(null);
   const [legalDoc, setLegalDoc] = useState<'privacy' | 'terms' | null>(null);
+  // GT-272: the plan picked on a pricing card, carried into the login
+  // view. Null when the visitor came from the header Log in entry.
+  const [loginPlan, setLoginPlan] = useState<LoginPlan | null>(null);
+  const [unknownPath] = useState<boolean>(isUnknownPath);
 
   const copy = getCopy(language);
 
@@ -112,16 +131,86 @@ export default function App() {
     }
   };
 
-  const openLogin = () => {
+  const openLogin = (plan?: LoginPlan) => {
     // GT-233 defect fix: once the demo sign-in has happened, the entry
     // points lead to the Dashboard instead of asking for a login again.
     if (signedIn) {
       setView('dashboard');
     } else {
+      // GT-272: remember which pricing card (if any) brought the
+      // visitor here so the login copy quotes that plan.
+      setLoginPlan(plan ?? null);
       setView('login');
     }
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
+
+  if (unknownPath) {
+    return (
+      <div className="min-h-screen bg-canvas text-ink flex flex-col">
+        <header className="border-b border-line bg-surface/92 backdrop-blur-md">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+            <a
+              href="/"
+              className="inline-flex items-center gap-2.5 font-serif text-lg font-semibold tracking-tight text-ink"
+            >
+              <img
+                src="/brand/icon-192.png"
+                alt=""
+                width={192}
+                height={192}
+                className="h-8 w-8 rounded-[10px] shrink-0 bg-white ring-1 ring-line"
+              />
+              {copy.nav.brand}
+            </a>
+            <div
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas p-1"
+              role="group"
+              aria-label={copy.nav.languageAria}
+            >
+              <button
+                type="button"
+                onClick={() => handleLanguageChange('en')}
+                aria-pressed={language === 'en'}
+                className={`min-h-[44px] min-w-[44px] rounded-full px-3 py-2 text-xs font-semibold cursor-pointer ${
+                  language === 'en'
+                    ? 'border border-accent/65 bg-card text-accent'
+                    : 'border border-transparent text-muted hover:text-ink'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLanguageChange('tl')}
+                aria-pressed={language === 'tl'}
+                className={`min-h-[44px] min-w-[44px] rounded-full px-3 py-2 text-xs font-semibold cursor-pointer ${
+                  language === 'tl'
+                    ? 'border border-accent/65 bg-card text-accent'
+                    : 'border border-transparent text-muted hover:text-ink'
+                }`}
+              >
+                TL
+              </button>
+            </div>
+          </div>
+        </header>
+        <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-16">
+          <div className="w-full max-w-md rounded-3xl border border-line bg-card p-6 sm:p-8 text-center shadow-[0_28px_72px_-16px_rgba(82,32,129,0.26)]">
+            <h1 className="text-3xl font-semibold text-ink">{copy.notFound.heading}</h1>
+            <p className="mt-3 text-sm leading-relaxed text-muted">{copy.notFound.body}</p>
+            <a
+              href="/"
+              className="mt-6 inline-flex min-h-[48px] items-center rounded-full bg-accent px-6 py-3 text-sm font-semibold text-accent-ink hover:bg-accent-hover"
+            >
+              {copy.notFound.homeLabel}
+            </a>
+          </div>
+        </main>
+        <p className="pb-8 text-center text-sm text-muted">Made by Mohammad Sidique Ibrahim</p>
+      </div>
+    );
+  }
 
   if (view === 'login') {
     return (
@@ -132,6 +221,7 @@ export default function App() {
         trustItems={copy.hero.trustItems}
         brand={copy.nav.brand}
         language={language}
+        plan={loginPlan}
         onLanguageChange={handleLanguageChange}
         onBack={() => setView('landing')}
         onSuccess={(email, bizName) => {
@@ -155,6 +245,7 @@ export default function App() {
           trustItems={copy.hero.trustItems}
           brand={copy.nav.brand}
           language={language}
+          plan={loginPlan}
           onLanguageChange={handleLanguageChange}
           onBack={() => setView('landing')}
           onSuccess={(email, bizName) => {
