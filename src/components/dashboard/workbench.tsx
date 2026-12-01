@@ -300,7 +300,10 @@ export function RailNav({
           );
         })}
       </nav>
-      <div className="mt-auto border-t border-line pt-4">
+      {/* GT-275: the hairline above the rail's account block is
+          removed (owner's decorative-line ban); the auto margin and
+          padding keep the block grouped at the rail's foot. */}
+      <div className="mt-auto pt-4">
         <p className="truncate text-xs text-muted">{userEmail}</p>
         <button
           type="button"

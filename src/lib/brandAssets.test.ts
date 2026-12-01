@@ -10,6 +10,11 @@ import { fileURLToPath } from 'node:url';
   header, footer, and chat widget components. These tests fail if a
   future edit drops an asset, a reference, or the palette tokens the
   mark's colors were sampled into.
+
+  GT-275 re-pin: the mark changed to the official cat badge (GT-274)
+  and the owner ordered the app palette unified with the Still Space
+  landing tokens, so the palette pins below now carry the unified
+  Still Space values instead of the retired bubble-mark sampling.
 */
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -58,12 +63,12 @@ test('theme tokens carry the brand mark palette', () => {
   const css = readRepoFile('src/index.css');
   for (const token of [
     '--color-canvas: #FFFFFF',
-    '--color-ink: #221243',
-    '--color-brand-blue: #4459F4',
-    '--color-brand-sky: #59A6F1',
-    '--color-brand-violet: #8437DC',
-    '--color-brand-magenta: #DC1494',
-    '--color-brand-deep: #522081',
+    '--color-ink: #1F2A37',
+    '--color-brand-blue: #33506B',
+    '--color-brand-sky: #7A97AC',
+    '--color-brand-violet: #27405A',
+    '--color-brand-magenta: #B23A2A',
+    '--color-brand-deep: #1F2A37',
   ]) {
     assert.ok(css.includes(token), `index.css is missing token ${token}`);
   }

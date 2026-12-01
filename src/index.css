@@ -82,36 +82,40 @@
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Palette by job (GT-239: the GT-237 brand palette on a white canvas) */
+  /* Palette by job. GT-275 (owner order, addition 3): the app
+     surfaces are unified with the Still Space landing tokens
+     (src/still-space.css): paper ground, ink text, seal rust-red
+     actions. The GT-237/GT-239 purple family is retired. Canvas
+     stays white: white cards and panels sit on the paper surface,
+     the same composition as the landing. */
   --color-canvas: #FFFFFF;
-  --color-surface: #F6F3FC;
+  --color-surface: #EEF0EC;
   --color-card: #FFFFFF;
-  --color-line: #DFD8F0;
-  --color-ink: #221243;
-  --color-muted: #5C5480;
-  --color-accent: #522081;
-  --color-accent-hover: #43196B;
+  --color-line: #D9DDD8;
+  --color-ink: #1F2A37;
+  --color-muted: #5B6773;
+  --color-accent: #B23A2A;
+  --color-accent-hover: #93301F;
   --color-accent-ink: #FFFFFF;
   /* Text tones for the one full-bleed accent ground (the demo stage,
-     GT-242). White on #522081 measures 11.16:1; the muted lavender
-     #DAD3F2 measures 7.75:1 on it. Both pass AA for normal text. */
+     GT-242). White on the seal red passes AA for normal text; the
+     muted tone is a light rust tint of the same family. */
   --color-on-accent: #FFFFFF;
-  --color-on-accent-muted: #DAD3F2;
+  --color-on-accent-muted: #F0D9D3;
   /* Warning stays a warm terracotta, the one warm note against the white
      field; #AE4E2C measures 5.35:1 on canvas and card, 4.87:1 on surface. */
   --color-warning: #AE4E2C;
 
-  /* Brand colors, sampled from the mascot itself (GT-239: the rainbow
-     gradient is retired by owner order; the palette is flat now).
-     Deep purple is the mascot's eye and the site's primary; royal blue
-     is the mascot's wink and the secondary. Sky, violet, and magenta
-     remain only as named samples of the original artwork; no gradient
-     token exists anymore, and no element paints a gradient. */
-  --color-brand-blue: #4459F4;
-  --color-brand-sky: #59A6F1;
-  --color-brand-violet: #8437DC;
-  --color-brand-magenta: #DC1494;
-  --color-brand-deep: #522081;
+  /* Brand colors. GT-275: remapped into the Still Space family.
+     Blue and violet become the landing's indigo steps (the connection
+     wire and status stamps read them), magenta becomes the seal red,
+     and deep becomes the ink (the widget scrim and the hairline mix
+     read it). No element paints a gradient. */
+  --color-brand-blue: #33506B;
+  --color-brand-sky: #7A97AC;
+  --color-brand-violet: #27405A;
+  --color-brand-magenta: #B23A2A;
+  --color-brand-deep: #1F2A37;
 
   /* Type scale by job (values as used in code today) */
   --text-display-hero: 4.5rem;
@@ -167,27 +171,28 @@
   --radius-card: 1.5rem;
   --radius-pill: 9999px;
 
-  /* Elevation by job (GT-239: soft violet-tinted shadows on white,
-     the brand deep purple at low alpha instead of black) */
-  --shadow-card: 0 20px 50px -16px rgba(82, 32, 129, 0.14);
-  --shadow-card-raised: 0 28px 72px -16px rgba(82, 32, 129, 0.18);
-  --shadow-modal: 0 28px 72px rgba(82, 32, 129, 0.25);
+  /* Elevation by job. GT-275: shadows are cast in the landing's ink
+     tone (rgba(31, 42, 55, ...)), the same family as the landing's
+     panel and card shadows; the violet tint is retired. */
+  --shadow-card: 0 20px 50px -16px rgba(31, 42, 55, 0.14);
+  --shadow-card-raised: 0 28px 72px -16px rgba(31, 42, 55, 0.18);
+  --shadow-modal: 0 28px 72px rgba(31, 42, 55, 0.25);
   /* GT-242 button craft: the primary action carries a physical bottom
-     edge in the darker step of its own color; the press collapses the
-     edge as the button travels down onto it. One shadow token for the
-     resting state, one for the pressed state, shared by .btn-primary
-     and the hand-rolled primary buttons in the hero and demo. */
-  --shadow-press: 0 2px 0 0 #43196B, 0 14px 28px -12px rgba(82, 32, 129, 0.38);
-  --shadow-press-active: 0 0 0 0 #43196B, 0 4px 10px -6px rgba(82, 32, 129, 0.3);
+     edge in the darker step of its own color (GT-275: the seal-deep
+     step); the press collapses the edge as the button travels down
+     onto it. One shadow token for the resting state, one for the
+     pressed state, shared by .btn-primary and the hand-rolled primary
+     buttons in the hero and demo. */
+  --shadow-press: 0 2px 0 0 #93301F, 0 14px 28px -12px rgba(31, 42, 55, 0.38);
+  --shadow-press-active: 0 0 0 0 #93301F, 0 4px 10px -6px rgba(31, 42, 55, 0.3);
   /* GT-243 stage shadow: the demo's two white instruments sit on the
-     flat accent ground, where a purple-tinted shadow is the same hue
-     as the ground and disappears. The stage shadow is cast in the ink
-     tone instead, deep and neutral-violet, so the instruments read as
-     lit objects on a stage rather than panels pasted on a band. */
+     flat accent ground, where a same-hue shadow disappears. The stage
+     shadow is cast in the ink tone instead, so the instruments read
+     as lit objects on a stage rather than panels pasted on a band. */
   --shadow-stage:
-    0 1px 2px rgba(34, 18, 67, 0.28),
-    0 24px 48px -16px rgba(34, 18, 67, 0.52),
-    0 56px 104px -40px rgba(34, 18, 67, 0.38);
+    0 1px 2px rgba(31, 42, 55, 0.28),
+    0 24px 48px -16px rgba(31, 42, 55, 0.52),
+    0 56px 104px -40px rgba(31, 42, 55, 0.38);
 
   /* Motion: easing by job */
   --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
@@ -314,9 +319,9 @@
   /* Interaction-state recipes for component roles to consume.
      Each carries rest, hover, active, and focus-visible states on the
      shared state duration and press easing; no raw values cross this boundary. */
-  /* Primary action: solid deep purple with white text (GT-239: the
-     gradient recipe is retired by owner order). White on #522081
-     measures 11.16:1, well past AA for normal text. */
+  /* Primary action: solid accent with white text (GT-239: the
+     gradient recipe is retired by owner order; GT-275: the accent is
+     the Still Space seal red, and white on it passes AA). */
   .btn-primary {
     min-height: var(--spacing-tap-primary);
     min-width: var(--spacing-tap-min);

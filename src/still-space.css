@@ -24,7 +24,15 @@
    pills rise to the 44px tap-target floor at every width; and the nav
    CTA rules move under .nav-toggles so their inline-flex centering
    outranks the generic .btn inline-block (the cascade had left the
-   CTA label and arrow stacked in the button's bottom half). */
+   CTA label and arrow stacked in the button's bottom half).
+
+   GT-275: the header rides the section rail (F1); the sticky phone
+   header collapses to a single 65px row of brand, language pill,
+   and demo CTA (F3); the hero mascot is the official badge image,
+   not the hand-drawn CatMark; the language pill loses its globe
+   icon; and the decorative lines are gone by owner order (section
+   and footer hairlines, step rules, the hero red rule, the featured
+   card's rust top bar, the animated underlines). */
 .ss {
     --paper: #EEF0EC;
     --ink: #1F2A37;
@@ -64,9 +72,10 @@
   }
 .ss .skip-link:focus { top: 12px; color: #fff; }
 .ss .wrap { max-width: 1120px; margin: 0 auto; padding: 0 clamp(24px, 4vw, 48px); }
-.ss section { padding: var(--section-pad) 0; border-top: 1px solid var(--hairline); }
+/* GT-275: section divider hairlines removed (owner's decorative-line
+   ban). Sections separate by spacing and ground changes alone. */
+.ss section { padding: var(--section-pad) 0; }
 .ss #hero { padding-top: clamp(56px, 7vw, 96px); padding-bottom: clamp(64px, 8vw, 96px); }
-.ss section:first-of-type { border-top: none; }
 .ss .eyebrow {
     font-family: var(--font-label);
     font-size: 12px; font-weight: 600;
@@ -103,7 +112,8 @@
     border-bottom: 1px solid var(--hairline);
     background: var(--paper);
   }
-.ss header.nav .wrap { max-width: 1240px; }
+/* GT-275 (F1): the header wrap no longer overrides to 1240px; the
+   header content rides the same 1120px rail as every section. */
 .ss .nav-inner {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
@@ -181,13 +191,8 @@
     opacity: 1;
     color: var(--seal);
   }
-.ss .nav-links a::after {
-    content: ""; position: absolute; left: 0; bottom: 3px;
-    width: 100%; height: 2px; background: var(--seal);
-    transform: scaleX(0); transform-origin: left;
-    transition: transform 0.25s var(--ease-out);
-  }
-.ss .nav-links a:hover::after { transform: scaleX(1); }
+/* GT-275: the nav links' animated underline is removed (owner's
+   decorative-line ban). Hover keeps the icon color shift. */
 .ss .nav-toggles {
     justify-self: end;
     display: flex;
@@ -247,7 +252,9 @@
 /* GT-274: scoped under .nav-toggles so this rule's inline-flex
    outranks .ss .btn's inline-block later in the file; without the
    extra specificity the label and arrow laid out as inline boxes
-   and sat in the button's bottom half, the arrow below the box. */
+   and sat in the button's bottom half, the arrow below the box.
+   GT-275: the ::after override that sat beside this rule is gone
+   with the .btn::after underline it suppressed. */
 .ss .nav-toggles .nav-cta-btn {
     height: 38px;
     padding: 0 18px;
@@ -262,9 +269,6 @@
     gap: 7px;
     box-shadow: 0 2px 6px rgba(178, 58, 42, 0.22);
     flex-shrink: 0;
-  }
-.ss .nav-toggles .nav-cta-btn::after {
-    display: none;
   }
 .ss .nav-cta-btn .nav-cta-arrow {
     transition: transform 0.25s var(--ease-out);
@@ -284,13 +288,8 @@
 .ss .btn-solid:hover { background: var(--seal-deep); border-color: var(--seal-deep); }
 .ss .btn-outline { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
 .ss .btn-outline:hover { background: rgba(31, 42, 55, 0.05); }
-.ss .btn::after {
-    content: ""; position: absolute; left: 26px; right: 26px; bottom: 9px;
-    height: 2px; background: currentColor;
-    transform: scaleX(0); transform-origin: left;
-    transition: transform 0.3s var(--ease-out);
-  }
-.ss .btn:hover::after { transform: scaleX(1); }
+/* GT-275: the buttons' animated underline is removed (owner's
+   decorative-line ban). Hover keeps the lift and color shift. */
 .ss .hero { display: grid; grid-template-columns: minmax(0, 600px) 320px auto; gap: 32px; align-items: start; }
 .ss .hero-copy { max-width: 600px; animation: riseIn 0.6s var(--ease-out) both; }
 .ss .hero .eyebrow { margin-bottom: 28px; }
@@ -299,13 +298,8 @@
     font-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.125rem); line-height: 1.25; font-weight: 500;
     margin-bottom: 4px;
   }
-.ss .red-rule {
-    height: 1px; width: 220px; background: var(--seal);
-    margin: 12px 0 28px;
-    transform-origin: left;
-    animation: drawRule 1.4s var(--ease-out) 150ms both;
-  }
-@keyframes drawRule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* GT-275: the hero's red accent rule is removed (owner's
+   decorative-line ban). The statement meets the headline directly. */
 .ss h1 { font-family: var(--font-display); font-size: clamp(2.875rem, 2rem + 4.2vw, 3.875rem); line-height: 1.04; font-weight: 600; margin-bottom: 32px; letter-spacing: -0.015em; text-wrap: balance; }
 .ss .hero-sub { font-size: 17px; max-width: 520px; margin-bottom: 36px; text-wrap: pretty; }
 .ss .hero-cta { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
@@ -363,15 +357,16 @@
     50% { transform: scaleX(0.88); }
   }
 .ss .mascot-wrap:hover .mascot-shadow { animation-play-state: paused; }
-.ss .cat-mark .cat-fill { fill: var(--seal); }
-.ss .cat-mark .cat-cut { fill: #fff; }
-.ss .mascot .cat-eye { transform-box: fill-box; transform-origin: center; animation: catBlink 5s var(--ease-loop) infinite; }
-@keyframes catBlink {
-    0%, 92%, 100% { transform: scaleY(1); }
-    94%, 96% { transform: scaleY(0.08); }
-  }
+/* GT-275: the hero mascot is the official cat badge image now, not
+   the hand-drawn CatMark SVG (owner's logo completion order). It
+   sits in the same .mascot box at the old mark's 46px width; the
+   bob animation on .mascot is unchanged. */
+.ss .mascot-img { width: 46px; height: 46px; display: block; }
 .ss .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; margin-top: var(--block-gap); }
-.ss .step { border-top: 1px solid var(--hairline); padding-top: 20px; }
+/* GT-275: the steps' top rules are removed (owner's decorative-line
+   ban); the padding that followed them stays, so step tops hold
+   their line. */
+.ss .step { padding-top: 20px; }
 .ss .step .num { font-family: var(--font-display); font-weight: 500; font-size: 15px; color: var(--seal); margin-bottom: 12px; }
 .ss .step h3 { margin-bottom: 12px; }
 .ss #demo { background: var(--sand); }
@@ -412,19 +407,24 @@
     background: var(--sand);
     padding: 40px 32px;
     display: flex; flex-direction: column;
-    /* Every card carries the same 3px top border (transparent unless
-       featured) so the featured card's seal rule cannot push its
-       content 3px below its siblings. GT-271 alignment pass. */
+    /* Every card carries the same 3px top border so card content
+       shares one top line (GT-271 alignment pass). GT-275: the
+       border is transparent on ALL cards, the featured one included;
+       the owner's decorative-line ban retires the featured card's
+       rust top bar, and the card still reads as featured through
+       its white ground and shadow. */
     border-top: 3px solid transparent;
   }
 .ss .card:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(31, 42, 55, 0.14); }
-.ss .card.featured { background: #fff; border-top: 3px solid var(--seal); box-shadow: 0 16px 32px rgba(31, 42, 55, 0.10); }
+.ss .card.featured { background: #fff; border-top: 3px solid transparent; box-shadow: 0 16px 32px rgba(31, 42, 55, 0.10); }
 .ss .card h3 { margin-bottom: 8px; }
 .ss .card .price-figure { font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; font-size: clamp(2rem, 1.5rem + 1.6vw, 2.5rem); line-height: 1.1; margin: 16px 0 4px; }
 .ss .card .price-kind { font-family: var(--font-label); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--indigo); margin-bottom: 20px; }
 .ss .card p { margin-bottom: 28px; }
 .ss .card .btn { width: 100%; text-align: center; margin-top: auto; }
-.ss footer { border-top: 1px solid var(--hairline); padding: 72px 0 48px; }
+/* GT-275: the footer's top hairline is removed with the section
+   dividers (owner's decorative-line ban). */
+.ss footer { padding: 72px 0 48px; }
 .ss .foot-top { display: flex; justify-content: space-between; gap: 48px; flex-wrap: wrap; }
 .ss .foot-brand { max-width: 340px; }
 .ss .foot-brand p { margin-top: 12px; }
@@ -480,8 +480,7 @@
 .ss .typing span:nth-child(2) { animation-delay: 150ms; }
 .ss .typing span:nth-child(3) { animation-delay: 300ms; }
 @keyframes typingDot { 0%, 100% { transform: translateY(0); opacity: 0.35; } 50% { transform: translateY(-3px); opacity: 0.8; } }
-.ss.calm .mascot, .ss.calm .mascot-shadow, .ss.calm .red-rule { animation: none; }
-.ss.calm .mascot .cat-eye { animation: none; }
+.ss.calm .mascot, .ss.calm .mascot-shadow { animation: none; }
 .ss.calm .hero-copy { animation: none; }
 .ss.calm .hero-desk-q, .ss.calm .hero-desk-a { animation: none; }
 .ss.calm .hero-typing { display: none; }
@@ -492,8 +491,7 @@
 .ss.calm .typing span { animation: none; }
 .ss.calm * { transition-duration: 0.01ms !important; }
 @media (prefers-reduced-motion: reduce) {
-  .ss .mascot, .ss .mascot-shadow, .ss .red-rule { animation: none; }
-  .ss .mascot .cat-eye { animation: none; }
+  .ss .mascot, .ss .mascot-shadow { animation: none; }
   .ss .hero-copy { animation: none; }
   .ss .hero-desk-q, .ss .hero-desk-a { animation: none; }
   .ss .hero-typing { display: none; }
@@ -521,7 +519,8 @@
     justify-content: flex-start;
     gap: 24px;
     padding-top: 8px;
-    border-top: 1px solid var(--hairline);
+    /* GT-275: the wrapped links row's top hairline is removed
+       (owner's decorative-line ban). */
   }
 }
 @media (max-width: 900px) {
@@ -535,13 +534,28 @@
 }
 @media (max-width: 640px) {
   .ss header.nav { padding: 10px 0; }
-  .ss .nav-inner { row-gap: 8px; }
-  .ss .nav-toggles { margin-left: auto; gap: 6px; flex-wrap: wrap; }
-  .ss .toggle-btn.utility-pill { min-height: 44px; padding: 0 10px; font-size: 12px; }
-  /* The nav CTA duplicates the hero's own Try the demo button and the
-     Demo nav link, both still on screen; dropping the duplicate on
-     small screens keeps the header compact and balanced. */
-  .ss .nav-divider, .ss .nav-toggles .btn { display: none; }
+  /* GT-275 (F3): the sticky phone header is a single row, 65px all
+     in. The section links leave the bar (they stay in the footer and
+     in the page flow), and the Motion and Log in pills leave with
+     them: Log in stays on every pricing card, the demo CTA opens
+     the same path from the bar, and Motion stays available above
+     this width while reduced-motion visitors are covered by the
+     media query and the calm default. What stays in the bar: the
+     brand tile and wordmark, the language pill, and the demo CTA,
+     each at the 44px floor. */
+  .ss .nav-inner { flex-wrap: nowrap; row-gap: 0; gap: 8px; }
+  .ss .nav-links { display: none; }
+  /* The row is sized to the 375px rail in both languages: the
+     wordmark steps down, the CTA drops its arrow (the label stays
+     whole), and the paddings tighten. Measured fit is in the
+     GT-275 report. */
+  .ss header .wordmark { font-size: 18px; gap: 6px; }
+  .ss .nav-toggles { margin-left: auto; gap: 4px; flex-wrap: nowrap; }
+  .ss .toggle-btn.utility-pill { min-height: 44px; padding: 0 8px; font-size: 12px; }
+  .ss .pill-aux { display: none; }
+  .ss .nav-divider { display: none; }
+  .ss .nav-toggles .nav-cta-btn { height: 44px; padding: 0 10px; font-size: 12px; }
+  .ss .nav-cta-btn .nav-cta-arrow { display: none; }
   .ss .hero-cta { flex-direction: column; align-items: stretch; }
   .ss .hero-cta .btn { text-align: center; }
   .ss .chat-frame { padding: 28px 20px 24px; }

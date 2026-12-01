@@ -8,6 +8,7 @@ import {
 } from '../utils/demoBot';
 import { isSupabaseConfigured, supabaseClient } from '../lib/supabaseClient';
 import { getSession } from '../lib/auth';
+import { LanguagePill } from './LanguagePill';
 import { RealDashboard } from './dashboard/RealDashboard';
 import {
   ConfirmPilotPanel,
@@ -116,7 +117,7 @@ export function DashboardPage({
               alt=""
               width={192}
               height={192}
-              className="h-8 w-8 rounded-[10px] shrink-0 bg-white ring-1 ring-line shadow-[0_2px_8px_-2px_rgba(82,32,129,0.25)]"
+              className="h-8 w-8 rounded-[10px] shrink-0 bg-white ring-1 ring-line shadow-[0_2px_8px_-2px_rgba(31,42,55,0.25)]"
             />
             {brand}
           </button>
@@ -126,39 +127,14 @@ export function DashboardPage({
               {userEmail}
             </span>
 
-            <div
-              className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas p-1"
-              role="group"
-              aria-label={navCopy.languageAria}
-              data-testid="dashboard-language-toggle"
-            >
-              <button
-                type="button"
-                onClick={() => onLanguageChange('en')}
-                aria-pressed={language === 'en'}
-                className={`min-h-[44px] min-w-[44px] rounded-full px-2.5 sm:px-3 py-2 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                  language === 'en'
-                    ? 'border border-accent/65 bg-card text-accent'
-                    : 'border border-transparent text-muted hover:text-ink'
-                }`}
-              >
-                <span className="sm:hidden">EN</span>
-                <span className="hidden sm:inline">{navCopy.langLabelEn}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onLanguageChange('tl')}
-                aria-pressed={language === 'tl'}
-                className={`min-h-[44px] min-w-[44px] rounded-full px-2.5 sm:px-3 py-2 text-xs font-semibold active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                  language === 'tl'
-                    ? 'border border-accent/65 bg-card text-accent'
-                    : 'border border-transparent text-muted hover:text-ink'
-                }`}
-              >
-                <span className="sm:hidden">TL</span>
-                <span className="hidden sm:inline">{navCopy.langLabelTl}</span>
-              </button>
-            </div>
+            {/* GT-275: the shared landing-style language pill,
+                restyled from the segmented control the owner flagged. */}
+            <LanguagePill
+              language={language}
+              onLanguageChange={onLanguageChange}
+              ariaLabel={navCopy.languageAria}
+              testId="dashboard-language-toggle"
+            />
 
             <button
               type="button"

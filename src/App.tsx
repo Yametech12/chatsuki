@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { StillSpaceLanding } from './components/StillSpaceLanding';
+import { LanguagePill } from './components/LanguagePill';
 import { getCopy, type LoginPlan, type SiteLanguage } from './i18n/copy';
 import { isSupabaseConfigured, supabaseClient } from './lib/supabaseClient';
 import { getSession, onSessionChange, signOutSupabase } from './lib/auth';
@@ -152,7 +153,7 @@ export default function App() {
           <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
             <a
               href="/"
-              className="inline-flex items-center gap-2.5 font-serif text-lg font-semibold tracking-tight text-ink"
+              className="inline-flex min-h-[44px] items-center gap-2.5 font-serif text-lg font-semibold tracking-tight text-ink"
             >
               <img
                 src="/brand/icon-192.png"
@@ -163,40 +164,16 @@ export default function App() {
               />
               {copy.nav.brand}
             </a>
-            <div
-              className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas p-1"
-              role="group"
-              aria-label={copy.nav.languageAria}
-            >
-              <button
-                type="button"
-                onClick={() => handleLanguageChange('en')}
-                aria-pressed={language === 'en'}
-                className={`min-h-[44px] min-w-[44px] rounded-full px-3 py-2 text-xs font-semibold cursor-pointer ${
-                  language === 'en'
-                    ? 'border border-accent/65 bg-card text-accent'
-                    : 'border border-transparent text-muted hover:text-ink'
-                }`}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                onClick={() => handleLanguageChange('tl')}
-                aria-pressed={language === 'tl'}
-                className={`min-h-[44px] min-w-[44px] rounded-full px-3 py-2 text-xs font-semibold cursor-pointer ${
-                  language === 'tl'
-                    ? 'border border-accent/65 bg-card text-accent'
-                    : 'border border-transparent text-muted hover:text-ink'
-                }`}
-              >
-                TL
-              </button>
-            </div>
+            {/* GT-275: the shared landing-style language pill. */}
+            <LanguagePill
+              language={language}
+              onLanguageChange={handleLanguageChange}
+              ariaLabel={copy.nav.languageAria}
+            />
           </div>
         </header>
         <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-16">
-          <div className="w-full max-w-md rounded-3xl border border-line bg-card p-6 sm:p-8 text-center shadow-[0_28px_72px_-16px_rgba(82,32,129,0.26)]">
+          <div className="w-full max-w-md rounded-3xl border border-line bg-card p-6 sm:p-8 text-center shadow-[0_28px_72px_-16px_rgba(31,42,55,0.26)]">
             <h1 className="text-3xl font-semibold text-ink">{copy.notFound.heading}</h1>
             <p className="mt-3 text-sm leading-relaxed text-muted">{copy.notFound.body}</p>
             <a

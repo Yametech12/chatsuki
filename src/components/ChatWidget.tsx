@@ -345,7 +345,7 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
         onClick={() => (open ? setOpen(false) : openPanel())}
         aria-label={open ? copy.closeLabel : copy.openLabel}
         aria-expanded={open}
-        className={`fixed bottom-5 right-4 sm:right-5 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full ring-1 ring-inset ring-line shadow-[0_18px_44px_-10px_rgba(82,32,129,0.28),0_10px_32px_-8px_rgba(82,32,129,0.30)] active:translate-y-[1px] active:scale-[0.97] transition-[filter,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
+        className={`fixed bottom-5 right-4 sm:right-5 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full ring-1 ring-inset ring-line shadow-[0_18px_44px_-10px_rgba(31,42,55,0.28),0_10px_32px_-8px_rgba(31,42,55,0.30)] active:translate-y-[1px] active:scale-[0.97] transition-[filter,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
           open
             ? 'bg-accent text-white hover:bg-accent-hover'
             : 'overflow-hidden bg-white hover:brightness-[1.02]'
@@ -439,8 +439,8 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-[1.55] ${
                       message.role === 'user'
-                        ? 'rounded-br-sm bg-accent text-white shadow-[0_10px_24px_-10px_rgba(82,32,129,0.35)]'
-                        : 'rounded-bl-sm border border-line bg-canvas text-ink shadow-[0_6px_18px_-10px_rgba(82,32,129,0.14)]'
+                        ? 'rounded-br-sm bg-accent text-white shadow-[0_10px_24px_-10px_rgba(31,42,55,0.35)]'
+                        : 'rounded-bl-sm border border-line bg-canvas text-ink shadow-[0_6px_18px_-10px_rgba(31,42,55,0.14)]'
                     }`}
                   >
                     {message.text}
@@ -507,10 +507,10 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
                 and the send action sits in the same pill. The send
                 button keeps .btn-primary, so its disabled state (flat
                 card fill, muted icon, not-allowed cursor) stays clearly
-                distinct from the enabled solid purple state. */}
+                distinct from the enabled solid accent state. */}
             <form
               onSubmit={handleSubmit}
-              className="flex items-center gap-1.5 rounded-[1.375rem] border border-line bg-canvas p-1.5 transition-[border-color,box-shadow] duration-state ease-press focus-within:border-accent focus-within:shadow-[0_0_0_3px_rgba(82,32,129,0.16)]"
+              className="flex items-center gap-1.5 rounded-[1.375rem] border border-line bg-canvas p-1.5 transition-[border-color,box-shadow] duration-state ease-press focus-within:border-accent focus-within:shadow-[0_0_0_3px_rgba(31,42,55,0.16)]"
             >
               <label htmlFor="chatsuki-widget-input" className="sr-only">
                 {copy.inputLabel}

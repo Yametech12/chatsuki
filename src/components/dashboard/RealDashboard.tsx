@@ -853,7 +853,7 @@ function PriceSheetEditor({
                         setEditDraft(draftFromRow(item));
                       }}
                       aria-label={`${sheetCopy.editBtn}: ${item.name}`}
-                      className="min-h-[36px] shrink-0 cursor-pointer rounded-md border border-line bg-surface px-2.5 py-1.5 font-mono text-sm font-semibold tabular-nums text-ink transition-colors duration-state ease-press hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      className="min-h-[44px] shrink-0 cursor-pointer rounded-md border border-line bg-surface px-2.5 py-1.5 font-mono text-sm font-semibold tabular-nums text-ink transition-colors duration-state ease-press hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
                       {formatPhpPrice(item.price)}
                     </button>
@@ -911,7 +911,10 @@ function PriceSheetEditor({
             </div>
           ))}
 
-          <div className="mt-2 space-y-3 border-t border-dashed border-line pt-4">
+          {/* GT-275: the dashed separator above the add form is
+              removed (owner's decorative-line ban); the spacing
+              alone now separates the form from the item list. */}
+          <div className="mt-2 space-y-3 pt-4">
             <DraftFields draft={newDraft} onChange={setNewDraft} copy={copy} idPrefix="new-item" />
             <button
               type="button"
@@ -1027,14 +1030,10 @@ function BookingsRegister({
             <span>{bookingsCopy.colService}</span>
             <span className="text-right">{bookingsCopy.colStatus}</span>
           </div>
+          {/* GT-275: the ruled-paper background lines in the empty
+              state are removed (owner's decorative-line ban). */}
           {bookings.length === 0 && (
-            <div
-              className="flex min-h-[180px] items-center justify-center px-6 py-10"
-              style={{
-                backgroundImage:
-                  'repeating-linear-gradient(to bottom, transparent 0, transparent 35px, var(--color-line) 35px, var(--color-line) 36px)',
-              }}
-            >
+            <div className="flex min-h-[180px] items-center justify-center px-6 py-10">
               <p className="bg-card px-3 text-center font-mono text-sm text-muted">
                 {bookingsCopy.empty}
               </p>
@@ -1042,11 +1041,13 @@ function BookingsRegister({
           )}
           {days.map((day) => (
             <Fragment key={day.key}>
+              {/* GT-275: the day label stands alone now; the hairline
+                  that trailed it is removed (owner's decorative-line
+                  ban). The label alone carries the day grouping. */}
               <div className="flex items-center gap-3 px-4 pb-1 pt-4">
                 <p className="font-mono text-[11px] font-semibold uppercase tracking-wide text-muted">
                   {day.isToday ? bookingsCopy.todayLabel : formatDayHeading(day.date, language)}
                 </p>
-                <span className="h-px flex-1 bg-line" />
               </div>
               {day.bookings.map((booking) => {
                 const receipts = bookingReceiptStates(booking);
@@ -1086,8 +1087,12 @@ function BookingsRegister({
                         <StatusStamp status={booking.status} label={statusLabel(booking.status)} />
                       </span>
                     </button>
+                    {/* GT-275: the dashed rule above the expanded
+                        detail is removed (owner's decorative-line
+                        ban); the row's own border and the detail's
+                        padding carry the separation. */}
                     {expanded && (
-                      <div className="border-t border-dashed border-line px-4 py-3">
+                      <div className="px-4 py-3">
                         <p className="text-xs text-muted">
                           {[booking.customer_name, booking.customer_mobile]
                             .filter(Boolean)

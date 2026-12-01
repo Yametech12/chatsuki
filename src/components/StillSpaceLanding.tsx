@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Compass,
-  Globe,
   Monitor,
   Store,
   Tag,
@@ -113,25 +112,12 @@ const strings: Record<SiteLanguage, Record<string, string>> = {
   },
 };
 
-function CatMark({ size }: { size: number }) {
-  const height = Math.round((size * 56) / 64);
-  return (
-    <svg
-      className="cat-mark"
-      width={size}
-      height={height}
-      viewBox="0 0 64 56"
-      aria-hidden="true"
-    >
-      <path className="cat-fill" d="M12 20 L16 4 L28 14 Z" />
-      <path className="cat-fill" d="M52 20 L48 4 L36 14 Z" />
-      <ellipse className="cat-fill" cx="32" cy="34" rx="21" ry="18" />
-      <ellipse className="cat-eye cat-cut" cx="24" cy="32" rx="2.6" ry="3.2" />
-      <ellipse className="cat-eye cat-cut" cx="40" cy="32" rx="2.6" ry="3.2" />
-      <path className="cat-cut" d="M29.5 40 L34.5 40 L32 43.5 Z" />
-    </svg>
-  );
-}
+{/*
+  GT-275: the hand-drawn CatMark SVG that used to sit in the hero is
+  retired. The hero mascot renders the official cat badge asset
+  (brandIconSrc), the same mark as the header tile, footer seal,
+  and chat widget, per the owner's logo completion order.
+*/}
 
 export interface StillSpaceLandingProps {
   language: SiteLanguage;
@@ -254,12 +240,8 @@ export function StillSpaceLanding({
                 language === 'en' ? 'Switch to Tagalog' : 'Switch to English'
               }
             >
-              <Globe
-                size={13.5}
-                strokeWidth={1.75}
-                className="pill-icon"
-                aria-hidden="true"
-              />
+              {/* GT-275: no globe icon (owner order); the pill is
+                  the "EN | TL" text alone. */}
               <span className="pill-text">
                 <span className={language === 'en' ? 'on' : undefined}>EN</span>
                 <span className="pill-sep">|</span>
@@ -267,7 +249,7 @@ export function StillSpaceLanding({
               </span>
             </button>
             <button
-              className="toggle-btn utility-pill"
+              className="toggle-btn utility-pill pill-aux"
               type="button"
               aria-pressed={calm}
               onClick={() => setCalm((current) => !current)}
@@ -284,7 +266,7 @@ export function StillSpaceLanding({
               </span>
             </button>
             <button
-              className="toggle-btn utility-pill"
+              className="toggle-btn utility-pill pill-aux"
               type="button"
               onClick={() => onStartPilot()}
             >
@@ -325,7 +307,8 @@ export function StillSpaceLanding({
             <div className="hero-copy">
               <p className="eyebrow">{t.heroEyebrow}</p>
               <p className="statement">{t.heroStatement}</p>
-              <div className="red-rule" aria-hidden="true" />
+              {/* GT-275: the red accent rule that sat here is removed
+                  (owner's decorative-line ban). */}
               <h1 id="hero-title">{t.heroH1}</h1>
               <p className="hero-sub">{t.heroSub}</p>
               <div className="hero-cta">
@@ -344,7 +327,15 @@ export function StillSpaceLanding({
             <div className="hero-side">
               <div className="mascot-wrap" aria-hidden="true">
                 <div className="mascot">
-                  <CatMark size={46} />
+                  {/* GT-275: the official cat badge replaces the
+                      hand-drawn mascot SVG, same .mascot box. */}
+                  <img
+                    src={brandIconSrc}
+                    alt=""
+                    width={192}
+                    height={192}
+                    className="mascot-img"
+                  />
                 </div>
                 <div className="mascot-shadow" />
               </div>
