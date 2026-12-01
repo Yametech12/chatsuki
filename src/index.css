@@ -745,23 +745,9 @@
   }
 }
 
-/* GT-251: the wink. The patch over the avatar's open eye stays
-   transparent for most of the 4.6s cycle, closes the eye for about
-   180ms, and opens it again. */
-@keyframes chatsuki-wink {
-  0%,
-  89% {
-    opacity: 0;
-  }
-  92%,
-  95% {
-    opacity: 1;
-  }
-  98%,
-  100% {
-    opacity: 0;
-  }
-}
+/* GT-274: the GT-251 wink keyframes were removed with the wink
+   patch itself; the patch was calibrated to the retired bubble
+   mark and has no place on the decided cat badge. */
 
 /* Rotating business type word swaps */
 @keyframes chatsuki-word-swap {
@@ -780,16 +766,10 @@
 }
 
 /* GT-251: the animated brand mark in the chat widget. The bob class
-   only carries a transform under no-preference below; the wink patch
-   is invisible until its keyframes run. */
+   only carries a transform under no-preference below. (GT-274
+   removed the wink patch that used to be defined here.) */
 .mark-bob {
   transform: none;
-}
-
-.wink-patch {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
 }
 
 .typing-dot {
@@ -882,10 +862,6 @@
 
   .mark-bob {
     animation: chatsuki-mark-bob 3000ms ease-in-out infinite;
-  }
-
-  .wink-patch {
-    animation: chatsuki-wink 4600ms ease-in-out infinite;
   }
 }
 

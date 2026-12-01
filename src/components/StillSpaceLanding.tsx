@@ -113,11 +113,11 @@ const strings: Record<SiteLanguage, Record<string, string>> = {
   },
 };
 
-function CatMark({ size, seal }: { size: number; seal?: boolean }) {
+function CatMark({ size }: { size: number }) {
   const height = Math.round((size * 56) / 64);
   return (
     <svg
-      className={seal ? 'cat-mark seal-mark-svg' : 'cat-mark'}
+      className="cat-mark"
       width={size}
       height={height}
       viewBox="0 0 64 56"
@@ -488,8 +488,16 @@ export function StillSpaceLanding({
         <div className="wrap">
           <div className="foot-top">
             <div className="foot-brand">
+              {/* GT-274: the footer seal carries the decided cat
+                  badge, the same asset as the header brand tile. */}
               <div className="seal-mark" aria-hidden="true">
-                <CatMark size={26} seal />
+                <img
+                  src={brandIconSrc}
+                  alt=""
+                  width={192}
+                  height={192}
+                  className="seal-mark-img"
+                />
               </div>
               <a className="wordmark" href="#top">
                 <span>
