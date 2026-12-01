@@ -198,6 +198,9 @@ export function StillSpaceLanding({
 
   return (
     <div ref={rootRef} className={calm ? 'ss calm' : 'ss'}>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <header className="nav">
         <div className="wrap nav-inner">
           <a className="wordmark" href="#top">
@@ -216,7 +219,7 @@ export function StillSpaceLanding({
             />
             Chatsuki<span className="dot">.</span>
           </a>
-          <nav className="nav-links">
+          <nav className="nav-links" aria-label="Primary">
             <a href="#how">{t.navHow}</a>
             <a href="#demo">{t.navDemo}</a>
             <a href="#pricing">{t.navPricing}</a>
@@ -226,7 +229,9 @@ export function StillSpaceLanding({
               className="toggle-btn"
               type="button"
               onClick={() => onLanguageChange(language === 'en' ? 'tl' : 'en')}
-              aria-label="Toggle language"
+              aria-label={
+                language === 'en' ? 'Switch to Tagalog' : 'Switch to English'
+              }
             >
               <span className={language === 'en' ? 'on' : undefined}>EN</span>
               {' | '}
@@ -235,6 +240,7 @@ export function StillSpaceLanding({
             <button
               className="toggle-btn"
               type="button"
+              aria-pressed={calm}
               onClick={() => setCalm((current) => !current)}
             >
               {t.motionLabel} <span>{calm ? t.motionCalm : t.motionFull}</span>
@@ -249,14 +255,14 @@ export function StillSpaceLanding({
         </div>
       </header>
 
-      <main>
-        <section id="hero">
+      <main id="main">
+        <section id="hero" aria-labelledby="hero-title">
           <div className="wrap hero">
             <div className="hero-copy">
               <p className="eyebrow">{t.heroEyebrow}</p>
               <p className="statement">{t.heroStatement}</p>
               <div className="red-rule" aria-hidden="true" />
-              <h1>{t.heroH1}</h1>
+              <h1 id="hero-title">{t.heroH1}</h1>
               <p className="hero-sub">{t.heroSub}</p>
               <div className="hero-cta">
                 <a className="btn btn-solid" href="#demo">
@@ -270,6 +276,8 @@ export function StillSpaceLanding({
               <p className="hero-note">
                 {t.heroNoteA} <span className="price">₱5,500</span> {t.heroNoteB}
               </p>
+            </div>
+            <div className="hero-side">
               <div className="mascot-wrap" aria-hidden="true">
                 <div className="mascot">
                   <CatMark size={46} />
@@ -279,6 +287,11 @@ export function StillSpaceLanding({
               <div className="hero-desk" aria-hidden="true">
                 <p className="hero-desk-label">{t.chatHead}</p>
                 <p className="hero-desk-q">{t.bubble1}</p>
+                <p className="typing hero-typing">
+                  <span />
+                  <span />
+                  <span />
+                </p>
                 <p className="hero-desk-a">{t.bubble2}</p>
               </div>
             </div>
@@ -288,12 +301,12 @@ export function StillSpaceLanding({
           </div>
         </section>
 
-        <section id="how">
+        <section id="how" aria-labelledby="how-title">
           <div className="wrap">
             <p className="secnum">
               01 · <span className="sec-label">{t.secLabel1}</span>
             </p>
-            <h2>{t.howHead}</h2>
+            <h2 id="how-title">{t.howHead}</h2>
             <p className="sec-sub">{t.howSub}</p>
             <div className="steps">
               <div className="step">
@@ -315,12 +328,12 @@ export function StillSpaceLanding({
           </div>
         </section>
 
-        <section id="demo">
+        <section id="demo" aria-labelledby="demo-title">
           <div className="wrap">
             <p className="secnum">
               02 · <span className="sec-label">{t.secLabel2}</span>
             </p>
-            <h2>{t.demoHead}</h2>
+            <h2 id="demo-title">{t.demoHead}</h2>
             <p className="sec-sub">{t.demoSub}</p>
             <div className="chat-frame">
               <p className="chat-head">{t.chatHead}</p>
@@ -364,12 +377,12 @@ export function StillSpaceLanding({
           </div>
         </section>
 
-        <section id="pricing">
+        <section id="pricing" aria-labelledby="pricing-title">
           <div className="wrap">
             <p className="secnum">
               03 · <span className="sec-label">{t.secLabel3}</span>
             </p>
-            <h2>{t.pricingHead}</h2>
+            <h2 id="pricing-title">{t.pricingHead}</h2>
             <p className="sec-sub">{t.pricingSub}</p>
             <div className="cards">
               <div className="card featured">
