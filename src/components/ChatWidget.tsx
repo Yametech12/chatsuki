@@ -106,28 +106,51 @@ interface ChatWidgetProps {
   on the avatar was removed in GT-274; see the note above.)
   GT-277: the launcher no longer opts into the bob (the site is
   pinned to Calm); the mechanism stays for reversibility.
+  GT-283: the launcher cat itself is animated now (owner order,
+  with his screenshot of the static launcher: "animate that cat").
+  The launcher renders the animated WebP built from the cat-only
+  cutout (gentle bob, breathing scale, one blink, 2s loop, exported
+  at 112px for the 56px button) instead of the static icon-192.
+  This overrides the GT-277 Calm pin for the launcher cat ONLY:
+  the panel header avatar stays static, the presence dot stays
+  static (GT-280), and no other animation is introduced. Visitors
+  who prefer reduced motion get the static cutout: the launcher
+  passes animated only when the reducedMotion state (matchMedia,
+  read at mount) is false.
 */
 function AnimatedMark({
   className = '',
   imgClassName = '',
   bob = false,
+  animated = false,
 }: {
   className?: string;
   imgClassName?: string;
   bob?: boolean;
+  animated?: boolean;
 }) {
   return (
     <span
       aria-hidden="true"
       className={`relative block ${bob ? 'mark-bob' : ''} ${className}`}
     >
-      <img
-        src="/brand/icon-192.png"
-        alt=""
-        width={192}
-        height={192}
-        className={`h-full w-full object-contain ${imgClassName}`}
-      />
+      {animated ? (
+        <img
+          src="/brand/chat-cat-animated.webp?v=1"
+          alt=""
+          width={112}
+          height={112}
+          className={`h-full w-full object-contain ${imgClassName}`}
+        />
+      ) : (
+        <img
+          src="/brand/icon-192.png"
+          alt=""
+          width={192}
+          height={192}
+          className={`h-full w-full object-contain ${imgClassName}`}
+        />
+      )}
     </span>
   );
 }
@@ -392,6 +415,7 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
         ) : (
           <span className="block h-full w-full p-1">
             <AnimatedMark
+              animated={!reducedMotion}
               className="h-full w-full"
               imgClassName="drop-shadow-[0_10px_14px_rgba(31,42,55,0.35)]"
             />
