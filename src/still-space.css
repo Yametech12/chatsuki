@@ -437,6 +437,11 @@
 .ss .card .price-kind { font-family: var(--font-label); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--indigo); margin-bottom: 20px; }
 .ss .card p { margin-bottom: 28px; }
 .ss .card .btn { width: 100%; text-align: center; margin-top: auto; }
+/* GT-287: FAQ section, same Still Space language as the steps and
+   cards above (spacing separates items; no divider hairlines). */
+.ss .faq-list { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 48px; margin-top: var(--block-gap); max-width: 960px; }
+.ss .faq-item h3 { margin-bottom: 10px; }
+.ss .faq-item p { max-width: 560px; }
 /* GT-275: the footer's top hairline is removed with the section
    dividers (owner's decorative-line ban). */
 .ss footer { padding: 72px 0 48px; }
@@ -545,7 +550,7 @@
   .ss .hero-copy { max-width: 640px; }
   .ss .hero-side { padding-top: 8px; }
   .ss .hero-desk { max-width: 340px; }
-  .ss .steps, .ss .cards { grid-template-columns: 1fr; }
+  .ss .steps, .ss .cards, .ss .faq-list { grid-template-columns: 1fr; }
   .ss .nav-links a { font-size: 14px; min-height: 44px; }
   .ss .mascot-wrap { margin: 0 auto 24px; }
 }

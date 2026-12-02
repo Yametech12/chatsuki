@@ -53,9 +53,11 @@ test('index.html references the favicon set and the OG image', () => {
     assert.ok(html.includes(ref), `index.html does not reference ${ref}`);
   }
   assert.ok(html.includes('property="og:image"'), 'og:image meta is missing');
+  /* GT-287 re-pin: the theme-color meta now carries the Still Space
+     paper value #EEF0EC instead of the retired #FFFFFF canvas. */
   assert.ok(
-    html.includes('content="#FFFFFF"'),
-    'theme-color meta does not match the brand canvas',
+    html.includes('content="#EEF0EC"'),
+    'theme-color meta does not match the Still Space paper value',
   );
 });
 

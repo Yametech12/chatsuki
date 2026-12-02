@@ -36,7 +36,7 @@ const strings: Record<SiteLanguage, Record<string, string>> = {
     heroGloss: 'Answers in seconds, books the table, saves the lead.',
     heroNoteA: 'Pilot:', heroNoteB: 'one-time. No monthly fee.',
     motionLabel: 'Motion:', motionFull: 'Full', motionCalm: 'Calm',
-    secLabel1: 'Three steps', secLabel2: 'Live demo', secLabel3: 'One-time',
+    secLabel1: 'Three steps', secLabel2: 'Live demo', secLabel3: 'One-time', secLabel4: 'Questions',
     footSignoff: 'Start with the pilot. One Page, one setup, paid once.',
     footProduct: 'Product', footLanguage: 'Language', footLegal: 'Legal',
     footBrand: 'A Messenger front desk for Philippine local businesses.',
@@ -68,6 +68,20 @@ const strings: Record<SiteLanguage, Record<string, string>> = {
     priceDesc2: 'Pay the deposit now to hold your pilot slot. The remaining ₱2,750 is due only at the live walkthrough, once you have seen the bot replying on your Page.',
     priceDesc3: 'The same setup as the pilot, at the regular price: Page connected, hours, prices, and bookings loaded, dashboard ready, paid once in full.',
     priceCta1: 'Start with the pilot', priceCta2: 'Reserve my slot', priceCta3: 'Book regular setup',
+    faqHead: 'Frequently asked questions',
+    faqSub: 'Short answers on what Chatsuki is, what it costs, and how to start.',
+    faqQ1: 'What is Chatsuki?',
+    faqA1: 'Chatsuki is a website chat assistant service for businesses. It answers customers, quotes prices from your own price sheet, and helps collect bookings.',
+    faqQ2: 'How much does it cost?',
+    faqA2: 'The Pilot is ₱5,500 one-time. You can hold a pilot slot with a ₱2,750 deposit. The Regular setup is ₱12,000 one-time.',
+    faqQ3: 'How do I start?',
+    faqA3: 'Use the pilot buttons on this page or the Log in button at the top. Those buttons take you to the login and pilot signup already on this page.',
+    faqQ4: 'What is the free web desk?',
+    faqA4: 'Each business also gets a free web desk at /desk/<business-uuid>, where customers can chat with the business front desk in a browser.',
+    faqQ5: 'How do payments and refunds work?',
+    faqA5: 'For payment or refund questions, email epimetheus.support@gmail.com and the support team will help you directly.',
+    faqQ6: 'How do I get support?',
+    faqA6: 'Email epimetheus.support@gmail.com for support.',
   },
   tl: {
     navHow: 'Paano ito gumagana', navDemo: 'Demo', navPricing: 'Presyo', navCta: 'Subukan ang demo',
@@ -76,7 +90,7 @@ const strings: Record<SiteLanguage, Record<string, string>> = {
     heroGloss: 'Sumasagot agad, nagbu-book ng mesa, nagse-save ng lead.',
     heroNoteA: 'Pilot:', heroNoteB: 'isang beses lang. Walang buwanang bayad.',
     motionLabel: 'Galaw:', motionFull: 'Buo', motionCalm: 'Kalmado',
-    secLabel1: 'Tatlong hakbang', secLabel2: 'Live demo', secLabel3: 'Isang beses lang',
+    secLabel1: 'Tatlong hakbang', secLabel2: 'Live demo', secLabel3: 'Isang beses lang', secLabel4: 'Questions',
     footSignoff: 'Simulan na ang pilot. Isang Page, isang setup, bayad nang isang beses.',
     footProduct: 'Produkto', footLanguage: 'Wika', footLegal: 'Legal',
     footBrand: 'Front desk sa Messenger para sa mga lokal na negosyo sa Pilipinas.',
@@ -108,6 +122,20 @@ const strings: Record<SiteLanguage, Record<string, string>> = {
     priceDesc2: 'Bayaran ang deposit ngayon para ma-hold ang pilot slot mo. Ang natitirang ₱2,750 ay babayaran lang sa live walkthrough, kapag nakita mo nang sumasagot ang bot sa Page mo.',
     priceDesc3: 'Parehong setup tulad ng pilot, sa regular na presyo: naka-connect ang Page, naka-load ang oras, presyo, at booking, handa ang dashboard, bayad nang isang beses nang buo.',
     priceCta1: 'Simulan sa pilot', priceCta2: 'I-reserve ang slot ko', priceCta3: 'Mag-book ng regular setup',
+    faqHead: 'Frequently asked questions',
+    faqSub: 'Short answers on what Chatsuki is, what it costs, and how to start.',
+    faqQ1: 'What is Chatsuki?',
+    faqA1: 'Chatsuki is a website chat assistant service for businesses. It answers customers, quotes prices from your own price sheet, and helps collect bookings.',
+    faqQ2: 'How much does it cost?',
+    faqA2: 'The Pilot is ₱5,500 one-time. You can hold a pilot slot with a ₱2,750 deposit. The Regular setup is ₱12,000 one-time.',
+    faqQ3: 'How do I start?',
+    faqA3: 'Use the pilot buttons on this page or the Log in button at the top. Those buttons take you to the login and pilot signup already on this page.',
+    faqQ4: 'What is the free web desk?',
+    faqA4: 'Each business also gets a free web desk at /desk/<business-uuid>, where customers can chat with the business front desk in a browser.',
+    faqQ5: 'How do payments and refunds work?',
+    faqA5: 'For payment or refund questions, email epimetheus.support@gmail.com and the support team will help you directly.',
+    faqQ6: 'How do I get support?',
+    faqA6: 'Email epimetheus.support@gmail.com for support.',
   },
 };
 
@@ -446,6 +474,42 @@ export function StillSpaceLanding({
                 <button className="btn btn-outline" type="button" onClick={() => onStartPilot('regular')}>
                   {t.priceCta3}
                 </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="faq" aria-labelledby="faq-title">
+          <div className="wrap">
+            <p className="secnum">
+              04 · <span className="sec-label">{t.secLabel4}</span>
+            </p>
+            <h2 id="faq-title">{t.faqHead}</h2>
+            <p className="sec-sub">{t.faqSub}</p>
+            <div className="faq-list">
+              <div className="faq-item">
+                <h3>{t.faqQ1}</h3>
+                <p>{t.faqA1}</p>
+              </div>
+              <div className="faq-item">
+                <h3>{t.faqQ2}</h3>
+                <p>{t.faqA2}</p>
+              </div>
+              <div className="faq-item">
+                <h3>{t.faqQ3}</h3>
+                <p>{t.faqA3}</p>
+              </div>
+              <div className="faq-item">
+                <h3>{t.faqQ4}</h3>
+                <p>{t.faqA4}</p>
+              </div>
+              <div className="faq-item">
+                <h3>{t.faqQ5}</h3>
+                <p>{t.faqA5}</p>
+              </div>
+              <div className="faq-item">
+                <h3>{t.faqQ6}</h3>
+                <p>{t.faqA6}</p>
               </div>
             </div>
           </div>

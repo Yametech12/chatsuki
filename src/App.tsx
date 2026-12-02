@@ -48,14 +48,19 @@ function isUnknownPath(): boolean {
 
 const LANGUAGE_STORAGE_KEY = 'chatsuki_lang';
 
+/* GT-287: the website is English only (owner Decision 1) and the
+   language toggle that could change the locale was removed in
+   GT-277, so a legacy chatsuki_lang value must never select the
+   Tagalog locale again. The initial language is always English and
+   the stored legacy key is removed on load. */
 function readInitialLanguage(): SiteLanguage {
   if (typeof window === 'undefined') return 'en';
   try {
-    const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    return saved === 'tl' ? 'tl' : 'en';
+    window.localStorage.removeItem(LANGUAGE_STORAGE_KEY);
   } catch {
-    return 'en';
+    // Ignore storage failures in restricted contexts
   }
+  return 'en';
 }
 
 export default function App() {
@@ -135,13 +140,11 @@ export default function App() {
     };
   }, []);
 
+  /* GT-287: no language toggle remains in the UI, so this handler is
+     unreachable in practice; it now only updates state and no longer
+     writes the legacy chatsuki_lang key. */
   const handleLanguageChange = (nextLanguage: SiteLanguage) => {
     setLanguage(nextLanguage);
-    try {
-      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, nextLanguage);
-    } catch {
-      // Ignore storage failures in restricted contexts
-    }
   };
 
   const openLogin = (plan?: LoginPlan) => {

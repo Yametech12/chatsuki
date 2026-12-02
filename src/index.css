@@ -689,18 +689,6 @@
   }
 }
 
-/* Presence ring on the bot avatar and the business type rotator */
-@keyframes chatsuki-pulse-ring {
-  0% {
-    opacity: 0.7;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(2.2);
-  }
-}
-
 /* Slow violet breathing behind the hero composition */
 @keyframes chatsuki-breathe {
   0% {
@@ -795,14 +783,6 @@
   background-color: var(--color-accent);
 }
 
-.pulse-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  border: 1.5px solid var(--color-accent);
-  pointer-events: none;
-}
-
 /* Confirmation card sync rows: dim until their turn in the sequence */
 .sync-row {
   opacity: 0.38;
@@ -842,10 +822,6 @@
     vertical-align: -0.15em;
     background-color: var(--color-accent);
     animation: chatsuki-caret 450ms var(--ease-editorial) infinite alternate;
-  }
-
-  .pulse-ring {
-    animation: chatsuki-pulse-ring 2400ms var(--ease-editorial) infinite;
   }
 
   .hero-glow-breathe {
