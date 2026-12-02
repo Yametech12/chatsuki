@@ -14,6 +14,61 @@ import type { SiteLanguage } from '../i18n/copy';
   fetching; this module owns the shaping.
 */
 
+/*
+  GT-292 Phase A: load guards for the dashboard sections. A generation
+  guard lets a section ignore a load that finished after a newer load
+  started (or after the section moved to another business), and
+  withTimeout turns a hung query into a rejection so the section can
+  land in its error state with Retry instead of spinning forever.
+*/
+
+export class TimeoutError extends Error {
+  constructor(ms: number) {
+    super(`Operation timed out after ${ms} ms`);
+    this.name = 'TimeoutError';
+  }
+}
+
+export interface GenerationGuard {
+  begin(): number;
+  isLatest(token: number): boolean;
+  invalidate(): void;
+}
+
+export function createGenerationGuard(): GenerationGuard {
+  let current = 0;
+  return {
+    begin() {
+      current += 1;
+      return current;
+    },
+    isLatest(token: number) {
+      return token === current;
+    },
+    invalidate() {
+      current += 1;
+    },
+  };
+}
+
+export const DEFAULT_LOAD_TIMEOUT_MS = 10000;
+
+export function withTimeout<T>(promise: Promise<T>, ms: number = DEFAULT_LOAD_TIMEOUT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new TimeoutError(ms)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error instanceof Error ? error : new Error(String(error)));
+      },
+    );
+  });
+}
+
 export type ConnectionCardStatus = 'connected' | 'disconnected' | 'error' | 'missing';
 
 export interface ConnectionCardState {
@@ -68,6 +123,86 @@ export function countConnectedCards(
 ): number {
   return CONNECTION_TYPES.filter((type) => states[type].isConnected).length;
 }
+
+/*
+  GT-292 Phase B: connection status pill derivation. Pure mapping from
+  the card state the connections view already holds:
+  - no stored row ('missing') -> 'not-connected'
+  - a stored row with status 'connected' -> 'live'
+  - any other stored row status ('disconnected', 'error') ->
+    'pending-walkthrough', because the connection was started but is
+    not replying live yet and finishes in the walkthrough.
+*/
+export type ConnectionPillState = 'not-connected' | 'pending-walkthrough' | 'live';
+
+export function connectionPillState(
+  cardState: Pick<ConnectionCardState, 'status'>,
+): ConnectionPillState {
+  if (cardState.status === 'connected') return 'live';
+  if (cardState.status === 'missing') return 'not-connected';
+  return 'pending-walkthrough';
+}
+
+/*
+  GT-292 Phase B: the three step walkthrough indicator.
+  Step 1: Price sheet ready. Step 2: Walkthrough with the Chatsuki
+  team. Step 3: Bot live on your Page.
+  Derivation, from real state only:
+  - any connection pill is 'live' -> step 3
+  - otherwise, the sheet has items or any connection is already
+    pending walkthrough -> step 2
+  - otherwise -> step 1
+*/
+export type WalkthroughStep = 1 | 2 | 3;
+
+export function walkthroughStep(input: {
+  hasPriceItems: boolean;
+  cards: Record<ConnectionType, ConnectionCardState> | null;
+}): WalkthroughStep {
+  const cards = input.cards;
+  if (!cards) return input.hasPriceItems ? 2 : 1;
+  const pills = CONNECTION_TYPES.map((type) => connectionPillState(cards[type]));
+  if (pills.some((pill) => pill === 'live')) return 3;
+  if (input.hasPriceItems || pills.some((pill) => pill === 'pending-walkthrough')) return 2;
+  return 1;
+}
+
+/*
+  GT-292 Phase B: starter questions for the Test Your Bot sandbox.
+  Built only from real price item names, at most three, in the exact
+  form a customer would ask. Inactive items are skipped when the
+  caller passes the active flag, because the public desk quotes the
+  published sheet.
+*/
+export function sandboxStarterQuestions(
+  items: Array<{ name: string; is_active?: boolean }>,
+): string[] {
+  return items
+    .filter((item) => item.is_active !== false)
+    .map((item) => item.name.trim())
+    .filter((name) => name.length > 0)
+    .slice(0, 3)
+    .map((name) => `How much is ${name}?`);
+}
+
+/*
+  GT-292 Phase B: the sample menu offered by the price sheet empty
+  state. Real rows the owner can edit or delete after loading, created
+  through the existing createPriceItem path.
+*/
+export interface SampleMenuItem {
+  name: string;
+  price: number;
+  unit: string;
+  group_label: string;
+}
+
+export const SAMPLE_MENU_ITEMS: SampleMenuItem[] = [
+  { name: 'Haircut & Wash', price: 250, unit: 'per session', group_label: 'Services' },
+  { name: 'Manicure', price: 300, unit: 'per session', group_label: 'Services' },
+  { name: 'Iced Spanish Latte', price: 180, unit: 'per cup', group_label: 'Drinks' },
+  { name: 'Hair Treatment Mask', price: 450, unit: 'per piece', group_label: 'Products' },
+];
 
 export interface BookingReceiptStates {
   calendar: boolean;
@@ -144,7 +279,7 @@ const MANILA_DAY_PARTS_FORMATTER = new Intl.DateTimeFormat('en-US', {
   day: '2-digit',
 });
 
-function manilaDayKey(date: Date): string {
+export function manilaDayKey(date: Date): string {
   const parts = MANILA_DAY_PARTS_FORMATTER.formatToParts(date);
   const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
   return `${get('year')}-${get('month')}-${get('day')}`;

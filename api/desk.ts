@@ -45,6 +45,14 @@ import {
   SHEET_TIMEOUT_MS,
   type FetchLike,
 } from './chat.js';
+import {
+  isBodyTooLarge,
+  isPlainRecord,
+  langForReply,
+  parseLangStrict,
+  validateMessagesPayload,
+  validatePartySize,
+} from './validate-core.js';
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -175,6 +183,8 @@ export interface DeskBookingInput {
   contact: string;
   service: string;
   preferred: string;
+  /* GT-292: optional, validated as an integer from 1 to 200. */
+  partySize?: number;
   notes?: string;
 }
 
@@ -199,6 +209,15 @@ export async function createDeskBooking(
     `Preferred: ${booking.preferred}`,
     `Contact: ${booking.contact}`,
   ];
+  /*
+    GT-292: party size rides in the notes, following the Preferred
+    and Contact line pattern. No new column and no schema change:
+    migration 007 is still pending owner application and is not
+    edited by this pass.
+  */
+  if (booking.partySize !== undefined) {
+    noteLines.push(`Party size: ${booking.partySize}`);
+  }
   if (booking.notes) noteLines.push(booking.notes);
   try {
     const res = await fetchWithTimeout(
@@ -318,28 +337,30 @@ export function createDeskHandler(deps: DeskHandlerDeps = {}) {
     }
 
     let body: unknown = req.body;
+    let bodyParseFailed = false;
     if (typeof body === 'string') {
       try {
         body = JSON.parse(body);
       } catch {
         body = null;
+        bodyParseFailed = true;
       }
     }
-    const record = (body ?? {}) as {
+    const record = (isPlainRecord(body) ? body : {}) as {
       business?: unknown;
       messages?: unknown;
       lang?: unknown;
       action?: unknown;
       booking?: unknown;
     };
-    const lang = record.lang === 'tl' ? 'tl' : 'en';
+    const replyLang = langForReply(record.lang);
 
     const forwarded = req.headers['x-forwarded-for'];
     const ip =
       (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim() ||
       'unknown';
     if (isThrottled(ip, now())) {
-      res.status(429).json({ reply: BUSY_REPLY[lang] });
+      res.status(429).json({ reply: BUSY_REPLY[replyLang] });
       return;
     }
     /*
@@ -347,7 +368,36 @@ export function createDeskHandler(deps: DeskHandlerDeps = {}) {
       open: a null result leaves the in-memory decision as the gate.
     */
     if ((await checkDurableThrottle(env, fetchFn, 'desk', ip)) === true) {
-      res.status(429).json({ reply: BUSY_REPLY[lang] });
+      res.status(429).json({ reply: BUSY_REPLY[replyLang] });
+      return;
+    }
+
+    /*
+      GT-292: strict payload validation (api/validate-core.ts),
+      shared with /api/chat. A malformed body, an oversized body, an
+      invalid lang, or a non-string action is a clean 400 before any
+      business lookup or upstream call. Throttle runs first, as
+      before, so a throttled IP still gets 429.
+    */
+    if (bodyParseFailed || !isPlainRecord(body)) {
+      res.status(400).json({ error: 'invalid_request', field: 'body' });
+      return;
+    }
+    if (isBodyTooLarge(body)) {
+      res.status(400).json({ error: 'payload_too_large' });
+      return;
+    }
+    const lang = parseLangStrict(record.lang);
+    if (lang === null) {
+      res.status(400).json({ error: 'invalid_request', field: 'lang' });
+      return;
+    }
+    if (
+      record.action !== undefined &&
+      record.action !== null &&
+      typeof record.action !== 'string'
+    ) {
+      res.status(400).json({ error: 'invalid_request', field: 'action' });
       return;
     }
 
@@ -363,19 +413,27 @@ export function createDeskHandler(deps: DeskHandlerDeps = {}) {
     }
 
     /*
+      GT-292: the business resolves once, before any booking field or
+      chat message is trusted, so an unknown business is the same 404
+      on every POST path. Before this pass the chat path resolved the
+      business only after the message checks, so an unknown business
+      with an empty message list answered 400 instead of 404.
+    */
+    const identity = await loadBusinessIdentity(env, fetchFn, identifier);
+    if (!identity) {
+      res.status(404).json({ error: 'business_not_found' });
+      return;
+    }
+
+    /*
       GT-291: structured booking capture. Runs after the throttle and
-      the identifier checks above, so its 404 and 429 behavior is the
-      chat behavior. The business must resolve before any field is
-      trusted, then the fields validate in form order, then the row is
-      written. Any other action value falls through to chat, unchanged.
+      the business resolution above, so its 404 and 429 behavior is
+      the chat behavior. The fields validate in form order, then the
+      row is written. Any other action value falls through to chat,
+      unchanged.
     */
     if (record.action === 'booking') {
-      const bookingIdentity = await loadBusinessIdentity(env, fetchFn, identifier);
-      if (!bookingIdentity) {
-        res.status(404).json({ error: 'business_not_found' });
-        return;
-      }
-      const rawBooking = (record.booking ?? {}) as Record<string, unknown>;
+      const rawBooking = isPlainRecord(record.booking) ? record.booking : {};
       const name = readBookingField(rawBooking.name, 'name', true);
       if (!name.ok) {
         res.status(400).json({ error: 'invalid_booking', field: 'name' });
@@ -396,17 +454,23 @@ export function createDeskHandler(deps: DeskHandlerDeps = {}) {
         res.status(400).json({ error: 'invalid_booking', field: 'preferred' });
         return;
       }
+      const partySize = validatePartySize(rawBooking.partySize);
+      if (!partySize.ok) {
+        res.status(400).json({ error: 'invalid_booking', field: 'partySize' });
+        return;
+      }
       const notes = readBookingField(rawBooking.notes, 'notes', false);
       if (!notes.ok) {
         res.status(400).json({ error: 'invalid_booking', field: 'notes' });
         return;
       }
       const written = await createDeskBooking(env, fetchFn, {
-        businessId: bookingIdentity.id,
+        businessId: identity.id,
         name: name.value,
         contact: contact.value,
         service: service.value,
         preferred: preferred.value,
+        partySize: partySize.value,
         notes: notes.value || undefined,
       });
       if (!written) {
@@ -414,6 +478,23 @@ export function createDeskHandler(deps: DeskHandlerDeps = {}) {
         return;
       }
       res.status(200).json({ ok: true });
+      return;
+    }
+
+    /*
+      GT-292: strict message structure for the chat path. Wrong
+      types, unknown roles, and single messages beyond the raw cap
+      are a 400; a missing or empty list keeps the no_messages shape.
+    */
+    const messagesCheck = validateMessagesPayload(record.messages);
+    if (!messagesCheck.ok) {
+      res
+        .status(400)
+        .json(
+          messagesCheck.error === 'no_messages'
+            ? { error: 'no_messages' }
+            : { error: 'invalid_request', field: messagesCheck.field },
+        );
       return;
     }
 
@@ -433,12 +514,6 @@ export function createDeskHandler(deps: DeskHandlerDeps = {}) {
     const messages = sanitizeMessages(record.messages);
     if (messages.length === 0) {
       res.status(400).json({ error: 'no_messages' });
-      return;
-    }
-
-    const identity = await loadBusinessIdentity(env, fetchFn, identifier);
-    if (!identity) {
-      res.status(404).json({ error: 'business_not_found' });
       return;
     }
 

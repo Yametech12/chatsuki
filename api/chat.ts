@@ -27,6 +27,14 @@
   the bot never quotes a price that is not written down somewhere.
 */
 
+import {
+  isBodyTooLarge,
+  isPlainRecord,
+  langForReply,
+  parseLangStrict,
+  validateMessagesPayload,
+} from './validate-core.js';
+
 declare const process: { env: Record<string, string | undefined> };
 
 export interface ChatMessage {
@@ -313,9 +321,16 @@ export async function loadBusinessPriceBlock(
   if (!base || !key || !businessId) return null;
   const headers = { apikey: key, Authorization: `Bearer ${key}` };
   try {
-    const res = await fetchFn(
+    /*
+      GT-292: the fetch is wrapped here, not only by callers, so this
+      loader is bounded at SHEET_TIMEOUT_MS even when a caller passes
+      a raw fetch. No outbound call in this file is unbounded.
+    */
+    const res = await fetchWithTimeout(
       `${base}/rest/v1/price_sheet_items?select=name,price,unit&business_id=eq.${encodeURIComponent(businessId)}&is_active=eq.true&order=sort_order.asc`,
       { headers },
+      SHEET_TIMEOUT_MS,
+      fetchFn as unknown as FetchLike,
     );
     if (!res.ok) return null;
     const rows = (await res.json()) as PriceSheetRow[] | null;
@@ -336,9 +351,12 @@ export async function loadLivePriceBlock(
   try {
     let businessId = (env.CHATSUKI_BOT_BUSINESS_ID || '').trim();
     if (!businessId) {
-      const res = await fetchFn(
+      /* GT-292: bounded here as well; see loadBusinessPriceBlock. */
+      const res = await fetchWithTimeout(
         `${base}/rest/v1/businesses?select=id&order=created_at.asc&limit=1`,
         { headers },
+        SHEET_TIMEOUT_MS,
+        fetchFn as unknown as FetchLike,
       );
       if (!res.ok) return null;
       const rows = (await res.json()) as Array<{ id?: unknown }> | null;
@@ -413,9 +431,12 @@ export async function loadBusinessName(
   if (!base || !key || !businessId) return null;
   const headers = { apikey: key, Authorization: `Bearer ${key}` };
   try {
-    const res = await fetchFn(
+    /* GT-292: bounded here as well; see loadBusinessPriceBlock. */
+    const res = await fetchWithTimeout(
       `${base}/rest/v1/businesses?select=name&id=eq.${encodeURIComponent(businessId)}&limit=1`,
       { headers },
+      SHEET_TIMEOUT_MS,
+      fetchFn as unknown as FetchLike,
     );
     if (!res.ok) return null;
     const rows = (await res.json()) as Array<{ name?: unknown }> | null;
@@ -636,21 +657,24 @@ export function createChatHandler(deps: ChatHandlerDeps = {}) {
   }
 
   let body: unknown = req.body;
+  let bodyParseFailed = false;
   if (typeof body === 'string') {
     try {
       body = JSON.parse(body);
     } catch {
       body = null;
+      bodyParseFailed = true;
     }
   }
-  const lang = (body as { lang?: unknown } | null)?.lang === 'tl' ? 'tl' : 'en';
+  const rawLang = isPlainRecord(body) ? body.lang : undefined;
+  const replyLang = langForReply(rawLang);
 
   const forwarded = req.headers['x-forwarded-for'];
   const ip =
     (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim() ||
     'unknown';
   if (isThrottled(ip, now())) {
-    res.status(429).json({ reply: BUSY_REPLY[lang] });
+    res.status(429).json({ reply: BUSY_REPLY[replyLang] });
     return;
   }
   /*
@@ -659,11 +683,43 @@ export function createChatHandler(deps: ChatHandlerDeps = {}) {
     in-memory decision above as the only gate.
   */
   if ((await checkDurableThrottle(env, fetchFn, 'chat', ip)) === true) {
-    res.status(429).json({ reply: BUSY_REPLY[lang] });
+    res.status(429).json({ reply: BUSY_REPLY[replyLang] });
     return;
   }
 
-  const messages = sanitizeMessages((body as { messages?: unknown } | null)?.messages);
+  /*
+    GT-292: strict payload validation (api/validate-core.ts). Before
+    this pass, sanitizeMessages silently dropped malformed entries,
+    defaulted any lang to English, and accepted a body of any size.
+    Now a malformed payload is a clean 400 before any upstream call.
+    Throttle runs first, as before, so a throttled IP still gets 429.
+  */
+  if (bodyParseFailed || !isPlainRecord(body)) {
+    res.status(400).json({ error: 'invalid_request', field: 'body' });
+    return;
+  }
+  if (isBodyTooLarge(body)) {
+    res.status(400).json({ error: 'payload_too_large' });
+    return;
+  }
+  const lang = parseLangStrict(rawLang);
+  if (lang === null) {
+    res.status(400).json({ error: 'invalid_request', field: 'lang' });
+    return;
+  }
+  const messagesCheck = validateMessagesPayload(body.messages);
+  if (!messagesCheck.ok) {
+    res
+      .status(400)
+      .json(
+        messagesCheck.error === 'no_messages'
+          ? { error: 'no_messages' }
+          : { error: 'invalid_request', field: messagesCheck.field },
+      );
+    return;
+  }
+
+  const messages = sanitizeMessages(body.messages);
   if (messages.length === 0) {
     res.status(400).json({ error: 'no_messages' });
     return;

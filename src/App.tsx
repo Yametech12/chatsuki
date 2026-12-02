@@ -3,7 +3,12 @@ import { StillSpaceLanding } from './components/StillSpaceLanding';
 import { getCopy, type LoginPlan, type SiteLanguage } from './i18n/copy';
 import { isSupabaseConfigured, supabaseClient } from './lib/supabaseClient';
 import { getSession, onSessionChange, signOutSupabase, LOGIN_INTENT_KEY } from './lib/auth';
-import { dashboardGate, nextAuthPhase, type AuthPhase } from './lib/authGuard';
+import {
+  dashboardGate,
+  nextAuthPhase,
+  sessionCheckApplies,
+  type AuthPhase,
+} from './lib/authGuard';
 import { getOwnBusiness } from './lib/data';
 import { resolveBusinessSheet } from './lib/businessSheet';
 import type { PriceSheetItem } from './utils/demoBot';
@@ -139,6 +144,14 @@ export default function App() {
   useEffect(() => {
     if (!isSupabaseConfigured || !supabaseClient) return;
     let cancelled = false;
+    /* GT-292: sign-out epoch for the session sequencing race. The
+       epoch is captured when the initial session check starts and
+       incremented on every SIGNED_OUT event. A SESSION_CHECK result
+       whose captured epoch no longer matches is stale (it carries
+       the pre-sign-out session) and is dropped, so it cannot flip
+       the phase back to signed-in after a sign-out. */
+    let signOutEpoch = 0;
+    const capturedEpoch = signOutEpoch;
     /* GT-277: a signed-in user never sits on the landing page
        (owner order). The initial session restore at load and a
        genuine SIGNED_IN event route straight to the dashboard,
@@ -195,6 +208,7 @@ export default function App() {
     void getSession()
       .then((session) => {
         if (cancelled) return;
+        if (!sessionCheckApplies(capturedEpoch, signOutEpoch)) return;
         setAuthPhase((prev) => nextAuthPhase(prev, 'SESSION_CHECK', session));
         /* GT-289 (L7): an OAuth error return with no session
            established routes to the login view with the cancellation
@@ -207,12 +221,13 @@ export default function App() {
         return applySession(session, true);
       })
       .catch(() => {
-        if (!cancelled) {
+        if (!cancelled && sessionCheckApplies(capturedEpoch, signOutEpoch)) {
           setAuthPhase((prev) => nextAuthPhase(prev, 'SESSION_CHECK', null));
         }
       });
     const { unsubscribe } = onSessionChange((event, session) => {
       if (cancelled) return;
+      if (event === 'SIGNED_OUT') signOutEpoch += 1;
       setAuthPhase((prev) => nextAuthPhase(prev, event, session));
       if (session) {
         void applySession(session, event === 'SIGNED_IN');
@@ -231,6 +246,31 @@ export default function App() {
      writes the legacy chatsuki_lang key. */
   const handleLanguageChange = (nextLanguage: SiteLanguage) => {
     setLanguage(nextLanguage);
+  };
+
+  /* GT-292: local sign-out is deterministic. The local state is
+     cleared first and unconditionally, so the user leaves the
+     dashboard even when the server sign-out call fails or rejects.
+     The server result is only logged: App has no toast or notice
+     seam (loginNotice covers only the OAuth cancellation state on
+     the login view), and adding new UI is out of scope for this
+     phase, so a failed server call is reported to the console
+     instead of being silently swallowed or blocking the sign-out. */
+  const handleSignOut = () => {
+    setAuthPhase('signed-out');
+    setLiveSheet(null);
+    setView('landing');
+    if (isSupabaseConfigured) {
+      void signOutSupabase()
+        .then(({ error }) => {
+          if (error) {
+            console.warn('Chatsuki: server sign-out failed; local sign-out completed.', error);
+          }
+        })
+        .catch((err: unknown) => {
+          console.warn('Chatsuki: server sign-out failed; local sign-out completed.', err);
+        });
+    }
   };
 
   const openLogin = (plan?: LoginPlan) => {
@@ -357,18 +397,22 @@ export default function App() {
         businessName={businessName}
         plan={dashboardPlan ?? loginPlan}
         onBackToSite={() => setView('landing')}
-        onLogout={() => {
-          if (isSupabaseConfigured) {
-            void signOutSupabase().catch(() => undefined);
-          }
-          setAuthPhase('signed-out');
-          setLiveSheet(null);
-          setView('landing');
-        }}
+        onLogout={handleSignOut}
         />
       </Suspense>
     );
   }
+  /* GT-292: post-auth landing flash fix. The initial view is the
+     landing, and before this check it rendered unconditionally while
+     the session check was still unresolved, so a returning signed-in
+     user saw the public landing first and was then routed to the
+     dashboard. While the phase is loading the landing view now holds
+     on the same loading fallback the dashboard gate uses. Demo mode
+     starts resolved (signed-out), so it never hits this hold. */
+  if (view === 'landing' && dashboardGate(authPhase) === 'loading') {
+    return <ViewLoadingStatus />;
+  }
+
   return (
     <div id="top" className="min-h-screen">
       {/* GT-269: the landing presentation is now Egris's Still Space /

@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Bell, Calendar, MessageSquare } from 'lucide-react';
 import type { LoginPlan, SiteCopy, SiteLanguage } from '../../i18n/copy';
@@ -29,22 +29,36 @@ import {
   type PriceSheetItemRow,
 } from '../../lib/data';
 import {
+  SAMPLE_MENU_ITEMS,
   bookingReceiptStates,
   buildBotQuoteLine,
   buildRegisterDays,
+  connectionPillState,
   connectionsToCardStates,
   countConnectedCards,
+  createGenerationGuard,
   formatDayHeading,
   formatRegisterTime,
   formatScheduledFor,
   parsePriceInput,
+  sandboxStarterQuestions,
   swapSortOrders,
+  walkthroughStep,
+  withTimeout,
   type ConnectionCardState,
+  type ConnectionPillState,
+  type GenerationGuard,
 } from '../../lib/dashboardModel';
 import { formatPhpPrice } from '../../utils/demoBot';
 import {
   ConfirmPilotPanel,
+  ConnectionsSkeleton,
+  InlineErrorBanner,
+  PipelineSkeleton,
+  PriceSheetSkeleton,
+  ProfileSkeleton,
   RailNav,
+  RegisterSkeleton,
   StatusStamp,
   TabBar,
   WireBand,
@@ -77,31 +91,55 @@ const smallBtnClass =
   'min-h-[44px] rounded-md border border-line bg-card px-3 py-2 text-xs font-semibold text-ink hover:border-accent/60 active:scale-[0.98] transition-[border-color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 disabled:cursor-not-allowed';
 const panelClass = 'border border-line bg-card p-5 sm:p-6';
 
+type SectionKind = 'profile' | 'connections' | 'priceSheet' | 'bookings' | 'pipeline';
+
+/*
+  GT-292 Phase A: loading now renders the section skeleton that
+  matches the real layout instead of a plain text line; the error
+  branch keeps its role="alert" plus Retry behavior, presented as the
+  one calm inline banner shared by every section.
+*/
 function SectionStatus({
   state,
   copy,
   onRetry,
+  section,
 }: {
   state: LoadState;
   copy: DashCopy;
   onRetry: () => void;
+  section: SectionKind;
 }) {
   if (state === 'loading') {
-    return <p className="text-sm text-muted">{copy.real.loading}</p>;
+    switch (section) {
+      case 'profile':
+        return <ProfileSkeleton />;
+      case 'connections':
+        return <ConnectionsSkeleton />;
+      case 'priceSheet':
+        return <PriceSheetSkeleton />;
+      case 'bookings':
+        return <RegisterSkeleton />;
+      case 'pipeline':
+        return <PipelineSkeleton />;
+    }
   }
   if (state === 'error') {
     return (
-      <div className="flex flex-wrap items-center gap-3">
-        <p className="text-sm text-ink" role="alert">
-          {copy.real.loadError}
-        </p>
-        <button type="button" onClick={onRetry} className={smallBtnClass}>
-          {copy.real.retryBtn}
-        </button>
-      </div>
+      <InlineErrorBanner
+        message={copy.real.loadError}
+        retryLabel={copy.real.retryBtn}
+        onRetry={onRetry}
+      />
     );
   }
   return null;
+}
+
+/* GT-292 Phase A: mutation failures use the same inline banner. */
+function ActionErrorBanner({ show, copy }: { show: boolean; copy: DashCopy }) {
+  if (!show) return null;
+  return <InlineErrorBanner message={copy.real.loadError} />;
 }
 
 const CONNECTION_ORDER: ConnectionType[] = ['facebook_page', 'google_calendar', 'telegram'];
@@ -139,22 +177,26 @@ export function RealDashboard({
   const [view, setView] = useState<DashboardView>('bookings');
   const [pilotConfirmed, setPilotConfirmed] = useState(false);
   const desktop = useDesktopWorkbench();
+  const profileGuardRef = useRef<GenerationGuard | null>(null);
+  if (!profileGuardRef.current) profileGuardRef.current = createGenerationGuard();
 
   useEffect(() => {
-    let cancelled = false;
+    const guard = profileGuardRef.current as GenerationGuard;
+    const token = guard.begin();
+    const forUser = userId;
     setState('loading');
-    getOwnBusiness(client, userId)
+    withTimeout(getOwnBusiness(client, userId))
       .then((row) => {
-        if (cancelled) return;
+        if (!guard.isLatest(token) || forUser !== userId) return;
         setBusiness(row);
         if (row) onBusinessName(row.name);
         setState('ready');
       })
       .catch(() => {
-        if (!cancelled) setState('error');
+        if (guard.isLatest(token)) setState('error');
       });
     return () => {
-      cancelled = true;
+      guard.invalidate();
     };
   }, [client, userId, reloadKey, onBusinessName]);
 
@@ -165,7 +207,9 @@ export function RealDashboard({
     setCreating(true);
     setCreateError(false);
     try {
-      const row = await createBusiness(client, { owner_id: userId, name, category });
+      const row = await withTimeout(
+        createBusiness(client, { owner_id: userId, name, category }),
+      );
       setBusiness(row);
       onBusinessName(row.name);
     } catch {
@@ -179,7 +223,12 @@ export function RealDashboard({
     return (
       <div className={panelClass}>
         <h2 className="text-lg font-semibold text-ink">{copy.real.businessHeading}</h2>
-        <SectionStatus state={state} copy={copy} onRetry={() => setReloadKey((k) => k + 1)} />
+        <SectionStatus
+          state={state}
+          copy={copy}
+          onRetry={() => setReloadKey((k) => k + 1)}
+          section="profile"
+        />
         {state === 'ready' && !business && (
           <div className="mt-3 space-y-4">
             <p className="text-sm text-muted">{copy.real.businessNone}</p>
@@ -209,11 +258,7 @@ export function RealDashboard({
                 />
               </div>
             </div>
-            {createError && (
-              <p className="text-sm text-ink" role="alert">
-                {copy.real.loadError}
-              </p>
-            )}
+            <ActionErrorBanner show={createError} copy={copy} />
             <button
               type="button"
               onClick={() => void handleCreate()}
@@ -284,11 +329,17 @@ function RealWorkbench({
   const [telegramHandle, setTelegramHandle] = useState('');
   const [connBusy, setConnBusy] = useState<ConnectionType | null>(null);
   const [connActionError, setConnActionError] = useState(false);
+  const connGuardRef = useRef<GenerationGuard | null>(null);
+  if (!connGuardRef.current) connGuardRef.current = createGenerationGuard();
 
   const loadConnections = useCallback(async () => {
+    const guard = connGuardRef.current as GenerationGuard;
+    const token = guard.begin();
+    const forBusiness = business.id;
     setConnState('loading');
     try {
-      const rows = await listConnections(client, business.id);
+      const rows = await withTimeout(listConnections(client, business.id));
+      if (!guard.isLatest(token) || forBusiness !== business.id) return;
       const next = connectionsToCardStates(rows);
       setCards(next);
       onConnectedCount(countConnectedCards(next));
@@ -296,13 +347,39 @@ function RealWorkbench({
       if (telegramLabel) setTelegramHandle(telegramLabel);
       setConnState('ready');
     } catch {
-      setConnState('error');
+      if (guard.isLatest(token)) setConnState('error');
     }
   }, [client, business.id, onConnectedCount]);
 
   useEffect(() => {
     void loadConnections();
   }, [loadConnections]);
+
+  useEffect(() => {
+    const guard = connGuardRef.current as GenerationGuard;
+    return () => guard.invalidate();
+  }, []);
+
+  const [hasPriceItems, setHasPriceItems] = useState(false);
+  const sheetCountGuardRef = useRef<GenerationGuard | null>(null);
+  if (!sheetCountGuardRef.current) sheetCountGuardRef.current = createGenerationGuard();
+
+  useEffect(() => {
+    const guard = sheetCountGuardRef.current as GenerationGuard;
+    const token = guard.begin();
+    const forBusiness = business.id;
+    withTimeout(listAllPriceItems(client, business.id))
+      .then((rows) => {
+        if (!guard.isLatest(token) || forBusiness !== business.id) return;
+        setHasPriceItems(rows.length > 0);
+      })
+      .catch(() => {
+        if (guard.isLatest(token)) setHasPriceItems(false);
+      });
+    return () => {
+      guard.invalidate();
+    };
+  }, [client, business.id]);
 
   const connectedCount = cards ? countConnectedCards(cards) : 0;
 
@@ -315,7 +392,7 @@ function RealWorkbench({
     setConnBusy(type);
     setConnActionError(false);
     try {
-      await disconnectConnection(client, business.id, type);
+      await withTimeout(disconnectConnection(client, business.id, type));
       await loadConnections();
     } catch {
       setConnActionError(true);
@@ -330,13 +407,15 @@ function RealWorkbench({
     setConnBusy('telegram');
     setConnActionError(false);
     try {
-      await upsertConnection(client, {
-        business_id: business.id,
-        type: 'telegram',
-        status: 'connected',
-        external_id: handle,
-        external_label: handle,
-      });
+      await withTimeout(
+        upsertConnection(client, {
+          business_id: business.id,
+          type: 'telegram',
+          status: 'connected',
+          external_id: handle,
+          external_label: handle,
+        }),
+      );
       await loadConnections();
     } catch {
       setConnActionError(true);
@@ -385,6 +464,7 @@ function RealWorkbench({
       onRetry={() => void loadConnections()}
       onDisconnect={(type) => void handleDisconnect(type)}
       onTelegramConnect={() => void handleTelegramConnect()}
+      hasPriceItems={hasPriceItems}
     />
   );
 
@@ -392,6 +472,14 @@ function RealWorkbench({
     <div className="space-y-10">
       <BookingsRegister copy={copy} language={language} client={client} businessId={business.id} />
       <PipelineSection copy={copy} client={client} />
+      <SandboxWithItems copy={copy} client={client} businessId={business.id} />
+    </div>
+  );
+
+  const sheetView = (
+    <div className="space-y-6">
+      {sheetEditor}
+      <SandboxWithItems copy={copy} client={client} businessId={business.id} />
     </div>
   );
 
@@ -399,7 +487,7 @@ function RealWorkbench({
     view === 'connections' ? (
       connectionsView
     ) : view === 'sheet' ? (
-      sheetEditor
+      sheetView
     ) : (
       bookingsView
     )
@@ -407,7 +495,7 @@ function RealWorkbench({
     connectionsView
   ) : view === 'sheet' ? (
     <div className="space-y-6">
-      {sheetEditor}
+      {sheetView}
       {confirmPanel}
     </div>
   ) : (
@@ -474,6 +562,7 @@ function ConnectionsWire({
   onRetry,
   onDisconnect,
   onTelegramConnect,
+  hasPriceItems,
 }: {
   copy: DashCopy;
   state: LoadState;
@@ -487,7 +576,34 @@ function ConnectionsWire({
   onRetry: () => void;
   onDisconnect: (type: ConnectionType) => void;
   onTelegramConnect: () => void;
+  hasPriceItems: boolean;
 }) {
+  const connCopy = copy.real.connections;
+  const pillLabel = (pill: ConnectionPillState): string =>
+    pill === 'live'
+      ? connCopy.pillLive
+      : pill === 'pending-walkthrough'
+        ? connCopy.pillPendingWalkthrough
+        : connCopy.pillNotConnected;
+  const pill = (card: ConnectionCardState | undefined) => {
+    if (!card) return null;
+    const stateForCard = connectionPillState(card);
+    const classes =
+      stateForCard === 'live'
+        ? 'border-accent text-accent'
+        : stateForCard === 'pending-walkthrough'
+          ? 'border-line text-ink'
+          : 'border-line text-muted';
+    return (
+      <span
+        className={`inline-flex items-center rounded-md border px-2 py-1 text-xs font-semibold ${classes}`}
+      >
+        {pillLabel(stateForCard)}
+      </span>
+    );
+  };
+  const currentStep = walkthroughStep({ hasPriceItems, cards });
+  const stepLabels = [connCopy.stepSheetReady, connCopy.stepWalkthrough, connCopy.stepBotLive];
   const badge = (card: ConnectionCardState | undefined) => {
     if (!card) return null;
     if (card.status === 'error') {
@@ -533,6 +649,7 @@ function ConnectionsWire({
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-base font-semibold text-ink">{title}</h3>
               {badge(card)}
+              {pill(card)}
             </div>
             <p className="mt-1 text-sm leading-relaxed text-muted">{body}</p>
           </div>
@@ -572,12 +689,35 @@ function ConnectionsWire({
         <WireCounter copy={copy} count={connectedCount} />
       </div>
       <div className="mt-3">
-        <SectionStatus state={state} copy={copy} onRetry={onRetry} />
+        <SectionStatus state={state} copy={copy} onRetry={onRetry} section="connections" />
       </div>
-      {actionError && (
-        <p className="mt-2 text-sm text-ink" role="alert">
-          {copy.real.loadError}
-        </p>
+      <ActionErrorBanner show={actionError} copy={copy} />
+      {state === 'ready' && (
+        <div className="mt-5 border border-line bg-card p-5">
+          <h3 className="text-sm font-semibold text-ink">{connCopy.stepsHeading}</h3>
+          <ol className="mt-3 space-y-2">
+            {stepLabels.map((label, index) => {
+              const stepNumber = (index + 1) as 1 | 2 | 3;
+              const isCurrent = stepNumber === currentStep;
+              const isDone = stepNumber < currentStep;
+              return (
+                <li
+                  key={label}
+                  aria-current={isCurrent ? 'step' : undefined}
+                  className={`flex items-center gap-2.5 text-sm ${isCurrent ? 'font-semibold text-accent' : isDone ? 'text-ink' : 'text-muted'}`}
+                >
+                  <span
+                    className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${isCurrent ? 'border-accent text-accent' : 'border-line text-muted'}`}
+                  >
+                    {stepNumber}
+                  </span>
+                  {label}
+                </li>
+              );
+            })}
+          </ol>
+          <p className="mt-3 text-sm leading-relaxed text-muted">{connCopy.walkthroughHelper}</p>
+        </div>
       )}
       {state === 'ready' && (
         <div className="relative mt-6 space-y-9 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-[2px] before:bg-line">
@@ -613,6 +753,7 @@ function ConnectionsWire({
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-base font-semibold text-ink">{copy.cards.telegram.title}</h3>
                   {badge(telegramCard)}
+                  {pill(telegramCard)}
                 </div>
                 <p className="mt-1 text-sm leading-relaxed text-muted">
                   {copy.cards.telegram.body}
@@ -659,6 +800,218 @@ function ConnectionsWire({
   );
 }
 
+type SandboxMessage = { role: 'user' | 'model'; text: string };
+
+/*
+  GT-292 Phase B: Test Your Bot sandbox. Every answer comes from the
+  real desk engine (POST /api/desk, the public desk contract); this
+  component never builds an answer locally. The payload keeps at most
+  the last 12 messages, the request times out after 10 seconds via
+  AbortController, and a failed send keeps the last question so Retry
+  resends exactly that history.
+*/
+function TestBotSandbox({
+  copy,
+  businessId,
+  items,
+}: {
+  copy: DashCopy;
+  businessId: string;
+  items: PriceSheetItemRow[];
+}) {
+  const sandboxCopy = copy.real.sandbox;
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState<SandboxMessage[]>([]);
+  const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState(false);
+  const sendingRef = useRef(false);
+
+  const performRequest = async (history: SandboxMessage[]) => {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(true);
+    setError(false);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch('/api/desk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          business: businessId,
+          messages: history.slice(-12),
+          lang: 'en',
+        }),
+        signal: controller.signal,
+      });
+      const data = (await response.json().catch(() => null)) as { reply?: unknown } | null;
+      if (!data || typeof data.reply !== 'string' || !data.reply) {
+        throw new Error('desk reply missing');
+      }
+      setMessages((current) => [...current, { role: 'model', text: data.reply as string }]);
+    } catch {
+      setError(true);
+    } finally {
+      clearTimeout(timer);
+      sendingRef.current = false;
+      setSending(false);
+    }
+  };
+
+  const sendNew = (raw: string) => {
+    const text = raw.trim();
+    if (!text || sendingRef.current) return;
+    const history: SandboxMessage[] = [...messages, { role: 'user', text }];
+    setMessages(history);
+    setInput('');
+    void performRequest(history);
+  };
+
+  const chips = sandboxStarterQuestions(items);
+
+  return (
+    <section aria-label={sandboxCopy.title} className={panelClass}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold text-ink">{sandboxCopy.title}</h2>
+        <button
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          aria-expanded={open}
+          className={ghostBtnClass}
+        >
+          {open ? sandboxCopy.hideBtn : sandboxCopy.toggleBtn}
+        </button>
+      </div>
+      {open && (
+        <div className="mt-3">
+          <p className="text-sm leading-relaxed text-muted">{sandboxCopy.intro}</p>
+          {items.length === 0 ? (
+            <p className="mt-3 text-sm text-muted">{sandboxCopy.emptySheetNote}</p>
+          ) : (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {chips.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  disabled={sending}
+                  onClick={() => sendNew(chip)}
+                  className={smallBtnClass}
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+          )}
+          {messages.length > 0 && (
+            <div className="mt-4 space-y-3">
+              {messages.map((message, index) => (
+                <div key={index}>
+                  <p className="text-xs font-semibold text-muted">
+                    {message.role === 'user' ? sandboxCopy.customerLabel : sandboxCopy.botLabel}
+                  </p>
+                  <p className="mt-0.5 whitespace-pre-wrap text-sm leading-relaxed text-ink">
+                    {message.text}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+          {error && (
+            <InlineErrorBanner
+              message={sandboxCopy.errorMessage}
+              retryLabel={sandboxCopy.retryBtn}
+              onRetry={() => void performRequest(messages)}
+            />
+          )}
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="min-w-0 flex-1">
+              <label htmlFor={`sandbox-input-${businessId}`} className={labelClass}>
+                {sandboxCopy.inputLabel}
+              </label>
+              <input
+                id={`sandbox-input-${businessId}`}
+                type="text"
+                value={input}
+                disabled={sending}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') sendNew(input);
+                }}
+                placeholder={sandboxCopy.inputPlaceholder}
+                className={inputClass}
+              />
+            </div>
+            <button
+              type="button"
+              disabled={sending || !input.trim()}
+              onClick={() => sendNew(input)}
+              className={primaryBtnClass}
+            >
+              {sending ? sandboxCopy.sendingBtn : sandboxCopy.sendBtn}
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/*
+  Bookings view host for the sandbox: the bookings register does not
+  load price items, so this wrapper loads them with the same guard and
+  timeout pattern as the other sections and only then renders the
+  sandbox, so its starter chips and empty note reflect the real sheet.
+*/
+function SandboxWithItems({
+  copy,
+  client,
+  businessId,
+}: {
+  copy: DashCopy;
+  client: SupabaseClient;
+  businessId: string;
+}) {
+  const [state, setState] = useState<LoadState>('loading');
+  const [items, setItems] = useState<PriceSheetItemRow[]>([]);
+  const guardRef = useRef<GenerationGuard | null>(null);
+  if (!guardRef.current) guardRef.current = createGenerationGuard();
+
+  const load = useCallback(async () => {
+    const guard = guardRef.current as GenerationGuard;
+    const token = guard.begin();
+    const forBusiness = businessId;
+    setState('loading');
+    try {
+      const rows = await withTimeout(listAllPriceItems(client, businessId));
+      if (!guard.isLatest(token) || forBusiness !== businessId) return;
+      setItems(rows);
+      setState('ready');
+    } catch {
+      if (guard.isLatest(token)) setState('error');
+    }
+  }, [client, businessId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    const guard = guardRef.current as GenerationGuard;
+    return () => guard.invalidate();
+  }, []);
+
+  if (state !== 'ready') {
+    return (
+      <section aria-label={copy.real.sandbox.title} className={panelClass}>
+        <h2 className="text-lg font-semibold text-ink">{copy.real.sandbox.title}</h2>
+        <SectionStatus state={state} copy={copy} onRetry={() => void load()} section="priceSheet" />
+      </section>
+    );
+  }
+  return <TestBotSandbox copy={copy} businessId={businessId} items={items} />;
+}
+
 interface ItemDraft {
   name: string;
   price: string;
@@ -703,16 +1056,17 @@ function DraftFields({
   idPrefix: string;
 }) {
   const set = (patch: Partial<ItemDraft>) => onChange({ ...draft, ...patch });
-  const fields: Array<{ key: keyof ItemDraft; label: string }> = [
-    { key: 'name', label: copy.real.priceSheet.nameLabel },
-    { key: 'price', label: copy.real.priceSheet.priceLabel },
-    { key: 'unit', label: copy.real.priceSheet.unitLabel },
-    { key: 'group_label', label: copy.real.priceSheet.groupLabel },
-    { key: 'description', label: copy.real.priceSheet.descriptionLabel },
+  const sheetCopy = copy.real.priceSheet;
+  const fields: Array<{ key: keyof ItemDraft; label: string; placeholder?: string }> = [
+    { key: 'name', label: sheetCopy.nameLabel, placeholder: sheetCopy.namePlaceholder },
+    { key: 'price', label: sheetCopy.priceLabel, placeholder: sheetCopy.pricePlaceholder },
+    { key: 'unit', label: sheetCopy.unitLabel, placeholder: sheetCopy.unitPlaceholder },
+    { key: 'group_label', label: sheetCopy.groupLabel, placeholder: sheetCopy.groupPlaceholder },
+    { key: 'description', label: sheetCopy.descriptionLabel },
   ];
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      {fields.map(({ key, label }) => (
+      {fields.map(({ key, label, placeholder }) => (
         <div key={key}>
           <label htmlFor={`${idPrefix}-${key}`} className={labelClass}>
             {label}
@@ -722,6 +1076,7 @@ function DraftFields({
             type="text"
             inputMode={key === 'price' ? 'decimal' : undefined}
             value={draft[key]}
+            placeholder={placeholder}
             onChange={(e) => set({ [key]: e.target.value } as Partial<ItemDraft>)}
             className={`${inputClass} ${key === 'price' ? 'border-accent' : ''}`}
           />
@@ -747,14 +1102,21 @@ function PriceSheetEditor({
   const [editDraft, setEditDraft] = useState<ItemDraft>(emptyDraft);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState(false);
+  const sheetGuardRef = useRef<GenerationGuard | null>(null);
+  if (!sheetGuardRef.current) sheetGuardRef.current = createGenerationGuard();
 
   const load = useCallback(async () => {
+    const guard = sheetGuardRef.current as GenerationGuard;
+    const token = guard.begin();
+    const forBusiness = businessId;
     setState('loading');
     try {
-      setItems(await listAllPriceItems(client, businessId));
+      const rows = await withTimeout(listAllPriceItems(client, businessId));
+      if (!guard.isLatest(token) || forBusiness !== businessId) return;
+      setItems(rows);
       setState('ready');
     } catch {
-      setState('error');
+      if (guard.isLatest(token)) setState('error');
     }
   }, [client, businessId]);
 
@@ -762,12 +1124,17 @@ function PriceSheetEditor({
     void load();
   }, [load]);
 
+  useEffect(() => {
+    const guard = sheetGuardRef.current as GenerationGuard;
+    return () => guard.invalidate();
+  }, []);
+
   const runAction = async (action: () => Promise<void>) => {
     if (busy) return;
     setBusy(true);
     setActionError(false);
     try {
-      await action();
+      await withTimeout(action());
       await load();
     } catch {
       setActionError(true);
@@ -808,20 +1175,45 @@ function PriceSheetEditor({
     });
   };
 
+  const handleLoadSample = () => {
+    void runAction(async () => {
+      for (const [index, sample] of SAMPLE_MENU_ITEMS.entries()) {
+        await createPriceItem(client, {
+          business_id: businessId,
+          name: sample.name,
+          price: sample.price,
+          unit: sample.unit,
+          group_label: sample.group_label,
+          description: null,
+          sort_order: index,
+        });
+      }
+    });
+  };
+
   const sheetCopy = copy.real.priceSheet;
 
   return (
     <section aria-label={sheetCopy.heading} className={panelClass}>
       <h2 className="text-lg font-semibold text-ink">{sheetCopy.heading}</h2>
-      <SectionStatus state={state} copy={copy} onRetry={() => void load()} />
-      {actionError && (
-        <p className="mt-2 text-sm text-ink" role="alert">
-          {copy.real.loadError}
-        </p>
-      )}
+      <SectionStatus state={state} copy={copy} onRetry={() => void load()} section="priceSheet" />
+      <ActionErrorBanner show={actionError} copy={copy} />
       {state === 'ready' && (
         <div className="mt-2">
-          {items.length === 0 && <p className="py-3 text-sm text-muted">{sheetCopy.empty}</p>}
+          {items.length === 0 && (
+            <div className="py-3">
+              <p className="text-sm text-muted">{sheetCopy.empty}</p>
+              <p className="mt-2 text-sm text-muted">{sheetCopy.sampleNote}</p>
+              <button
+                type="button"
+                onClick={handleLoadSample}
+                disabled={busy}
+                className={`${primaryBtnClass} mt-3`}
+              >
+                {sheetCopy.sampleLoadBtn}
+              </button>
+            </div>
+          )}
           {items.map((item, index) => (
             <div key={item.id} className="border-t border-line py-4 first:border-t-0 first:pt-3">
               {editingId === item.id ? (
@@ -986,22 +1378,34 @@ function BookingsRegister({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState(false);
+  const bookingsGuardRef = useRef<GenerationGuard | null>(null);
+  if (!bookingsGuardRef.current) bookingsGuardRef.current = createGenerationGuard();
 
   // All rows load unfiltered so the per-status counts in the filter
   // chips are true totals; the chips then filter the loaded rows.
   const load = useCallback(async () => {
+    const guard = bookingsGuardRef.current as GenerationGuard;
+    const token = guard.begin();
+    const forBusiness = businessId;
     setState('loading');
     try {
-      setBookings(await listBookings(client, businessId));
+      const rows = await withTimeout(listBookings(client, businessId));
+      if (!guard.isLatest(token) || forBusiness !== businessId) return;
+      setBookings(rows);
       setState('ready');
     } catch {
-      setState('error');
+      if (guard.isLatest(token)) setState('error');
     }
   }, [client, businessId]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    const guard = bookingsGuardRef.current as GenerationGuard;
+    return () => guard.invalidate();
+  }, []);
 
   const bookingsCopy = copy.real.bookings;
   const statusLabel = (value: BookingStatus): string => {
@@ -1031,7 +1435,7 @@ function BookingsRegister({
     setBusyId(booking.id);
     setActionError(false);
     try {
-      const updated = await updateBookingStatus(client, booking.id, status);
+      const updated = await withTimeout(updateBookingStatus(client, booking.id, status));
       setBookings((rows) => rows.map((row) => (row.id === updated.id ? updated : row)));
     } catch {
       setActionError(true);
@@ -1074,13 +1478,9 @@ function BookingsRegister({
         ))}
       </div>
       <div className="mt-3">
-        <SectionStatus state={state} copy={copy} onRetry={() => void load()} />
+        <SectionStatus state={state} copy={copy} onRetry={() => void load()} section="bookings" />
       </div>
-      {actionError && (
-        <p className="mt-2 text-sm text-ink" role="alert">
-          {copy.real.loadError}
-        </p>
-      )}
+      <ActionErrorBanner show={actionError} copy={copy} />
       {state === 'ready' && (
         <div className="mt-2 border border-line bg-card">
           <div className="hidden grid-cols-[92px_minmax(0,1fr)_minmax(0,1fr)_auto] gap-3 border-b border-line px-4 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-wide text-muted sm:grid">
@@ -1232,24 +1632,36 @@ function PipelineSection({ copy, client }: { copy: DashCopy; client: SupabaseCli
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState(false);
+  const pipelineGuardRef = useRef<GenerationGuard | null>(null);
+  if (!pipelineGuardRef.current) pipelineGuardRef.current = createGenerationGuard();
 
   const pipe = copy.real.pipeline;
 
   const load = useCallback(async () => {
+    const guard = pipelineGuardRef.current as GenerationGuard;
+    const token = guard.begin();
     setState('loading');
     try {
-      const [leadRows, orderRows] = await Promise.all([listLeads(client), listOrders(client)]);
+      const [leadRows, orderRows] = await withTimeout(
+        Promise.all([listLeads(client), listOrders(client)]),
+      );
+      if (!guard.isLatest(token)) return;
       setLeads(leadRows);
       setOrders(orderRows);
       setState('ready');
     } catch {
-      setState('error');
+      if (guard.isLatest(token)) setState('error');
     }
   }, [client]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    const guard = pipelineGuardRef.current as GenerationGuard;
+    return () => guard.invalidate();
+  }, []);
 
   const statusLabel = (value: PipelineStatus): string => {
     switch (value) {
@@ -1281,7 +1693,7 @@ function PipelineSection({ copy, client }: { copy: DashCopy; client: SupabaseCli
     setBusyId(lead.id);
     setActionError(false);
     try {
-      const updated = await updateLeadStatus(client, lead.id, status);
+      const updated = await withTimeout(updateLeadStatus(client, lead.id, status));
       setLeads((rows) => rows.map((row) => (row.id === updated.id ? updated : row)));
     } catch {
       setActionError(true);
@@ -1295,7 +1707,7 @@ function PipelineSection({ copy, client }: { copy: DashCopy; client: SupabaseCli
     setBusyId(order.id);
     setActionError(false);
     try {
-      const updated = await updateOrderStatus(client, order.id, status);
+      const updated = await withTimeout(updateOrderStatus(client, order.id, status));
       setOrders((rows) => rows.map((row) => (row.id === updated.id ? updated : row)));
     } catch {
       setActionError(true);
@@ -1335,12 +1747,8 @@ function PipelineSection({ copy, client }: { copy: DashCopy; client: SupabaseCli
   return (
     <section aria-label={pipe.heading} className={panelClass}>
       <h2 className="text-lg font-semibold text-ink">{pipe.heading}</h2>
-      <SectionStatus state={state} copy={copy} onRetry={() => void load()} />
-      {actionError && (
-        <p className="mt-2 text-sm text-ink" role="alert">
-          {copy.real.loadError}
-        </p>
-      )}
+      <SectionStatus state={state} copy={copy} onRetry={() => void load()} section="pipeline" />
+      <ActionErrorBanner show={actionError} copy={copy} />
       {state === 'ready' && (
         <div className="mt-2">
           <h3 className="pt-3 text-sm font-semibold text-ink">{pipe.leadsHeading}</h3>

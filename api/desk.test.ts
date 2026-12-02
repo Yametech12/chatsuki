@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 import { NO_SHEET_PRICE_BLOCK, type FetchLike } from './chat';
 import {
+  createDeskBooking,
   createDeskHandler,
   loadBusinessIdentity,
   pruneThrottleForTest,
   throttleEntryCountForTest,
 } from './desk';
+
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /*
   GT-264: the per-business web desk endpoint. The desk must answer as
@@ -691,5 +697,211 @@ describe('GT-291: durable rate limiter (011_rate_limits.sql), fail open', () => 
     );
     assert.equal(getRes.code, 200);
     assert.deepEqual(getRes.body, { name: 'Kapehan A' });
+  });
+});
+
+describe('GT-292 Phase A: strict payload validation on /api/desk', () => {
+  it('rejects an invalid lang value with 400 and never calls the model', async () => {
+    const calls: GeminiCall[] = [];
+    const res = await postDesk(makeHandler(calls), '10.0.30.1', {
+      business: BUSINESS_A,
+      messages: [{ role: 'user', text: 'Hi' }],
+      lang: 'fr',
+    });
+    assert.equal(res.code, 400);
+    assert.deepEqual(res.body, { error: 'invalid_request', field: 'lang' });
+    assert.equal(calls.length, 0);
+  });
+
+  it('rejects unknown roles and non-string text, naming the field', async () => {
+    const calls: GeminiCall[] = [];
+    const handler = makeHandler(calls);
+    const badRole = await postDesk(handler, '10.0.30.2', {
+      business: BUSINESS_A,
+      messages: [{ role: 'system', text: 'Hi' }],
+    });
+    assert.equal(badRole.code, 400);
+    assert.deepEqual(badRole.body, { error: 'invalid_request', field: 'role' });
+    const badText = await postDesk(handler, '10.0.30.3', {
+      business: BUSINESS_A,
+      messages: [{ role: 'user', text: 42 }],
+    });
+    assert.equal(badText.code, 400);
+    assert.deepEqual(badText.body, { error: 'invalid_request', field: 'text' });
+    assert.equal(calls.length, 0);
+  });
+
+  it('rejects a non-array messages value, a non-object body, and a non-string action', async () => {
+    const calls: GeminiCall[] = [];
+    const handler = makeHandler(calls);
+    const notArray = await postDesk(handler, '10.0.30.4', {
+      business: BUSINESS_A,
+      messages: 'hello',
+    });
+    assert.equal(notArray.code, 400);
+    assert.deepEqual(notArray.body, { error: 'invalid_request', field: 'messages' });
+    const arrayBody = await postDesk(handler, '10.0.30.5', ['not', 'an', 'object']);
+    assert.equal(arrayBody.code, 400);
+    assert.deepEqual(arrayBody.body, { error: 'invalid_request', field: 'body' });
+    const badAction = await postDesk(handler, '10.0.30.6', {
+      business: BUSINESS_A,
+      action: 42,
+      messages: [{ role: 'user', text: 'Hi' }],
+    });
+    assert.equal(badAction.code, 400);
+    assert.deepEqual(badAction.body, { error: 'invalid_request', field: 'action' });
+    assert.equal(calls.length, 0);
+  });
+
+  it('rejects a single message beyond the raw cap and a whole body beyond the size cap', async () => {
+    const calls: GeminiCall[] = [];
+    const handler = makeHandler(calls);
+    const bigMessage = await postDesk(handler, '10.0.30.7', {
+      business: BUSINESS_A,
+      messages: [{ role: 'user', text: 'x'.repeat(5001) }],
+    });
+    assert.equal(bigMessage.code, 400);
+    assert.deepEqual(bigMessage.body, { error: 'invalid_request', field: 'text' });
+    const bigBody = await postDesk(handler, '10.0.30.8', {
+      business: BUSINESS_A,
+      messages: Array.from({ length: 50 }, (_, i) => ({
+        role: i % 2 === 0 ? 'user' : 'model',
+        text: 'x'.repeat(500),
+      })),
+    });
+    assert.equal(bigBody.code, 400);
+    assert.deepEqual(bigBody.body, { error: 'payload_too_large' });
+    assert.equal(calls.length, 0);
+  });
+
+  it('an unknown business is 404 first, even with an empty message list', async () => {
+    const calls: GeminiCall[] = [];
+    const res = await postDesk(makeHandler(calls), '10.0.30.9', {
+      business: BUSINESS_UNKNOWN,
+      messages: [],
+    });
+    assert.equal(res.code, 404);
+    assert.deepEqual(res.body, { error: 'business_not_found' });
+    assert.equal(calls.length, 0);
+  });
+});
+
+describe('GT-292 Phase A: booking partySize', () => {
+  const BOOKING = {
+    name: 'Maria Clara',
+    contact: '0917 555 0101',
+    service: 'Haircut and color',
+    preferred: 'Saturday around 10 in the morning',
+    notes: 'First time customer.',
+  };
+
+  function bookingHandler(bookingLog: BookingCall[]) {
+    return createDeskHandler({
+      env: ENV,
+      fetchFn: makeFetch([], bookingLog),
+    });
+  }
+
+  async function postBooking(
+    handler: ReturnType<typeof bookingHandler>,
+    ip: string,
+    booking: unknown,
+  ): Promise<MockRes> {
+    const res = makeRes();
+    await handler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': ip },
+        body: { business: BUSINESS_A, action: 'booking', booking },
+      },
+      res,
+    );
+    return res;
+  }
+
+  it('stores a valid partySize as a Party size notes line after Contact', async () => {
+    const bookingLog: BookingCall[] = [];
+    const res = await postBooking(bookingHandler(bookingLog), '10.0.31.1', {
+      ...BOOKING,
+      partySize: 4,
+    });
+    assert.equal(res.code, 200);
+    assert.deepEqual(res.body, { ok: true });
+    assert.equal(bookingLog.length, 1);
+    assert.equal(
+      bookingLog[0].body.notes,
+      'Preferred: Saturday around 10 in the morning\nContact: 0917 555 0101\nParty size: 4\nFirst time customer.',
+    );
+  });
+
+  it('accepts the boundary values 1 and 200', async () => {
+    const bookingLog: BookingCall[] = [];
+    const handler = bookingHandler(bookingLog);
+    const one = await postBooking(handler, '10.0.31.2', { ...BOOKING, partySize: 1 });
+    assert.equal(one.code, 200);
+    const twoHundred = await postBooking(handler, '10.0.31.3', {
+      ...BOOKING,
+      partySize: 200,
+    });
+    assert.equal(twoHundred.code, 200);
+    assert.equal(bookingLog.length, 2);
+    assert.ok(String(bookingLog[1].body.notes).includes('Party size: 200'));
+  });
+
+  it('rejects out-of-range, fractional, and non-number partySize values with no insert', async () => {
+    const bookingLog: BookingCall[] = [];
+    const handler = bookingHandler(bookingLog);
+    const badValues: unknown[] = [0, 201, -2, 2.5, '4', true];
+    for (let i = 0; i < badValues.length; i += 1) {
+      const res = await postBooking(handler, `10.0.31.${10 + i}`, {
+        ...BOOKING,
+        partySize: badValues[i],
+      });
+      assert.equal(res.code, 400, `partySize ${String(badValues[i])}`);
+      assert.deepEqual(res.body, { error: 'invalid_booking', field: 'partySize' });
+    }
+    assert.equal(bookingLog.length, 0);
+  });
+
+  it('createDeskBooking writes the Party size line and stays timeout bounded', async () => {
+    const bookingLog: BookingCall[] = [];
+    const ok = await createDeskBooking(ENV, makeFetch([], bookingLog), {
+      businessId: BUSINESS_A,
+      name: BOOKING.name,
+      contact: BOOKING.contact,
+      service: BOOKING.service,
+      preferred: BOOKING.preferred,
+      partySize: 12,
+    });
+    assert.equal(ok, true);
+    assert.equal(
+      bookingLog[0].body.notes,
+      'Preferred: Saturday around 10 in the morning\nContact: 0917 555 0101\nParty size: 12',
+    );
+
+    const hanging = (_url: string, init?: { signal?: AbortSignal }) =>
+      new Promise<never>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+      });
+    const started = Date.now();
+    const failed = await createDeskBooking(ENV, hanging as unknown as FetchLike, {
+      businessId: BUSINESS_A,
+      name: BOOKING.name,
+      contact: BOOKING.contact,
+      service: BOOKING.service,
+      preferred: BOOKING.preferred,
+    });
+    const elapsed = Date.now() - started;
+    assert.equal(failed, false);
+    assert.ok(elapsed < 10_000, `booking write must be bounded, took ${elapsed}ms`);
+  });
+
+  it('the desk page carries the optional party size field and sends it as a number', () => {
+    const html = readFileSync(join(repoRoot, 'public/desk.html'), 'utf8');
+    assert.ok(html.includes('Party size or quantity (optional)'));
+    assert.ok(html.includes('id="booking-party-size"'));
+    assert.ok(html.includes('booking.partySize = partySizeValue'));
+    assert.ok(html.includes('it does not reserve a'));
+    assert.ok(!html.includes('\u2014'));
   });
 });

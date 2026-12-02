@@ -41,6 +41,24 @@ export function nextAuthPhase(
   return current;
 }
 
+/*
+  GT-292: session check sequencing. getSession() and the auth state
+  subscription start concurrently, so a SIGNED_OUT event can land
+  while the initial getSession() promise is still in flight. That
+  promise then resolves with the pre-sign-out session, and because
+  nextAuthPhase treats any session as signed in, the stale result
+  would flip the phase back to signed-in after the sign-out.
+
+  The guard is an epoch: App increments a counter on every
+  SIGNED_OUT, captures its value when the session check starts, and
+  applies the SESSION_CHECK result only when the epoch has not
+  moved. A moved epoch means a sign-out happened after the check
+  started, so the result is stale and is dropped entirely.
+*/
+export function sessionCheckApplies(capturedEpoch: number, currentEpoch: number): boolean {
+  return capturedEpoch === currentEpoch;
+}
+
 export type DashboardGate = 'loading' | 'login' | 'dashboard';
 
 /*

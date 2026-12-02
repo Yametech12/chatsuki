@@ -203,6 +203,37 @@ export interface SiteCopy {
         activeBadge: string;
         inactiveBadge: string;
         botSaysPrefix: string;
+        namePlaceholder: string;
+        pricePlaceholder: string;
+        unitPlaceholder: string;
+        groupPlaceholder: string;
+        sampleNote: string;
+        sampleLoadBtn: string;
+      };
+      sandbox: {
+        title: string;
+        intro: string;
+        toggleBtn: string;
+        hideBtn: string;
+        inputLabel: string;
+        inputPlaceholder: string;
+        sendBtn: string;
+        sendingBtn: string;
+        customerLabel: string;
+        botLabel: string;
+        errorMessage: string;
+        retryBtn: string;
+        emptySheetNote: string;
+      };
+      connections: {
+        pillNotConnected: string;
+        pillPendingWalkthrough: string;
+        pillLive: string;
+        stepsHeading: string;
+        stepSheetReady: string;
+        stepWalkthrough: string;
+        stepBotLive: string;
+        walkthroughHelper: string;
       };
       bookings: {
         heading: string;
@@ -533,6 +564,41 @@ export const EN_COPY: SiteCopy = {
         activeBadge: 'Active',
         inactiveBadge: 'Inactive',
         botSaysPrefix: 'The bot will say:',
+        namePlaceholder: 'Haircut & Wash',
+        pricePlaceholder: '250',
+        unitPlaceholder: 'per session',
+        groupPlaceholder: 'Services',
+        sampleNote:
+          'These are examples to edit or remove. Load the sample menu to see how the sheet and the bot work, then replace each row with your own items.',
+        sampleLoadBtn: 'Load sample menu',
+      },
+      sandbox: {
+        title: 'Test your bot',
+        intro:
+          'This test answers from your saved price sheet, exactly as customers see it on the public desk. Save your price sheet edits first, then ask here to check the replies before customers do.',
+        toggleBtn: 'Test your bot',
+        hideBtn: 'Hide bot test',
+        inputLabel: 'Ask as a customer',
+        inputPlaceholder: 'Type a customer question...',
+        sendBtn: 'Send',
+        sendingBtn: 'Sending...',
+        customerLabel: 'You',
+        botLabel: 'Bot',
+        errorMessage: 'The bot test could not answer just now. Please try again.',
+        retryBtn: 'Retry',
+        emptySheetNote:
+          'Your price sheet is empty, so the bot has no prices to quote yet. Add items above, or load the sample menu first, then test again.',
+      },
+      connections: {
+        pillNotConnected: 'Not Connected',
+        pillPendingWalkthrough: 'Pending Walkthrough',
+        pillLive: 'Live',
+        stepsHeading: 'Getting your bot live',
+        stepSheetReady: 'Price sheet ready',
+        stepWalkthrough: 'Walkthrough with the Chatsuki team',
+        stepBotLive: 'Bot live on your Page',
+        walkthroughHelper:
+          'During the walkthrough, the Chatsuki team connects your Facebook Page together with you, checks that the bot replies on the Page, and the status then moves to Live.',
       },
       bookings: {
         heading: 'Bookings',

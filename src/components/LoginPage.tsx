@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, ArrowLeft, Check } from 'lucide-react';
 import type { LoginPlan, SiteCopy, SiteLanguage } from '../i18n/copy';
 import { isSupabaseConfigured } from '../lib/supabaseClient';
@@ -74,6 +74,15 @@ export function LoginPage({
      button disables and says what it is doing instead of sitting
      silent until the browser leaves for Google. */
   const [pending, setPending] = useState(false);
+  /* GT-292: synchronous OAuth lock. The pending state above updates
+     asynchronously, so a fast double click (or a double submit in
+     the same frame) could call signInWithGoogle twice before React
+     re-rendered the button as disabled. This ref flips in the same
+     synchronous handler turn, closing that gap. It is released only
+     on the error path; on success the browser is leaving for Google
+     and the lock stays held so no second call can slip in during
+     the redirect. */
+  const oauthLockRef = useRef(false);
   /* GT-289 (L5, L7): the alert area shows fixed human copy for the
      OAuth failure and cancellation states, never a raw provider
      message. Seeded from the L7 notice on first render. */
@@ -105,7 +114,10 @@ export function LoginPage({
   const handleContinue = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSupabaseConfigured) {
+      if (oauthLockRef.current) return;
+      oauthLockRef.current = true;
       if (googleOff) {
+        oauthLockRef.current = false;
         setError(copy.googlePending);
         return;
       }
@@ -121,8 +133,15 @@ export function LoginPage({
       setError('');
       setAlertKind(null);
       setPending(true);
-      const { error: oauthError } = await signInWithGoogle();
-      if (oauthError) {
+      try {
+        const { error: oauthError } = await signInWithGoogle();
+        if (oauthError) {
+          oauthLockRef.current = false;
+          setPending(false);
+          setAlertKind('oauth');
+        }
+      } catch {
+        oauthLockRef.current = false;
         setPending(false);
         setAlertKind('oauth');
       }

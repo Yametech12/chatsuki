@@ -135,6 +135,7 @@
         font-weight: 600;
       }
       #booking-form input[type="text"],
+      #booking-form input[type="number"],
       #booking-form textarea {
         flex: none;
         width: 100%;
@@ -212,6 +213,18 @@
             />
           </label>
           <label>
+            Party size or quantity (optional)
+            <input
+              id="booking-party-size"
+              type="number"
+              min="1"
+              max="200"
+              step="1"
+              inputmode="numeric"
+              disabled
+            />
+          </label>
+          <label>
             Notes (optional)
             <textarea id="booking-notes" maxlength="500" rows="3" disabled></textarea>
           </label>
@@ -248,6 +261,7 @@
         var bookingContactEl = document.getElementById('booking-contact');
         var bookingServiceEl = document.getElementById('booking-service');
         var bookingPreferredEl = document.getElementById('booking-preferred');
+        var bookingPartySizeEl = document.getElementById('booking-party-size');
         var bookingNotesEl = document.getElementById('booking-notes');
         var bookingSubmitEl = document.getElementById('booking-submit');
         var bookingStatusEl = document.getElementById('booking-status');
@@ -281,6 +295,7 @@
           bookingContactEl.disabled = !on;
           bookingServiceEl.disabled = !on;
           bookingPreferredEl.disabled = !on;
+          bookingPartySizeEl.disabled = !on;
           bookingNotesEl.disabled = !on;
           bookingSubmitEl.disabled = !on;
         }
@@ -393,6 +408,23 @@
             preferred: bookingPreferredEl.value.trim(),
             notes: bookingNotesEl.value.trim(),
           };
+          // GT-292: party size is optional. A filled value is sent
+          // as a number (the server accepts only an integer from 1
+          // to 200); an empty field is omitted entirely.
+          var partySizeText = bookingPartySizeEl.value.trim();
+          if (partySizeText) {
+            var partySizeValue = Number(partySizeText);
+            if (
+              !Number.isInteger(partySizeValue) ||
+              partySizeValue < 1 ||
+              partySizeValue > 200
+            ) {
+              bookingStatusEl.textContent =
+                'Party size or quantity must be a whole number from 1 to 200, or left empty.';
+              return;
+            }
+            booking.partySize = partySizeValue;
+          }
           if (!booking.name || !booking.contact || !booking.service || !booking.preferred) {
             bookingStatusEl.textContent =
               'Please fill in your name, your contact, the service, and your preferred date and time.';

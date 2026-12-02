@@ -159,6 +159,145 @@ export function WireStrip({
   );
 }
 
+/*
+  GT-292 Phase A: static skeleton placeholders for the dashboard
+  sections. Each skeleton mirrors the real layout of its section so
+  the page does not jump when data lands. Blocks use only the existing
+  Still Space surface tokens (border-line, bg-canvas, bg-card); there
+  is no animation and no new color.
+*/
+
+export function SkeletonBlock({ className = '' }: { className?: string }) {
+  return <div aria-hidden="true" className={`border border-line bg-canvas ${className}`} />;
+}
+
+/* Business profile: the two form rows of the create / profile form. */
+export function ProfileSkeleton() {
+  return (
+    <div className="mt-4 space-y-4" role="status" aria-label="Loading">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <SkeletonBlock className="h-[68px]" />
+        <SkeletonBlock className="h-[68px]" />
+      </div>
+      <SkeletonBlock className="h-[46px] w-40" />
+    </div>
+  );
+}
+
+/* Connections: the three wire rows (icon tile, label lines, action). */
+export function ConnectionsSkeleton() {
+  return (
+    <div className="mt-6 space-y-9" role="status" aria-label="Loading">
+      {[0, 1, 2].map((row) => (
+        <div key={row} className="pl-8">
+          <div className="flex items-start gap-3.5">
+            <SkeletonBlock className="h-10 w-10 shrink-0" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <SkeletonBlock className="h-4 w-40" />
+              <SkeletonBlock className="h-3 w-full max-w-md" />
+            </div>
+          </div>
+          <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <SkeletonBlock className="h-[46px] min-w-0 flex-1" />
+            <SkeletonBlock className="h-[46px] w-32 shrink-0" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* Price sheet: table-like item rows inside the sheet panel. */
+export function PriceSheetSkeleton() {
+  return (
+    <div className="mt-2" role="status" aria-label="Loading">
+      {[0, 1, 2].map((row) => (
+        <div key={row} className="border-t border-line py-4 first:border-t-0 first:pt-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1 space-y-2">
+              <SkeletonBlock className="h-4 w-48" />
+              <SkeletonBlock className="h-3 w-64 max-w-full" />
+            </div>
+            <SkeletonBlock className="h-[44px] w-24 shrink-0" />
+          </div>
+          <SkeletonBlock className="mt-2.5 h-3 w-56 max-w-full" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* Bookings register and sales pipeline: register rows. */
+export function RegisterSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <div className="mt-2 border border-line bg-card" role="status" aria-label="Loading">
+      {Array.from({ length: rows }, (_, row) => (
+        <div
+          key={row}
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 border-t border-line first:border-t-0 sm:grid-cols-[92px_minmax(0,1fr)_minmax(0,1fr)_auto]"
+        >
+          <SkeletonBlock className="hidden h-3 w-16 sm:block" />
+          <SkeletonBlock className="h-4 w-40 max-w-full" />
+          <SkeletonBlock className="hidden h-3 w-32 sm:block" />
+          <SkeletonBlock className="h-5 w-20" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* Pipeline rows sit inside a panel rather than a register frame. */
+export function PipelineSkeleton() {
+  return (
+    <div className="mt-2" role="status" aria-label="Loading">
+      {[0, 1, 2].map((row) => (
+        <div key={row} className="border-t border-line py-4 first:border-t-0">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0 flex-1 space-y-2">
+              <SkeletonBlock className="h-4 w-44 max-w-full" />
+              <SkeletonBlock className="h-3 w-64 max-w-full" />
+              <SkeletonBlock className="h-3 w-40 max-w-full" />
+            </div>
+            <SkeletonBlock className="h-[68px] w-full shrink-0 sm:w-52" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/*
+  GT-292 Phase A: the one calm inline banner for load and mutation
+  failures across every dashboard section. Keeps role="alert" on the
+  message and an optional Retry action.
+*/
+export function InlineErrorBanner({
+  message,
+  retryLabel,
+  onRetry,
+}: {
+  message: string;
+  retryLabel?: string;
+  onRetry?: () => void;
+}) {
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-3 border border-line bg-canvas px-3 py-2.5">
+      <p className="text-sm text-ink" role="alert">
+        {message}
+      </p>
+      {onRetry && retryLabel && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="min-h-[44px] rounded-md border border-line bg-card px-3 py-2 text-xs font-semibold text-ink hover:border-accent/60 active:scale-[0.98] transition-[border-color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {retryLabel}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function ConfirmPilotPanel({
   copy,
   connectedCount,

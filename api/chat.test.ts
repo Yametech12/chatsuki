@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  MAX_BODY_CHARS,
+  MAX_MESSAGES,
+  MAX_RAW_MESSAGE_CHARS,
+  validateMessagesPayload,
+  validatePartySize,
+} from './validate-core';
+import {
   RATE_LIMIT_TIMEOUT_MS,
   SHEET_TIMEOUT_MS,
   STATIC_PRICE_BLOCK,
@@ -10,6 +17,7 @@ import {
   createChatHandler,
   fetchWithTimeout,
   formatSheetPriceBlock,
+  loadBusinessPriceBlock,
   loadLivePriceBlock,
   maxDuration,
   pruneThrottleForTest,
@@ -747,5 +755,215 @@ describe('GT-291: durable rate limiter (011_rate_limits.sql), fail open', () => 
     );
     assert.equal(box.code, 200);
     assert.equal((box.payload as { reply?: string }).reply, 'Mocked reply');
+  });
+});
+
+describe('GT-292 Phase A: strict payload validation on /api/chat', () => {
+  function makeResBox() {
+    const box = { code: 0, payload: null as unknown };
+    const res = {
+      status(code: number) {
+        box.code = code;
+        return res;
+      },
+      json(body: unknown) {
+        box.payload = body;
+      },
+    };
+    return { box, res };
+  }
+
+  function countingHandler(counter: { gemini: number }) {
+    const mockFetch = async (url: string) => {
+      if (url.includes('generativelanguage.googleapis.com')) counter.gemini += 1;
+      return {
+        ok: true,
+        json: async () => ({
+          candidates: [{ content: { parts: [{ text: 'Mocked reply' }] } }],
+        }),
+      };
+    };
+    return createChatHandler({
+      fetchFn: mockFetch as never,
+      env: { GEMINI_API_KEY: 'test-key' },
+    });
+  }
+
+  async function post(
+    handler: ReturnType<typeof countingHandler>,
+    ip: string,
+    body: unknown,
+  ) {
+    const { box, res } = makeResBox();
+    await handler(
+      { method: 'POST', headers: { 'x-forwarded-for': ip }, body },
+      res,
+    );
+    return box;
+  }
+
+  it('rejects an invalid lang value with 400 and never calls Gemini', async () => {
+    const counter = { gemini: 0 };
+    const handler = countingHandler(counter);
+    const fr = await post(handler, '203.0.113.501', {
+      messages: [{ role: 'user', text: 'Hi' }],
+      lang: 'fr',
+    });
+    assert.equal(fr.code, 400);
+    assert.deepEqual(fr.payload, { error: 'invalid_request', field: 'lang' });
+    const numeric = await post(handler, '203.0.113.502', {
+      messages: [{ role: 'user', text: 'Hi' }],
+      lang: 7,
+    });
+    assert.equal(numeric.code, 400);
+    assert.deepEqual(numeric.payload, { error: 'invalid_request', field: 'lang' });
+    assert.equal(counter.gemini, 0);
+  });
+
+  it('a missing lang still defaults to English and is served', async () => {
+    const counter = { gemini: 0 };
+    const box = await post(countingHandler(counter), '203.0.113.503', {
+      messages: [{ role: 'user', text: 'Hi' }],
+    });
+    assert.equal(box.code, 200);
+    assert.equal(counter.gemini, 1);
+  });
+
+  it('rejects a non-array messages value and a non-object body', async () => {
+    const counter = { gemini: 0 };
+    const handler = countingHandler(counter);
+    const notArray = await post(handler, '203.0.113.504', {
+      messages: 'hello',
+      lang: 'en',
+    });
+    assert.equal(notArray.code, 400);
+    assert.deepEqual(notArray.payload, { error: 'invalid_request', field: 'messages' });
+    const arrayBody = await post(handler, '203.0.113.505', [
+      { role: 'user', text: 'Hi' },
+    ]);
+    assert.equal(arrayBody.code, 400);
+    assert.deepEqual(arrayBody.payload, { error: 'invalid_request', field: 'body' });
+    const malformed = await post(handler, '203.0.113.506', '{not json');
+    assert.equal(malformed.code, 400);
+    assert.deepEqual(malformed.payload, { error: 'invalid_request', field: 'body' });
+    assert.equal(counter.gemini, 0);
+  });
+
+  it('rejects unknown roles and non-string text, naming the field', async () => {
+    const counter = { gemini: 0 };
+    const handler = countingHandler(counter);
+    const badRole = await post(handler, '203.0.113.507', {
+      messages: [{ role: 'system', text: 'Hi' }],
+      lang: 'en',
+    });
+    assert.equal(badRole.code, 400);
+    assert.deepEqual(badRole.payload, { error: 'invalid_request', field: 'role' });
+    const badText = await post(handler, '203.0.113.508', {
+      messages: [{ role: 'user', text: 42 }],
+      lang: 'en',
+    });
+    assert.equal(badText.code, 400);
+    assert.deepEqual(badText.payload, { error: 'invalid_request', field: 'text' });
+    const notObject = await post(handler, '203.0.113.509', {
+      messages: ['just a string'],
+      lang: 'en',
+    });
+    assert.equal(notObject.code, 400);
+    assert.deepEqual(notObject.payload, { error: 'invalid_request', field: 'messages' });
+    assert.equal(counter.gemini, 0);
+  });
+
+  it('rejects a single message beyond the raw per-field cap instead of truncating it', async () => {
+    const counter = { gemini: 0 };
+    const box = await post(countingHandler(counter), '203.0.113.510', {
+      messages: [{ role: 'user', text: 'x'.repeat(MAX_RAW_MESSAGE_CHARS + 1) }],
+      lang: 'en',
+    });
+    assert.equal(box.code, 400);
+    assert.deepEqual(box.payload, { error: 'invalid_request', field: 'text' });
+    assert.equal(counter.gemini, 0);
+  });
+
+  it('rejects more than the raw message count cap', async () => {
+    const counter = { gemini: 0 };
+    const messages = Array.from({ length: MAX_MESSAGES + 1 }, (_, i) => ({
+      role: i % 2 === 0 ? 'user' : 'model',
+      text: 'hi',
+    }));
+    const box = await post(countingHandler(counter), '203.0.113.511', {
+      messages,
+      lang: 'en',
+    });
+    assert.equal(box.code, 400);
+    assert.deepEqual(box.payload, { error: 'invalid_request', field: 'messages' });
+    assert.equal(counter.gemini, 0);
+  });
+
+  it('rejects a whole body beyond the serialized size cap', async () => {
+    const counter = { gemini: 0 };
+    const messages = Array.from({ length: 50 }, (_, i) => ({
+      role: i % 2 === 0 ? 'user' : 'model',
+      text: 'x'.repeat(500),
+    }));
+    assert.ok(JSON.stringify({ messages }).length > MAX_BODY_CHARS);
+    const box = await post(countingHandler(counter), '203.0.113.512', {
+      messages,
+      lang: 'en',
+    });
+    assert.equal(box.code, 400);
+    assert.deepEqual(box.payload, { error: 'payload_too_large' });
+    assert.equal(counter.gemini, 0);
+  });
+
+  it('validateMessagesPayload pins the shared rules directly', () => {
+    assert.deepEqual(validateMessagesPayload(undefined), {
+      ok: false,
+      error: 'no_messages',
+    });
+    assert.deepEqual(validateMessagesPayload([]), {
+      ok: false,
+      error: 'no_messages',
+    });
+    assert.deepEqual(validateMessagesPayload([{ role: 'user', text: 'hi' }]), {
+      ok: true,
+    });
+    assert.equal(validateMessagesPayload([{ role: 'admin', text: 'hi' }]).ok, false);
+  });
+
+  it('validatePartySize accepts only integers from 1 to 200 when present', () => {
+    assert.deepEqual(validatePartySize(undefined), { ok: true });
+    assert.deepEqual(validatePartySize(null), { ok: true });
+    assert.deepEqual(validatePartySize(1), { ok: true, value: 1 });
+    assert.deepEqual(validatePartySize(200), { ok: true, value: 200 });
+    for (const bad of [0, 201, -3, 2.5, '4', true, Number.NaN]) {
+      assert.equal(validatePartySize(bad).ok, false, `partySize ${String(bad)}`);
+    }
+  });
+});
+
+describe('GT-292 Phase A: every outbound call is timeout bounded', () => {
+  it('all timeout constants are at most 10 seconds', () => {
+    assert.ok(SHEET_TIMEOUT_MS <= 10_000);
+    assert.ok(UPSTREAM_TIMEOUT_MS <= 10_000);
+    assert.ok(RATE_LIMIT_TIMEOUT_MS <= 10_000);
+  });
+
+  it('loadBusinessPriceBlock bounds its own fetch: a hung sheet fetch resolves null at the deadline', async () => {
+    const hanging = (_url: string, init?: { signal?: AbortSignal }) =>
+      new Promise<never>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+      });
+    const started = Date.now();
+    const block = await loadBusinessPriceBlock(
+      ENV,
+      hanging as unknown as SheetFetch,
+      'biz-1',
+    );
+    const elapsed = Date.now() - started;
+    assert.equal(block, null);
+    assert.ok(
+      elapsed >= SHEET_TIMEOUT_MS - 500 && elapsed < SHEET_TIMEOUT_MS + 5000,
+      `expected the cut near ${SHEET_TIMEOUT_MS}ms, took ${elapsed}ms`,
+    );
   });
 });
