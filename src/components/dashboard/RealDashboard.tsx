@@ -10,7 +10,12 @@ import {
   listAllPriceItems,
   listBookings,
   listConnections,
+  listLeads,
+  listOrders,
   setPriceItemActive,
+  updateBookingStatus,
+  updateLeadStatus,
+  updateOrderStatus,
   updatePriceItem,
   updatePriceItemSortOrder,
   upsertConnection,
@@ -18,6 +23,9 @@ import {
   type BookingStatus,
   type BusinessRow,
   type ConnectionType,
+  type LeadRow,
+  type OrderRow,
+  type PipelineStatus,
   type PriceSheetItemRow,
 } from '../../lib/data';
 import {
@@ -380,13 +388,20 @@ function RealWorkbench({
     />
   );
 
+  const bookingsView = (
+    <div className="space-y-10">
+      <BookingsRegister copy={copy} language={language} client={client} businessId={business.id} />
+      <PipelineSection copy={copy} client={client} />
+    </div>
+  );
+
   const center = desktop ? (
     view === 'connections' ? (
       connectionsView
     ) : view === 'sheet' ? (
       sheetEditor
     ) : (
-      <BookingsRegister copy={copy} language={language} client={client} businessId={business.id} />
+      bookingsView
     )
   ) : view === 'connections' ? (
     connectionsView
@@ -403,7 +418,7 @@ function RealWorkbench({
         count={connectedCount}
         onSelectConnections={() => onViewChange('connections')}
       />
-      <BookingsRegister copy={copy} language={language} client={client} businessId={business.id} />
+      {bookingsView}
     </div>
   );
 
@@ -946,6 +961,14 @@ const BOOKING_FILTERS: Array<BookingStatus | 'all'> = [
   'completed',
 ];
 
+const BOOKING_STATUSES: BookingStatus[] = [
+  'pending',
+  'confirmed',
+  'cancelled',
+  'no_show',
+  'completed',
+];
+
 function BookingsRegister({
   copy,
   language,
@@ -961,16 +984,20 @@ function BookingsRegister({
   const [state, setState] = useState<LoadState>('loading');
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState(false);
 
+  // All rows load unfiltered so the per-status counts in the filter
+  // chips are true totals; the chips then filter the loaded rows.
   const load = useCallback(async () => {
     setState('loading');
     try {
-      setBookings(await listBookings(client, businessId, filter === 'all' ? undefined : filter));
+      setBookings(await listBookings(client, businessId));
       setState('ready');
     } catch {
       setState('error');
     }
-  }, [client, businessId, filter]);
+  }, [client, businessId]);
 
   useEffect(() => {
     void load();
@@ -994,6 +1021,25 @@ function BookingsRegister({
   const filterLabel = (value: BookingStatus | 'all'): string =>
     value === 'all' ? bookingsCopy.filterAll : statusLabel(value);
 
+  const countFor = (value: BookingStatus | 'all'): number =>
+    value === 'all'
+      ? bookings.length
+      : bookings.filter((booking) => booking.status === value).length;
+
+  const handleStatusChange = async (booking: BookingRow, status: BookingStatus) => {
+    if (busyId) return;
+    setBusyId(booking.id);
+    setActionError(false);
+    try {
+      const updated = await updateBookingStatus(client, booking.id, status);
+      setBookings((rows) => rows.map((row) => (row.id === updated.id ? updated : row)));
+    } catch {
+      setActionError(true);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const receiptLine = (label: string, delivered: boolean) => (
     <span className="inline-flex items-center gap-1.5">
       <strong className="text-ink">{label}</strong>
@@ -1003,7 +1049,9 @@ function BookingsRegister({
     </span>
   );
 
-  const days = buildRegisterDays(bookings);
+  const visibleBookings =
+    filter === 'all' ? bookings : bookings.filter((booking) => booking.status === filter);
+  const days = buildRegisterDays(visibleBookings);
 
   return (
     <section aria-label={bookingsCopy.heading}>
@@ -1021,13 +1069,18 @@ function BookingsRegister({
                 : 'border-line bg-card text-muted hover:text-ink'
             }`}
           >
-            {filterLabel(value)}
+            {filterLabel(value)} · {countFor(value)}
           </button>
         ))}
       </div>
       <div className="mt-3">
         <SectionStatus state={state} copy={copy} onRetry={() => void load()} />
       </div>
+      {actionError && (
+        <p className="mt-2 text-sm text-ink" role="alert">
+          {copy.real.loadError}
+        </p>
+      )}
       {state === 'ready' && (
         <div className="mt-2 border border-line bg-card">
           <div className="hidden grid-cols-[92px_minmax(0,1fr)_minmax(0,1fr)_auto] gap-3 border-b border-line px-4 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-wide text-muted sm:grid">
@@ -1038,7 +1091,7 @@ function BookingsRegister({
           </div>
           {/* GT-275: the ruled-paper background lines in the empty
               state are removed (owner's decorative-line ban). */}
-          {bookings.length === 0 && (
+          {visibleBookings.length === 0 && (
             <div className="flex min-h-[180px] items-center justify-center px-6 py-10">
               <p className="bg-card px-3 text-center font-mono text-sm text-muted">
                 {bookingsCopy.empty}
@@ -1123,12 +1176,224 @@ function BookingsRegister({
                             </span>
                           )}
                         </div>
+                        <div className="mt-3 max-w-xs">
+                          <label
+                            htmlFor={`booking-status-${booking.id}`}
+                            className={labelClass}
+                          >
+                            {bookingsCopy.statusSelectLabel}
+                          </label>
+                          <select
+                            id={`booking-status-${booking.id}`}
+                            value={booking.status}
+                            disabled={busyId === booking.id}
+                            onChange={(e) =>
+                              void handleStatusChange(
+                                booking,
+                                e.target.value as BookingStatus,
+                              )
+                            }
+                            className={inputClass}
+                          >
+                            {BOOKING_STATUSES.map((value) => (
+                              <option key={value} value={value}>
+                                {statusLabel(value)}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                       </div>
                     )}
                   </div>
                 );
               })}
             </Fragment>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+const PIPELINE_STATUSES: PipelineStatus[] = [
+  'new',
+  'confirmed',
+  'follow_up',
+  'no_show',
+  'closed',
+];
+
+const pipelineChipClass =
+  'inline-flex min-h-[44px] items-center rounded-md border border-line bg-card px-3 py-2 text-xs font-semibold text-muted';
+
+function PipelineSection({ copy, client }: { copy: DashCopy; client: SupabaseClient }) {
+  const [state, setState] = useState<LoadState>('loading');
+  const [leads, setLeads] = useState<LeadRow[]>([]);
+  const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState(false);
+
+  const pipe = copy.real.pipeline;
+
+  const load = useCallback(async () => {
+    setState('loading');
+    try {
+      const [leadRows, orderRows] = await Promise.all([listLeads(client), listOrders(client)]);
+      setLeads(leadRows);
+      setOrders(orderRows);
+      setState('ready');
+    } catch {
+      setState('error');
+    }
+  }, [client]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const statusLabel = (value: PipelineStatus): string => {
+    switch (value) {
+      case 'new':
+        return pipe.statusNew;
+      case 'confirmed':
+        return pipe.statusConfirmed;
+      case 'follow_up':
+        return pipe.statusFollowUp;
+      case 'no_show':
+        return pipe.statusNoShow;
+      case 'closed':
+        return pipe.statusClosed;
+    }
+  };
+
+  const countChips = (rows: Array<{ status: PipelineStatus }>) => (
+    <div className="mt-2 flex flex-wrap gap-1.5">
+      {PIPELINE_STATUSES.map((value) => (
+        <span key={value} className={pipelineChipClass}>
+          {statusLabel(value)} · {rows.filter((row) => row.status === value).length}
+        </span>
+      ))}
+    </div>
+  );
+
+  const handleLeadStatus = async (lead: LeadRow, status: PipelineStatus) => {
+    if (busyId) return;
+    setBusyId(lead.id);
+    setActionError(false);
+    try {
+      const updated = await updateLeadStatus(client, lead.id, status);
+      setLeads((rows) => rows.map((row) => (row.id === updated.id ? updated : row)));
+    } catch {
+      setActionError(true);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleOrderStatus = async (order: OrderRow, status: PipelineStatus) => {
+    if (busyId) return;
+    setBusyId(order.id);
+    setActionError(false);
+    try {
+      const updated = await updateOrderStatus(client, order.id, status);
+      setOrders((rows) => rows.map((row) => (row.id === updated.id ? updated : row)));
+    } catch {
+      setActionError(true);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const statusSelect = (
+    id: string,
+    value: PipelineStatus,
+    onChange: (status: PipelineStatus) => void,
+  ) => (
+    <div className="w-full shrink-0 sm:w-52">
+      <label htmlFor={`pipeline-status-${id}`} className={labelClass}>
+        {pipe.statusSelectLabel}
+      </label>
+      <select
+        id={`pipeline-status-${id}`}
+        value={value}
+        disabled={busyId === id}
+        onChange={(e) => onChange(e.target.value as PipelineStatus)}
+        className={inputClass}
+      >
+        {PIPELINE_STATUSES.map((option) => (
+          <option key={option} value={option}>
+            {statusLabel(option)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
+  const planLabel = (plan: string): string =>
+    plan === 'pilot' ? pipe.planPilot : plan === 'regular' ? pipe.planRegular : plan;
+
+  return (
+    <section aria-label={pipe.heading} className={panelClass}>
+      <h2 className="text-lg font-semibold text-ink">{pipe.heading}</h2>
+      <SectionStatus state={state} copy={copy} onRetry={() => void load()} />
+      {actionError && (
+        <p className="mt-2 text-sm text-ink" role="alert">
+          {copy.real.loadError}
+        </p>
+      )}
+      {state === 'ready' && (
+        <div className="mt-2">
+          <h3 className="pt-3 text-sm font-semibold text-ink">{pipe.leadsHeading}</h3>
+          {countChips(leads)}
+          {leads.length === 0 && <p className="py-3 text-sm text-muted">{pipe.leadsEmpty}</p>}
+          {leads.map((lead) => (
+            <div key={lead.id} className="border-t border-line py-4 first:border-t-0">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink">
+                    {lead.name ?? lead.mobile ?? pipe.leadsHeading}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {[lead.mobile, lead.business_type, lead.schedule]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {formatScheduledFor(lead.created_at)}
+                  </p>
+                </div>
+                {statusSelect(lead.id, lead.status, (status) =>
+                  void handleLeadStatus(lead, status),
+                )}
+              </div>
+            </div>
+          ))}
+
+          <h3 className="pt-5 text-sm font-semibold text-ink">{pipe.ordersHeading}</h3>
+          {countChips(orders)}
+          {orders.length === 0 && <p className="py-3 text-sm text-muted">{pipe.ordersEmpty}</p>}
+          {orders.map((order) => (
+            <div key={order.id} className="border-t border-line py-4 first:border-t-0">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink">
+                    {order.contact_name ?? order.business_name ?? pipe.ordersHeading}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {[order.mobile, order.business_name ?? order.business_type]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {planLabel(order.plan)} · {formatPhpPrice(order.plan_price)} ·{' '}
+                    {formatScheduledFor(order.created_at)}
+                  </p>
+                </div>
+                {statusSelect(order.id, order.status, (status) =>
+                  void handleOrderStatus(order, status),
+                )}
+              </div>
+            </div>
           ))}
         </div>
       )}

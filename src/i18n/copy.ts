@@ -225,6 +225,22 @@ export interface SiteCopy {
         telegramLabel: string;
         delivered: string;
         pending: string;
+        statusSelectLabel: string;
+      };
+      pipeline: {
+        heading: string;
+        leadsHeading: string;
+        ordersHeading: string;
+        leadsEmpty: string;
+        ordersEmpty: string;
+        statusSelectLabel: string;
+        statusNew: string;
+        statusConfirmed: string;
+        statusFollowUp: string;
+        statusNoShow: string;
+        statusClosed: string;
+        planPilot: string;
+        planRegular: string;
       };
     };
   };
@@ -257,6 +273,22 @@ export interface SiteCopy {
     inputLabel: string;
     sendLabel: string;
     capReached: string;
+    order: {
+      offer: string;
+      pilotLabel: string;
+      regularLabel: string;
+      declineLabel: string;
+      planRetry: string;
+      businessNamePrompt: string;
+      businessNameRetry: string;
+      reviewPilot: string;
+      reviewRegular: string;
+      confirmLabel: string;
+      cancelLabel: string;
+      confirmRetry: string;
+      sent: string;
+      notSent: string;
+    };
   };
   demoIdentity: {
     businessName: string;
@@ -523,6 +555,22 @@ export const EN_COPY: SiteCopy = {
         telegramLabel: 'Telegram',
         delivered: 'Delivered',
         pending: 'Pending',
+        statusSelectLabel: 'Booking status',
+      },
+      pipeline: {
+        heading: 'Sales pipeline',
+        leadsHeading: 'Site leads',
+        ordersHeading: 'Setup orders',
+        leadsEmpty: 'No site leads yet. New setup call requests will appear here.',
+        ordersEmpty: 'No setup orders yet. Orders placed on the site will appear here.',
+        statusSelectLabel: 'Pipeline status',
+        statusNew: 'New',
+        statusConfirmed: 'Booked / Confirmed',
+        statusFollowUp: 'Follow-up',
+        statusNoShow: 'No Show',
+        statusClosed: 'Closed',
+        planPilot: 'Pilot',
+        planRegular: 'Regular',
       },
     },
   },
@@ -565,6 +613,27 @@ export const EN_COPY: SiteCopy = {
     sendLabel: 'Send',
     capReached:
       'We have covered a lot in this chat. For anything else, email epimetheus.support@gmail.com or tap Start a pilot and we will set up a call.',
+    order: {
+      offer:
+        'One more thing: you can place your setup order now, and the team will contact you to arrange the next step. The pilot setup is ₱5,500 one time in total: a ₱2,750 deposit to start, and the remaining ₱2,750 is due at the live walkthrough. Regular setup is ₱12,000 one time. Which plan would you like? Tap Pilot or Regular below, or No thanks to finish here.',
+      pilotLabel: 'Pilot: ₱5,500 one time',
+      regularLabel: 'Regular: ₱12,000 one time',
+      declineLabel: 'No thanks',
+      planRetry: 'Please choose Pilot or Regular, or tap No thanks to finish without an order.',
+      businessNamePrompt: 'What is the name of your business?',
+      businessNameRetry: 'Please send the name of your business, so the order carries the right name.',
+      reviewPilot:
+        'Here is your order for {businessName}: Pilot setup, ₱5,500 one time in total, a ₱2,750 deposit to start, and the remaining ₱2,750 due at the live walkthrough. Confirm to record the order, and the team will contact you to arrange the next step.',
+      reviewRegular:
+        'Here is your order for {businessName}: Regular setup, ₱12,000 one time. Confirm to record the order, and the team will confirm the start steps with you.',
+      confirmLabel: 'Confirm order',
+      cancelLabel: 'Cancel',
+      confirmRetry: 'Please tap Confirm order to record it, or Cancel to finish without an order.',
+      sent:
+        'Your order is recorded. The Chatsuki team will contact you on your mobile number to arrange the next step. If you want to ask anything else in the meantime, just type it here.',
+      notSent:
+        'I could not record your order just now, so nothing was saved. Please email epimetheus.support@gmail.com and the team will take your order there.',
+    },
   },
   demoIdentity: {
     businessName: 'Kape Kalma Cafe (sample business)',

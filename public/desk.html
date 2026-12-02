@@ -111,6 +111,46 @@
         cursor: pointer;
       }
       button:disabled, input:disabled { opacity: 0.5; cursor: default; }
+      /* GT-291: the booking card shares the chat column's tokens
+         (white surface, sand border, 12px radius, ink button). Its
+         border is the card's own functional outline, the same kind
+         the message bubbles already use. */
+      .booking {
+        background: #ffffff;
+        border: 1px solid #D9DDD8;
+        border-radius: 12px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .booking h2 { margin: 0; font-size: 17px; line-height: 1.3; }
+      .booking > p { margin: 0; font-size: 14px; line-height: 1.45; color: #5B6773; }
+      #booking-form { flex-direction: column; margin-top: 0; }
+      #booking-form label {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      #booking-form input[type="text"],
+      #booking-form textarea {
+        flex: none;
+        width: 100%;
+        min-height: 44px;
+        padding: 12px;
+        font-size: 16px;
+        font-family: inherit;
+        border: 1px solid #D9DDD8;
+        border-radius: 10px;
+        background: #ffffff;
+      }
+      #booking-form textarea { min-height: 72px; resize: vertical; }
+      #booking-form textarea:disabled { opacity: 0.5; cursor: default; }
+      #booking-form button { align-self: flex-start; }
+      .booking-status { margin: 0; font-size: 14px; line-height: 1.45; }
+      .booking-status:empty { display: none; }
     </style>
   </head>
   <body>
@@ -136,6 +176,49 @@
         />
         <button id="chat-send" type="submit" disabled>Send</button>
       </form>
+      <!-- GT-291: structured booking capture. The form records a
+           request only; the copy never promises a slot, and the
+           business confirms the time with the visitor. Fields stay
+           disabled until the info check confirms the business, same
+           as the composer. -->
+      <section class="booking" aria-labelledby="booking-heading">
+        <h2 id="booking-heading">Book a service</h2>
+        <p>
+          Send your details and preferred time here and the business receives
+          them directly. This form records a request; it does not reserve a
+          slot.
+        </p>
+        <form id="booking-form">
+          <label>
+            Name
+            <input id="booking-name" type="text" maxlength="120" autocomplete="name" disabled />
+          </label>
+          <label>
+            Mobile number or Messenger name
+            <input id="booking-contact" type="text" maxlength="120" autocomplete="tel" disabled />
+          </label>
+          <label>
+            Service
+            <input id="booking-service" type="text" maxlength="160" disabled />
+          </label>
+          <label>
+            Preferred date and time
+            <input
+              id="booking-preferred"
+              type="text"
+              maxlength="160"
+              placeholder="For example, Saturday around 10 in the morning"
+              disabled
+            />
+          </label>
+          <label>
+            Notes (optional)
+            <textarea id="booking-notes" maxlength="500" rows="3" disabled></textarea>
+          </label>
+          <button id="booking-submit" type="submit" disabled>Send booking request</button>
+          <p class="booking-status" id="booking-status" role="status"></p>
+        </form>
+      </section>
     </main>
     <!-- GT-277: the owner credit line is removed by owner order. -->
     <script>
@@ -160,6 +243,14 @@
         var formEl = document.getElementById('chat-form');
         var inputEl = document.getElementById('chat-input');
         var sendEl = document.getElementById('chat-send');
+        var bookingFormEl = document.getElementById('booking-form');
+        var bookingNameEl = document.getElementById('booking-name');
+        var bookingContactEl = document.getElementById('booking-contact');
+        var bookingServiceEl = document.getElementById('booking-service');
+        var bookingPreferredEl = document.getElementById('booking-preferred');
+        var bookingNotesEl = document.getElementById('booking-notes');
+        var bookingSubmitEl = document.getElementById('booking-submit');
+        var bookingStatusEl = document.getElementById('booking-status');
 
         var history = [];
         var userCount = 0;
@@ -183,6 +274,15 @@
         function setEnabled(on) {
           inputEl.disabled = !on;
           sendEl.disabled = !on;
+        }
+
+        function setBookingEnabled(on) {
+          bookingNameEl.disabled = !on;
+          bookingContactEl.disabled = !on;
+          bookingServiceEl.disabled = !on;
+          bookingPreferredEl.disabled = !on;
+          bookingNotesEl.disabled = !on;
+          bookingSubmitEl.disabled = !on;
         }
 
         if (!business) {
@@ -223,6 +323,7 @@
             );
             ready = true;
             setEnabled(true);
+            setBookingEnabled(true);
             inputEl.focus();
           })
           .catch(function () {
@@ -275,6 +376,61 @@
             .finally(function () {
               setEnabled(true);
               inputEl.focus();
+            });
+        });
+
+        // GT-291: the booking form posts the booking action to the
+        // same endpoint with the business id parsed above. Success
+        // copy thanks the visitor and says the business confirms the
+        // time; it never promises the slot. Error copy stays generic.
+        bookingFormEl.addEventListener('submit', function (event) {
+          event.preventDefault();
+          if (!ready) return;
+          var booking = {
+            name: bookingNameEl.value.trim(),
+            contact: bookingContactEl.value.trim(),
+            service: bookingServiceEl.value.trim(),
+            preferred: bookingPreferredEl.value.trim(),
+            notes: bookingNotesEl.value.trim(),
+          };
+          if (!booking.name || !booking.contact || !booking.service || !booking.preferred) {
+            bookingStatusEl.textContent =
+              'Please fill in your name, your contact, the service, and your preferred date and time.';
+            return;
+          }
+          setBookingEnabled(false);
+          bookingStatusEl.textContent = 'Sending your booking request...';
+          fetch('/api/desk', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ business: business, action: 'booking', booking: booking }),
+          })
+            .then(function (res) {
+              return res
+                .json()
+                .catch(function () {
+                  return null;
+                })
+                .then(function (data) {
+                  return { ok: res.ok, data: data };
+                });
+            })
+            .then(function (result) {
+              if (result.ok && result.data && result.data.ok) {
+                bookingFormEl.reset();
+                bookingStatusEl.textContent =
+                  'Thank you. Your booking request is recorded, and the business will confirm the time with you.';
+              } else {
+                bookingStatusEl.textContent =
+                  'Sorry, we could not record your booking request just now. Please try again, or message the business on their Facebook Page.';
+              }
+            })
+            .catch(function () {
+              bookingStatusEl.textContent =
+                'Sorry, we could not record your booking request just now. Please try again, or message the business on their Facebook Page.';
+            })
+            .finally(function () {
+              setBookingEnabled(true);
             });
         });
       })();

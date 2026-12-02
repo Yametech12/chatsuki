@@ -4,14 +4,21 @@ import type { SiteCopy, SiteLanguage } from '../i18n/copy';
 import {
   answerQuestion,
   buildLeadSummary,
+  buildOrderOutcome,
+  buildOrderReview,
+  isOrderConfirmation,
+  isOrderDecline,
   isValidMobile,
   leadCancelled,
   leadMobileRetry,
   leadPrompt,
   matchTopic,
   normalizeMobile,
+  parseOrderChoice,
   type LeadData,
   type LeadStep,
+  type OrderData,
+  type OrderStep,
 } from '../utils/siteBot';
 import {
   CHAT_SESSION_CAP,
@@ -19,6 +26,7 @@ import {
   type ChatTurn,
 } from '../utils/chatClient';
 import { deliverLead } from '../lib/leadDelivery';
+import { deliverOrder } from '../lib/orderDelivery';
 import type { PriceSheetItem } from '../utils/demoBot';
 
 interface ChatWidgetProps {
@@ -186,6 +194,9 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
   const [leadStep, setLeadStep] = useState<LeadStep | null>(null);
   const [leadData, setLeadData] = useState<LeadData>({});
   const [leadDone, setLeadDone] = useState(false);
+  // GT-291: the setup order intake that follows a delivered lead.
+  const [orderStep, setOrderStep] = useState<OrderStep | null>(null);
+  const [orderData, setOrderData] = useState<OrderData>({});
   const [reducedMotion] = useState<boolean>(
     () =>
       typeof window !== 'undefined' &&
@@ -281,6 +292,8 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
     interactedRef.current = true;
     setLeadData({});
     setLeadDone(false);
+    setOrderStep(null);
+    setOrderData({});
     setLeadStep('name');
     pushBot(answerQuestion('start a pilot', language).text);
     pushBot(leadPrompt('name', language, {}));
@@ -315,10 +328,83 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
       pushBot(leadPrompt(following, language, next));
     } else {
       setLeadStep(null);
-      setLeadDone(true);
       const delivery = await deliverLead(next, language);
       pushBot(buildLeadSummary(next, language, delivery));
+      // GT-291: with the lead delivered, offer the setup order. The
+      // order flow reuses this lead's name, mobile, and business type;
+      // leadDone stays false until the order resolves or is declined,
+      // so the footer shows the order controls instead of the chips.
+      setOrderData({});
+      setOrderStep('plan');
+      pushBot(copy.order.offer);
     }
+  };
+
+  /*
+    GT-291: declining the order ends the flow exactly as the plain lead
+    path ends today: no extra bot copy, the lead summary stays the last
+    word, and the footer returns to the leadDone state.
+  */
+  const endOrderDeclined = () => {
+    setOrderStep(null);
+    setOrderData({});
+    setLeadDone(true);
+  };
+
+  const confirmOrder = async (order: OrderData) => {
+    const delivery = await deliverOrder(leadData, order);
+    pushBot(buildOrderOutcome(copy.order, delivery));
+    setOrderStep(null);
+    setLeadDone(true);
+  };
+
+  const handleOrderAnswer = async (text: string) => {
+    if (!orderStep) return;
+
+    if (orderStep === 'plan') {
+      const choice = parseOrderChoice(text);
+      if (choice === 'decline') {
+        endOrderDeclined();
+        return;
+      }
+      if (!choice) {
+        pushBot(copy.order.planRetry);
+        return;
+      }
+      const next: OrderData = { ...orderData, plan: choice };
+      setOrderData(next);
+      setOrderStep('businessName');
+      pushBot(copy.order.businessNamePrompt);
+      return;
+    }
+
+    if (orderStep === 'businessName') {
+      if (isOrderDecline(text)) {
+        endOrderDeclined();
+        return;
+      }
+      const businessName = text.trim();
+      if (businessName.length < 2) {
+        pushBot(copy.order.businessNameRetry);
+        return;
+      }
+      const next: OrderData = { ...orderData, businessName };
+      setOrderData(next);
+      setOrderStep('review');
+      pushBot(buildOrderReview(copy.order, next));
+      return;
+    }
+
+    // review step
+    if (isOrderConfirmation(text)) {
+      await confirmOrder(orderData);
+      return;
+    }
+    if (isOrderDecline(text)) {
+      endOrderDeclined();
+      return;
+    }
+    pushBot(copy.order.confirmRetry);
   };
 
   const sendText = async (raw: string) => {
@@ -331,6 +417,10 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
 
     if (leadStep) {
       await handleLeadAnswer(text);
+      return;
+    }
+    if (orderStep) {
+      await handleOrderAnswer(text);
       return;
     }
     if (matchTopic(text) === 'start') {
@@ -545,6 +635,61 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
                 >
                   {copy.leadCancelLabel}
                 </button>
+              </div>
+            ) : orderStep ? (
+              <div className="mb-3 flex flex-wrap gap-2">
+                {orderStep === 'plan' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void handleOrderAnswer('Pilot')}
+                      className="min-h-[44px] rounded-full border border-accent/45 bg-card px-4 py-2 text-sm font-semibold text-ink hover:border-accent hover:bg-surface active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      {copy.order.pilotLabel}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleOrderAnswer('Regular')}
+                      className="min-h-[44px] rounded-full border border-accent/45 bg-card px-4 py-2 text-sm font-semibold text-ink hover:border-accent hover:bg-surface active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      {copy.order.regularLabel}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleOrderAnswer(copy.order.declineLabel)}
+                      className="min-h-[44px] rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-muted hover:border-accent/45 hover:bg-surface hover:text-ink active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      {copy.order.declineLabel}
+                    </button>
+                  </>
+                )}
+                {orderStep === 'businessName' && (
+                  <button
+                    type="button"
+                    onClick={endOrderDeclined}
+                    className="min-h-[44px] rounded-full border border-line bg-card px-4 py-2 text-xs font-semibold text-muted hover:border-accent/45 hover:bg-surface hover:text-ink active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    {copy.order.cancelLabel}
+                  </button>
+                )}
+                {orderStep === 'review' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void handleOrderAnswer(copy.order.confirmLabel)}
+                      className="btn-primary min-h-[44px] px-5 py-2 text-sm"
+                    >
+                      {copy.order.confirmLabel}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={endOrderDeclined}
+                      className="min-h-[44px] rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-muted hover:border-accent/45 hover:bg-surface hover:text-ink active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      {copy.order.cancelLabel}
+                    </button>
+                  </>
+                )}
               </div>
             ) : !chipsDismissed && !leadDone ? (
               <div className="chat-chips mb-3 flex flex-wrap gap-2">

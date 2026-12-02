@@ -38,12 +38,39 @@ export interface LeadInsertClient {
   };
 }
 
+/*
+  GT-291 spam hardening: buildLeadRow caps and cleans each field to the
+  limits the hardened leads insert policy enforces
+  (database/010_leads_spam_hardening.sql), so a legitimate lead never
+  bounces off the policy. Text fields are truncated to their caps;
+  mobile is stripped to digits and phone punctuation, truncated to 32
+  characters, and sent as null when what remains is shorter than the
+  7 characters a dialable number needs.
+*/
+const NAME_MAX = 120;
+const BUSINESS_TYPE_MAX = 120;
+const SCHEDULE_MAX = 160;
+const MOBILE_MAX = 32;
+const MOBILE_MIN = 7;
+
+function capText(value: string | undefined, max: number): string | null {
+  return value == null ? null : value.slice(0, max);
+}
+
+function cleanMobile(value: string | undefined): string | null {
+  if (value == null) {
+    return null;
+  }
+  const cleaned = value.replace(/[^0-9+() .-]/g, '').slice(0, MOBILE_MAX);
+  return cleaned.length < MOBILE_MIN ? null : cleaned;
+}
+
 export function buildLeadRow(lead: LeadData, language: SiteLanguage): LeadRow {
   return {
-    name: lead.name ?? null,
-    mobile: lead.mobile ?? null,
-    business_type: lead.businessType ?? null,
-    schedule: lead.schedule ?? null,
+    name: capText(lead.name, NAME_MAX),
+    mobile: cleanMobile(lead.mobile),
+    business_type: capText(lead.businessType, BUSINESS_TYPE_MAX),
+    schedule: capText(lead.schedule, SCHEDULE_MAX),
     language,
     source: 'site-widget',
   };

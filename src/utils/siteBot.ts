@@ -292,3 +292,102 @@ export function buildLeadSummary(
   }
   return `Booked in this sample, ${name}: setup call for your ${businessType}, preferred schedule ${schedule}. In the real product, this is where a calendar event, a booking sheet row, and a phone alert would fire. This demo keeps your answers on this device only; nothing was sent to us. To reach a person, email epimetheus.support@gmail.com.`;
 }
+
+/*
+  GT-291 (Part D): setup order intake, offered only after the lead flow
+  completes and the lead has been delivered. The visitor picks a plan,
+  gives the business name (the one field the lead flow did not collect;
+  name, mobile, and business type are reused from the lead), reviews the
+  order, and confirms. Declining at any point ends the flow exactly as
+  the plain lead path ends today, with no extra copy.
+
+  The order copy lives in EN_COPY (widget.order) and is passed in, so
+  the published price phrasing stays in one place. This flow is English
+  only, matching the site. No payment method, account number, gateway,
+  or payment link is named anywhere in it: how the deposit is collected
+  is an owner decision that slots in after the order is recorded.
+*/
+
+export type OrderPlan = 'pilot' | 'regular';
+
+export type OrderStep = 'plan' | 'businessName' | 'review';
+
+export interface OrderData {
+  plan?: OrderPlan;
+  businessName?: string;
+}
+
+export type OrderCopy = {
+  offer: string;
+  pilotLabel: string;
+  regularLabel: string;
+  declineLabel: string;
+  planRetry: string;
+  businessNamePrompt: string;
+  businessNameRetry: string;
+  reviewPilot: string;
+  reviewRegular: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  confirmRetry: string;
+  sent: string;
+  notSent: string;
+};
+
+/*
+  Parses a typed plan answer. Returns the plan, 'decline' when the
+  visitor turns the offer down, or null when the answer names neither,
+  so the widget can re-ask instead of guessing.
+*/
+export function parseOrderChoice(text: string): OrderPlan | 'decline' | null {
+  const normalized = text.trim().toLowerCase();
+  if (
+    normalized === 'no' ||
+    normalized === 'no thanks' ||
+    normalized === 'not now' ||
+    normalized === 'decline' ||
+    normalized === 'cancel'
+  ) {
+    return 'decline';
+  }
+  if (normalized.includes('pilot')) {
+    return 'pilot';
+  }
+  if (normalized.includes('regular')) {
+    return 'regular';
+  }
+  return null;
+}
+
+export function isOrderConfirmation(text: string): boolean {
+  const normalized = text.trim().toLowerCase();
+  return (
+    normalized === 'confirm' ||
+    normalized === 'confirm order' ||
+    normalized === 'yes' ||
+    normalized === 'yes, confirm' ||
+    normalized === 'place order' ||
+    normalized === 'order'
+  );
+}
+
+export function isOrderDecline(text: string): boolean {
+  return parseOrderChoice(text) === 'decline';
+}
+
+export function buildOrderReview(copy: OrderCopy, order: OrderData): string {
+  const template = order.plan === 'regular' ? copy.reviewRegular : copy.reviewPilot;
+  return template.replace('{businessName}', order.businessName ?? '');
+}
+
+/*
+  The completion copy follows the real delivery outcome, the same rule
+  as buildLeadSummary: 'sent' only when the order row actually reached
+  the orders table. The not-sent copy says so plainly and gives the
+  support email.
+*/
+export type OrderDeliveryStatus = 'sent' | 'not-sent';
+
+export function buildOrderOutcome(copy: OrderCopy, delivery: OrderDeliveryStatus): string {
+  return delivery === 'sent' ? copy.sent : copy.notSent;
+}

@@ -50,7 +50,16 @@ interface GeminiCall {
   contents: Array<{ role: string; parts: Array<{ text: string }> }>;
 }
 
-function makeFetch(geminiCalls: GeminiCall[]): FetchLike {
+interface BookingCall {
+  url: string;
+  body: Record<string, unknown>;
+}
+
+function makeFetch(
+  geminiCalls: GeminiCall[],
+  bookingLog?: BookingCall[],
+  bookingFails = false,
+): FetchLike {
   return async (url, init) => {
     if (url.includes('generativelanguage.googleapis.com')) {
       const parsed = JSON.parse(init?.body ?? '{}') as {
@@ -78,6 +87,20 @@ function makeFetch(geminiCalls: GeminiCall[]): FetchLike {
         status: 200,
         json: async () => (business ? [{ id, name: business.name }] : []),
       };
+    }
+    if (url.includes('/rest/v1/bookings')) {
+      bookingLog?.push({
+        url,
+        body: JSON.parse(init?.body ?? '{}') as Record<string, unknown>,
+      });
+      if (bookingFails) {
+        return {
+          ok: false,
+          status: 500,
+          json: async () => ({ message: 'upstream detail that must not leak' }),
+        };
+      }
+      return { ok: true, status: 201, json: async () => null };
     }
     if (url.includes('/rest/v1/price_sheet_items')) {
       const match = url.match(/business_id=eq\.([^&]+)/);
@@ -429,6 +452,143 @@ describe('GT-290 B1: GET name lookup throttle', () => {
   });
 });
 
+describe('GT-291: desk booking capture', () => {
+  const BOOKING = {
+    name: 'Maria Clara',
+    contact: '0917 555 0101',
+    service: 'Haircut and color',
+    preferred: 'Saturday around 10 in the morning',
+    notes: 'First time customer.',
+  };
+
+  function bookingHandler(bookingLog: BookingCall[], bookingFails = false) {
+    return createDeskHandler({
+      env: ENV,
+      fetchFn: makeFetch([], bookingLog, bookingFails),
+    });
+  }
+
+  async function postBooking(
+    handler: ReturnType<typeof bookingHandler>,
+    ip: string,
+    body: unknown,
+  ): Promise<MockRes> {
+    const res = makeRes();
+    await handler(
+      { method: 'POST', headers: { 'x-forwarded-for': ip }, body },
+      res,
+    );
+    return res;
+  }
+
+  it('happy path inserts one pending desk booking and returns 200 ok', async () => {
+    const bookingLog: BookingCall[] = [];
+    const res = await postBooking(bookingHandler(bookingLog), '10.0.20.1', {
+      business: BUSINESS_A,
+      action: 'booking',
+      booking: BOOKING,
+    });
+    assert.equal(res.code, 200);
+    assert.deepEqual(res.body, { ok: true });
+    assert.equal(bookingLog.length, 1);
+    assert.equal(bookingLog[0].url, 'https://example.supabase.co/rest/v1/bookings');
+    const row = bookingLog[0].body;
+    assert.equal(row.business_id, BUSINESS_A);
+    assert.equal(row.service_name, 'Haircut and color');
+    assert.equal(row.customer_name, 'Maria Clara');
+    assert.equal(row.customer_mobile, '0917 555 0101');
+    assert.equal(row.scheduled_for, null);
+    assert.equal(row.status, 'pending');
+    assert.equal(row.source, 'desk');
+    assert.equal(
+      row.notes,
+      'Preferred: Saturday around 10 in the morning\nContact: 0917 555 0101\nFirst time customer.',
+    );
+  });
+
+  it('omits the visitor notes line when no notes are given', async () => {
+    const bookingLog: BookingCall[] = [];
+    const { notes: _notes, ...withoutNotes } = BOOKING;
+    const res = await postBooking(bookingHandler(bookingLog), '10.0.20.2', {
+      business: BUSINESS_A,
+      action: 'booking',
+      booking: withoutNotes,
+    });
+    assert.equal(res.code, 200);
+    assert.equal(bookingLog.length, 1);
+    assert.equal(
+      bookingLog[0].body.notes,
+      'Preferred: Saturday around 10 in the morning\nContact: 0917 555 0101',
+    );
+  });
+
+  it('a missing required field is a 400 naming the field, with no insert', async () => {
+    const bookingLog: BookingCall[] = [];
+    const { contact: _contact, ...withoutContact } = BOOKING;
+    const res = await postBooking(bookingHandler(bookingLog), '10.0.20.3', {
+      business: BUSINESS_A,
+      action: 'booking',
+      booking: withoutContact,
+    });
+    assert.equal(res.code, 400);
+    assert.deepEqual(res.body, { error: 'invalid_booking', field: 'contact' });
+    assert.equal(bookingLog.length, 0);
+  });
+
+  it('an oversized field is a 400 naming the field, with no insert', async () => {
+    const bookingLog: BookingCall[] = [];
+    const res = await postBooking(bookingHandler(bookingLog), '10.0.20.4', {
+      business: BUSINESS_A,
+      action: 'booking',
+      booking: { ...BOOKING, name: 'n'.repeat(121) },
+    });
+    assert.equal(res.code, 400);
+    assert.deepEqual(res.body, { error: 'invalid_booking', field: 'name' });
+    assert.equal(bookingLog.length, 0);
+  });
+
+  it('an unknown business is the same 404 as chat, with no insert', async () => {
+    const bookingLog: BookingCall[] = [];
+    const res = await postBooking(bookingHandler(bookingLog), '10.0.20.5', {
+      business: BUSINESS_UNKNOWN,
+      action: 'booking',
+      booking: BOOKING,
+    });
+    assert.equal(res.code, 404);
+    assert.deepEqual(res.body, { error: 'business_not_found' });
+    assert.equal(bookingLog.length, 0);
+  });
+
+  it('the eleventh booking in a minute from one IP is throttled with 429', async () => {
+    const bookingLog: BookingCall[] = [];
+    const handler = bookingHandler(bookingLog);
+    let last: MockRes | undefined;
+    for (let i = 0; i < 11; i += 1) {
+      last = await postBooking(handler, '10.0.20.6', {
+        business: BUSINESS_A,
+        action: 'booking',
+        booking: BOOKING,
+      });
+      if (i < 10) assert.equal(last.code, 200);
+    }
+    assert.equal(last?.code, 429);
+    assert.ok((last?.body as { reply?: string }).reply);
+    assert.equal(bookingLog.length, 10);
+  });
+
+  it('an upstream insert failure is a plain 502 that leaks nothing', async () => {
+    const bookingLog: BookingCall[] = [];
+    const res = await postBooking(bookingHandler(bookingLog, true), '10.0.20.7', {
+      business: BUSINESS_A,
+      action: 'booking',
+      booking: BOOKING,
+    });
+    assert.equal(res.code, 502);
+    assert.deepEqual(res.body, { error: 'booking_unavailable' });
+    assert.ok(!JSON.stringify(res.body).includes('upstream detail'));
+  });
+});
+
 describe('GT-290 B1: throttle map pruning', () => {
   it('pruning deletes entries whose timestamps have all expired and keeps throttle semantics', async () => {
     const handler = makeHandler([]);
@@ -447,5 +607,89 @@ describe('GT-290 B1: throttle map pruning', () => {
       messages: [{ role: 'user', text: 'Hi again' }],
     });
     assert.equal(res.code, 200);
+  });
+});
+
+describe('GT-291: durable rate limiter (011_rate_limits.sql), fail open', () => {
+  function makeDurableFetch(
+    geminiCalls: GeminiCall[],
+    rpcResult: boolean | 'error',
+    rpcBuckets?: string[],
+  ): FetchLike {
+    const base = makeFetch(geminiCalls);
+    return async (url, init) => {
+      if (url.includes('/rest/v1/rpc/rate_limit_hit')) {
+        const parsed = JSON.parse(init?.body ?? '{}') as { p_bucket?: string };
+        if (parsed.p_bucket) rpcBuckets?.push(parsed.p_bucket);
+        if (rpcResult === 'error') {
+          return { ok: false, status: 404, json: async () => null };
+        }
+        return { ok: true, status: 200, json: async () => rpcResult };
+      }
+      return base(url, init);
+    };
+  }
+
+  it('throttles the first POST with 429 when the shared limit says over, bucket desk', async () => {
+    const calls: GeminiCall[] = [];
+    const buckets: string[] = [];
+    const handler = createDeskHandler({
+      env: ENV,
+      fetchFn: makeDurableFetch(calls, true, buckets),
+    });
+    const res = await postDesk(handler, '10.9.0.1', {
+      business: BUSINESS_A,
+      messages: [{ role: 'user', text: 'Hi' }],
+      lang: 'en',
+    });
+    assert.equal(res.code, 429);
+    assert.ok((res.body as { reply?: string }).reply);
+    assert.deepEqual(buckets, ['desk']);
+    assert.equal(calls.length, 0);
+  });
+
+  it('throttles the first GET name lookup with 429 when the shared limit says over, bucket desk-get', async () => {
+    const buckets: string[] = [];
+    const handler = createDeskHandler({
+      env: ENV,
+      fetchFn: makeDurableFetch([], true, buckets),
+    });
+    const res = makeRes();
+    await handler(
+      {
+        method: 'GET',
+        headers: { 'x-forwarded-for': '10.9.0.2' },
+        query: { business: BUSINESS_A },
+      },
+      res,
+    );
+    assert.equal(res.code, 429);
+    assert.deepEqual(res.body, { error: 'rate_limited' });
+    assert.deepEqual(buckets, ['desk-get']);
+  });
+
+  it('fails open when the RPC errors (011 not applied): chat and GET are served normally', async () => {
+    const calls: GeminiCall[] = [];
+    const handler = createDeskHandler({
+      env: ENV,
+      fetchFn: makeDurableFetch(calls, 'error'),
+    });
+    const post = await postDesk(handler, '10.9.0.3', {
+      business: BUSINESS_A,
+      messages: [{ role: 'user', text: 'Hi' }],
+      lang: 'en',
+    });
+    assert.equal(post.code, 200);
+    const getRes = makeRes();
+    await handler(
+      {
+        method: 'GET',
+        headers: { 'x-forwarded-for': '10.9.0.3' },
+        query: { business: BUSINESS_A },
+      },
+      getRes,
+    );
+    assert.equal(getRes.code, 200);
+    assert.deepEqual(getRes.body, { name: 'Kapehan A' });
   });
 });

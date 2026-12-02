@@ -25,9 +25,19 @@
   best-effort in-memory per-IP throttle (10 requests per minute), and
   the widget's 30 user-message session cap (CHAT_SESSION_CAP in
   src/utils/chatClient.ts), enforced here on the raw payload.
+
+  GT-291: the same POST also takes a structured booking action,
+  { business, action: "booking", booking: { name, contact, service,
+  preferred, notes? } }, and writes one row to the bookings table
+  (database/007_bookings.sql) with the service role. The throttle and
+  the business resolution run first, exactly as for chat, so an
+  unknown or malformed business id is the same 404 and a throttled
+  request is the same 429. A booking never promises a slot: the row
+  lands as status "pending" and the business confirms the time.
 */
 
 import {
+  checkDurableThrottle,
   generateGroundedReply,
   pruneThrottleHits,
   sanitizeMessages,
@@ -159,6 +169,98 @@ export async function loadBusinessIdentity(
   }
 }
 
+export interface DeskBookingInput {
+  businessId: string;
+  name: string;
+  contact: string;
+  service: string;
+  preferred: string;
+  notes?: string;
+}
+
+/*
+  GT-291: one structured booking row, written with the service role
+  key through the same REST pattern as loadBusinessIdentity. The
+  visitor's preferred time is free text, so it is kept in the notes
+  (with the contact repeated there for the owner's alert and sheet
+  views) and scheduled_for stays null until the business confirms an
+  actual slot. Returns false on any gap or upstream failure; the
+  handler maps that to a plain 502 and never forwards upstream bodies.
+*/
+export async function createDeskBooking(
+  env: Record<string, string | undefined>,
+  fetchFn: FetchLike,
+  booking: DeskBookingInput,
+): Promise<boolean> {
+  const base = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+  const key = env.SUPABASE_SERVICE_ROLE_KEY || '';
+  if (!base || !key) return false;
+  const noteLines = [
+    `Preferred: ${booking.preferred}`,
+    `Contact: ${booking.contact}`,
+  ];
+  if (booking.notes) noteLines.push(booking.notes);
+  try {
+    const res = await fetchWithTimeout(
+      `${base}/rest/v1/bookings`,
+      {
+        method: 'POST',
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=minimal',
+        },
+        body: JSON.stringify({
+          business_id: booking.businessId,
+          service_name: booking.service,
+          customer_name: booking.name,
+          customer_mobile: booking.contact,
+          scheduled_for: null,
+          status: 'pending',
+          source: 'desk',
+          notes: noteLines.join('\n'),
+        }),
+      },
+      SHEET_TIMEOUT_MS,
+      fetchFn,
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/*
+  GT-291: booking field caps, in characters, applied to the trimmed
+  value. name, contact, service, and preferred are required; notes is
+  optional. The first failing field names the 400 response.
+*/
+const BOOKING_CAPS = {
+  name: 120,
+  contact: 120,
+  service: 160,
+  preferred: 160,
+  notes: 500,
+} as const;
+
+type BookingField = keyof typeof BOOKING_CAPS;
+
+function readBookingField(
+  raw: unknown,
+  field: BookingField,
+  required: boolean,
+): { ok: true; value: string } | { ok: false } {
+  if (raw === undefined || raw === null) {
+    return required ? { ok: false } : { ok: true, value: '' };
+  }
+  if (typeof raw !== 'string') return { ok: false };
+  const value = raw.trim();
+  if (required && value.length === 0) return { ok: false };
+  if (value.length > BOOKING_CAPS[field]) return { ok: false };
+  return { ok: true, value };
+}
+
 export interface DeskHandlerDeps {
   fetchFn?: FetchLike;
   env?: Record<string, string | undefined>;
@@ -182,6 +284,16 @@ export function createDeskHandler(deps: DeskHandlerDeps = {}) {
           ?.split(',')[0]
           ?.trim() || 'unknown';
       if (isGetThrottled(getIp, now())) {
+        res.status(429).json({ error: 'rate_limited' });
+        return;
+      }
+      /*
+        GT-291: durable shared throttle (011_rate_limits.sql), fail
+        open: a null result leaves the in-memory decision as the gate.
+      */
+      if (
+        (await checkDurableThrottle(env, fetchFn, 'desk-get', getIp)) === true
+      ) {
         res.status(429).json({ error: 'rate_limited' });
         return;
       }
@@ -217,6 +329,8 @@ export function createDeskHandler(deps: DeskHandlerDeps = {}) {
       business?: unknown;
       messages?: unknown;
       lang?: unknown;
+      action?: unknown;
+      booking?: unknown;
     };
     const lang = record.lang === 'tl' ? 'tl' : 'en';
 
@@ -225,6 +339,14 @@ export function createDeskHandler(deps: DeskHandlerDeps = {}) {
       (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim() ||
       'unknown';
     if (isThrottled(ip, now())) {
+      res.status(429).json({ reply: BUSY_REPLY[lang] });
+      return;
+    }
+    /*
+      GT-291: durable shared throttle (011_rate_limits.sql), fail
+      open: a null result leaves the in-memory decision as the gate.
+    */
+    if ((await checkDurableThrottle(env, fetchFn, 'desk', ip)) === true) {
       res.status(429).json({ reply: BUSY_REPLY[lang] });
       return;
     }
@@ -237,6 +359,61 @@ export function createDeskHandler(deps: DeskHandlerDeps = {}) {
     }
     if (!IDENTIFIER_PATTERN.test(identifier)) {
       res.status(404).json({ error: 'business_not_found' });
+      return;
+    }
+
+    /*
+      GT-291: structured booking capture. Runs after the throttle and
+      the identifier checks above, so its 404 and 429 behavior is the
+      chat behavior. The business must resolve before any field is
+      trusted, then the fields validate in form order, then the row is
+      written. Any other action value falls through to chat, unchanged.
+    */
+    if (record.action === 'booking') {
+      const bookingIdentity = await loadBusinessIdentity(env, fetchFn, identifier);
+      if (!bookingIdentity) {
+        res.status(404).json({ error: 'business_not_found' });
+        return;
+      }
+      const rawBooking = (record.booking ?? {}) as Record<string, unknown>;
+      const name = readBookingField(rawBooking.name, 'name', true);
+      if (!name.ok) {
+        res.status(400).json({ error: 'invalid_booking', field: 'name' });
+        return;
+      }
+      const contact = readBookingField(rawBooking.contact, 'contact', true);
+      if (!contact.ok) {
+        res.status(400).json({ error: 'invalid_booking', field: 'contact' });
+        return;
+      }
+      const service = readBookingField(rawBooking.service, 'service', true);
+      if (!service.ok) {
+        res.status(400).json({ error: 'invalid_booking', field: 'service' });
+        return;
+      }
+      const preferred = readBookingField(rawBooking.preferred, 'preferred', true);
+      if (!preferred.ok) {
+        res.status(400).json({ error: 'invalid_booking', field: 'preferred' });
+        return;
+      }
+      const notes = readBookingField(rawBooking.notes, 'notes', false);
+      if (!notes.ok) {
+        res.status(400).json({ error: 'invalid_booking', field: 'notes' });
+        return;
+      }
+      const written = await createDeskBooking(env, fetchFn, {
+        businessId: bookingIdentity.id,
+        name: name.value,
+        contact: contact.value,
+        service: service.value,
+        preferred: preferred.value,
+        notes: notes.value || undefined,
+      });
+      if (!written) {
+        res.status(502).json({ error: 'booking_unavailable' });
+        return;
+      }
+      res.status(200).json({ ok: true });
       return;
     }
 

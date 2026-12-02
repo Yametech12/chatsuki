@@ -5,7 +5,12 @@ import {
   disconnectConnection,
   listActivePriceItems,
   listConnections,
+  listLeads,
+  listOrders,
   mapPriceSheetItemRowToDemoItem,
+  updateBookingStatus,
+  updateLeadStatus,
+  updateOrderStatus,
   updatePriceItem,
   type PriceSheetItemRow,
 } from './data';
@@ -277,4 +282,160 @@ test('disconnectConnection sets disconnected and clears token fields', async () 
   assert.equal(stored.status, 'disconnected');
   assert.equal(stored.access_token, null);
   assert.equal(stored.token_expires_at, null);
+});
+
+const leadRow = (overrides: Row = {}): Row => ({
+  id: 'lead-1',
+  created_at: '2026-12-01T00:00:00.000Z',
+  name: 'Ana Reyes',
+  mobile: '09171234567',
+  business_type: 'Salon',
+  schedule: 'Weekday mornings',
+  language: 'en',
+  source: 'site-widget',
+  status: 'new',
+  ...overrides,
+});
+
+const orderRow = (overrides: Row = {}): Row => ({
+  id: 'order-1',
+  created_at: '2026-12-01T00:00:00.000Z',
+  contact_name: 'Ana Reyes',
+  mobile: '09171234567',
+  business_name: 'Ana Salon',
+  business_type: 'Salon',
+  plan: 'pilot',
+  plan_price: 5500,
+  deposit_due: 2750,
+  status: 'new',
+  source: 'site-order-intake',
+  ...overrides,
+});
+
+const bookingRow = (overrides: Row = {}): Row => ({
+  id: 'booking-1',
+  business_id: 'biz-1',
+  price_sheet_item_id: null,
+  service_name: 'Haircut',
+  customer_name: 'Ana Reyes',
+  customer_mobile: '09171234567',
+  scheduled_for: '2026-12-03T01:00:00.000Z',
+  status: 'pending',
+  source: 'desk',
+  messenger_psid: null,
+  calendar_event_id: null,
+  sheet_row_ref: null,
+  telegram_alert_sent_at: null,
+  reminder_sent_at: null,
+  notes: null,
+  created_at: '2026-12-01T00:00:00.000Z',
+  updated_at: '2026-12-01T00:00:00.000Z',
+  ...overrides,
+});
+
+function createErrorClient() {
+  const failure = new Error('supabase boom');
+  const builder = {
+    select() {
+      return this;
+    },
+    eq() {
+      return this;
+    },
+    order() {
+      return this;
+    },
+    update() {
+      return this;
+    },
+    single() {
+      return Promise.resolve({ data: null, error: failure });
+    },
+    then<TResult1 = { data: unknown; error: unknown }, TResult2 = never>(
+      onfulfilled?:
+        | ((value: { data: unknown; error: unknown }) => TResult1 | PromiseLike<TResult1>)
+        | null,
+      onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
+    ): Promise<TResult1 | TResult2> {
+      return Promise.resolve({ data: null, error: failure }).then(onfulfilled, onrejected);
+    },
+  };
+  return { from: () => builder } as unknown as SupabaseClient;
+}
+
+test('listLeads reads the leads table and returns its rows', async () => {
+  const { client, calls } = createFakeClient({
+    leads: [leadRow(), leadRow({ id: 'lead-2', name: 'Ben Cruz', status: 'follow_up' })],
+  });
+  const leads = await listLeads(client);
+  assert.equal(leads.length, 2);
+  assert.equal(leads[0].name, 'Ana Reyes');
+  assert.equal(leads[1].status, 'follow_up');
+  const call = calls.find((c) => c.table === 'leads');
+  assert.ok(call);
+  assert.equal(call.operation, 'select');
+});
+
+test('listOrders reads the orders table and returns its rows', async () => {
+  const { client, calls } = createFakeClient({
+    orders: [orderRow(), orderRow({ id: 'order-2', plan: 'regular', plan_price: 12000 })],
+  });
+  const orders = await listOrders(client);
+  assert.equal(orders.length, 2);
+  assert.equal(orders[0].plan_price, 5500);
+  assert.equal(orders[1].plan, 'regular');
+  const call = calls.find((c) => c.table === 'orders');
+  assert.ok(call);
+  assert.equal(call.operation, 'select');
+});
+
+test('updateLeadStatus updates only the targeted lead with the status payload', async () => {
+  const { client, store, calls } = createFakeClient({
+    leads: [leadRow(), leadRow({ id: 'lead-2', name: 'Ben Cruz' })],
+  });
+  const updated = await updateLeadStatus(client, 'lead-1', 'follow_up');
+  assert.equal(updated.status, 'follow_up');
+  const rows = store.get('leads') as Row[];
+  assert.equal(rows.find((r) => r.id === 'lead-1')?.status, 'follow_up');
+  assert.equal(rows.find((r) => r.id === 'lead-2')?.status, 'new');
+  const call = calls.find((c) => c.table === 'leads' && c.operation === 'update');
+  assert.ok(call);
+  assert.deepEqual(call.payload, { status: 'follow_up' });
+});
+
+test('updateOrderStatus updates only the targeted order with the status payload', async () => {
+  const { client, store, calls } = createFakeClient({
+    orders: [orderRow(), orderRow({ id: 'order-2' })],
+  });
+  const updated = await updateOrderStatus(client, 'order-2', 'closed');
+  assert.equal(updated.status, 'closed');
+  const rows = store.get('orders') as Row[];
+  assert.equal(rows.find((r) => r.id === 'order-1')?.status, 'new');
+  assert.equal(rows.find((r) => r.id === 'order-2')?.status, 'closed');
+  const call = calls.find((c) => c.table === 'orders' && c.operation === 'update');
+  assert.ok(call);
+  assert.deepEqual(call.payload, { status: 'closed' });
+});
+
+test('updateBookingStatus updates only the targeted booking with the status payload', async () => {
+  const { client, store, calls } = createFakeClient({
+    bookings: [bookingRow(), bookingRow({ id: 'booking-2' })],
+  });
+  const updated = await updateBookingStatus(client, 'booking-1', 'confirmed');
+  assert.equal(updated.status, 'confirmed');
+  const rows = store.get('bookings') as Row[];
+  assert.equal(rows.find((r) => r.id === 'booking-1')?.status, 'confirmed');
+  assert.equal(rows.find((r) => r.id === 'booking-2')?.status, 'pending');
+  const call = calls.find((c) => c.table === 'bookings' && c.operation === 'update');
+  assert.ok(call);
+  assert.deepEqual(call.payload, { status: 'confirmed' });
+});
+
+test('pipeline helpers propagate supabase errors', async () => {
+  const client = createErrorClient();
+  await assert.rejects(() => listLeads(client), /supabase boom/);
+  await assert.rejects(() => listOrders(client), /supabase boom/);
+  await assert.rejects(() => updateLeadStatus(client, 'lead-1', 'closed'), /supabase boom/);
+  await assert.rejects(() => updateOrderStatus(client, 'order-1', 'closed'), /supabase boom/);
+  await assert.rejects(() => updateBookingStatus(client, 'booking-1', 'no_show'), /supabase boom/);
 });

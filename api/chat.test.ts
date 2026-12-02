@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  RATE_LIMIT_TIMEOUT_MS,
   SHEET_TIMEOUT_MS,
   STATIC_PRICE_BLOCK,
   UPSTREAM_TIMEOUT_MS,
   buildSystemInstruction,
+  checkDurableThrottle,
   createChatHandler,
   fetchWithTimeout,
   formatSheetPriceBlock,
@@ -35,7 +37,7 @@ describe('static price block (fallback of record)', () => {
     const instruction = buildSystemInstruction(STATIC_PRICE_BLOCK);
     assert.ok(instruction.includes(STATIC_PRICE_BLOCK));
     assert.ok(instruction.includes('epimetheus.support@gmail.com'));
-    assert.ok(!instruction.includes('—'));
+    assert.ok(!instruction.includes('\u2014'));
   });
 });
 
@@ -99,7 +101,7 @@ describe('GT-257 Phase 1: pricing clarity and grounding in the Gemini instructio
     const instruction = buildSystemInstruction(STATIC_PRICE_BLOCK);
     assert.equal(instruction.includes('3 days'), false);
     assert.equal(instruction.includes('3-day'), false);
-    assert.equal(instruction.includes('—'), false);
+    assert.equal(instruction.includes('\u2014'), false);
   });
 });
 
@@ -593,5 +595,157 @@ describe('GT-290 B1: throttle map pruning', () => {
       res,
     );
     assert.equal(box.code, 200);
+  });
+});
+
+describe('GT-291: durable rate limiter (011_rate_limits.sql), fail open', () => {
+  const RL_ENV = {
+    SUPABASE_URL: 'https://example.supabase.co',
+    SUPABASE_SERVICE_ROLE_KEY: 'test-service-key',
+  };
+
+  function rpcFetch(result: { ok: boolean; body?: unknown }, captured?: { url?: string; body?: unknown }) {
+    return async (url: string, init?: { body?: string }) => {
+      if (captured) {
+        captured.url = url;
+        captured.body = JSON.parse(init?.body ?? '{}');
+      }
+      return { ok: result.ok, json: async () => result.body ?? null };
+    };
+  }
+
+  it('returns the RPC boolean and sends the shared-limit arguments', async () => {
+    const captured: { url?: string; body?: unknown } = {};
+    const over = await checkDurableThrottle(
+      RL_ENV, rpcFetch({ ok: true, body: true }, captured) as never, 'chat', '203.0.113.400');
+    assert.equal(over, true);
+    assert.ok(captured.url?.includes('/rest/v1/rpc/rate_limit_hit'));
+    assert.deepEqual(captured.body, {
+      p_bucket: 'chat',
+      p_key: '203.0.113.400',
+      p_window_seconds: 60,
+      p_max: 10,
+    });
+    const under = await checkDurableThrottle(
+      RL_ENV, rpcFetch({ ok: true, body: false }) as never, 'chat', '203.0.113.400');
+    assert.equal(under, false);
+  });
+
+  it('returns null (fail open) on HTTP error, throw, and non-boolean replies', async () => {
+    assert.equal(
+      await checkDurableThrottle(RL_ENV, rpcFetch({ ok: false }) as never, 'chat', 'ip'),
+      null);
+    assert.equal(
+      await checkDurableThrottle(RL_ENV, rpcFetch({ ok: true, body: 'yes' }) as never, 'chat', 'ip'),
+      null);
+    const throwing = async () => { throw new Error('network down'); };
+    assert.equal(
+      await checkDurableThrottle(RL_ENV, throwing as never, 'chat', 'ip'),
+      null);
+  });
+
+  it('returns null without any fetch when Supabase is not configured', async () => {
+    let calls = 0;
+    const counting = async () => {
+      calls += 1;
+      return { ok: true, json: async () => true };
+    };
+    assert.equal(
+      await checkDurableThrottle({}, counting as never, 'chat', 'ip'),
+      null);
+    assert.equal(calls, 0);
+  });
+
+  it('aborts a hung RPC at the deadline and still fails open', async () => {
+    const hanging = (_url: string, init?: { signal?: AbortSignal }) =>
+      new Promise<never>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+      });
+    const started = Date.now();
+    const result = await checkDurableThrottle(
+      RL_ENV, hanging as never, 'chat', 'ip');
+    assert.equal(result, null);
+    assert.ok(Date.now() - started < RATE_LIMIT_TIMEOUT_MS + 1000);
+  });
+
+  function makeResBox() {
+    const box = { code: 0, payload: null as unknown };
+    const res = {
+      status(code: number) {
+        box.code = code;
+        return res;
+      },
+      json(body: unknown) {
+        box.payload = body;
+      },
+    };
+    return { box, res };
+  }
+
+  it('handler answers 429 on the first request when the shared limit says over, and never calls Gemini', async () => {
+    let geminiCalls = 0;
+    const fetchFn = async (url: string) => {
+      if (url.includes('/rpc/rate_limit_hit')) {
+        return { ok: true, json: async () => true };
+      }
+      if (url.includes('generativelanguage.googleapis.com')) {
+        geminiCalls += 1;
+        return {
+          ok: true,
+          json: async () => ({
+            candidates: [{ content: { parts: [{ text: 'Mocked reply' }] } }],
+          }),
+        };
+      }
+      return { ok: false, json: async () => null };
+    };
+    const handler = createChatHandler({
+      fetchFn: fetchFn as never,
+      env: { GEMINI_API_KEY: 'test-key', ...RL_ENV },
+    });
+    const { box, res } = makeResBox();
+    await handler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '203.0.113.401' },
+        body: { messages: [{ role: 'user', text: 'Hi' }], lang: 'en' },
+      },
+      res,
+    );
+    assert.equal(box.code, 429);
+    assert.ok((box.payload as { reply?: string }).reply?.includes('epimetheus.support@gmail.com'));
+    assert.equal(geminiCalls, 0);
+  });
+
+  it('handler fails open when the RPC errors (011 not applied): the request is served normally', async () => {
+    const fetchFn = async (url: string) => {
+      if (url.includes('/rpc/rate_limit_hit')) {
+        return { ok: false, status: 404, json: async () => ({ message: 'not found' }) };
+      }
+      if (url.includes('generativelanguage.googleapis.com')) {
+        return {
+          ok: true,
+          json: async () => ({
+            candidates: [{ content: { parts: [{ text: 'Mocked reply' }] } }],
+          }),
+        };
+      }
+      return { ok: false, json: async () => null };
+    };
+    const handler = createChatHandler({
+      fetchFn: fetchFn as never,
+      env: { GEMINI_API_KEY: 'test-key', ...RL_ENV },
+    });
+    const { box, res } = makeResBox();
+    await handler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '203.0.113.402' },
+        body: { messages: [{ role: 'user', text: 'Hi' }], lang: 'en' },
+      },
+      res,
+    );
+    assert.equal(box.code, 200);
+    assert.equal((box.payload as { reply?: string }).reply, 'Mocked reply');
   });
 });

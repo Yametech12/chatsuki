@@ -11,6 +11,9 @@
   Guards: POST only, 500 characters per message, last 12 messages of
   history, maxOutputTokens 400, and a best-effort in-memory per-IP
   throttle (10 requests per minute) that answers with a polite busy line.
+  GT-291 adds a durable shared throttle behind it (checkDurableThrottle,
+  database/011_rate_limits.sql) that fails open to the in-memory layer
+  on any error, timeout, or missing table.
   When the key is not configured the function returns 503 and the widget
   silently falls back to its rule-based sheet answers.
 
@@ -145,6 +148,71 @@ function isThrottled(ip: string, now: number): boolean {
   return recent.length > THROTTLE_MAX;
 }
 
+/*
+  GT-291: durable rate limiter on the existing Supabase project
+  (database/011_rate_limits.sql). The in-memory throttle above is per
+  function instance, so one IP spread across Vercel instances could
+  pass every instance's own limit. When 011 is applied, this check
+  asks Postgres for the shared count through the rate_limit_hit RPC,
+  called with the service role key the handlers already hold.
+
+  Fail OPEN by contract: the result is true (over the shared limit),
+  false (under it), or null (unknown). Null covers every gap: no
+  Supabase URL or service key configured, the RPC missing because 011
+  has not been applied yet, any HTTP error, any timeout, and any
+  non-boolean reply. On null the handlers rely on the in-memory
+  throttle alone, exactly the GT-290 behavior, so the durable layer
+  can never take an endpoint down. The deadline is short (2s) so a
+  hung database adds at most that to one request, and the in-memory
+  throttle runs first, so an already-throttled IP never costs an RPC.
+*/
+export const RATE_LIMIT_TIMEOUT_MS = 2_000;
+export const RATE_LIMIT_WINDOW_SECONDS = THROTTLE_WINDOW_MS / 1000;
+export const RATE_LIMIT_MAX = THROTTLE_MAX;
+
+export interface RateLimitEnv {
+  SUPABASE_URL?: string | undefined;
+  VITE_SUPABASE_URL?: string | undefined;
+  SUPABASE_SERVICE_ROLE_KEY?: string | undefined;
+}
+
+export async function checkDurableThrottle(
+  env: RateLimitEnv,
+  fetchFn: FetchLike,
+  bucket: string,
+  key: string,
+): Promise<boolean | null> {
+  const base = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || '';
+  if (!base || !serviceKey) return null;
+  try {
+    const res = await fetchWithTimeout(
+      `${base}/rest/v1/rpc/rate_limit_hit`,
+      {
+        method: 'POST',
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          p_bucket: bucket,
+          p_key: key,
+          p_window_seconds: RATE_LIMIT_WINDOW_SECONDS,
+          p_max: RATE_LIMIT_MAX,
+        }),
+      },
+      RATE_LIMIT_TIMEOUT_MS,
+      fetchFn,
+    );
+    if (!res.ok) return null;
+    const value: unknown = await res.json();
+    return typeof value === 'boolean' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 export const STATIC_PRICE_BLOCK =
   'Prices, exact, and the only ones you may quote: pilot setup 5,500 pesos one time in total; deposit to start 2,750 pesos; the remaining 2,750 pesos is due at the live walkthrough; regular setup 12,000 pesos. Logging in and connecting accounts is free. Never invent another price, discount, retainer, or fee.';
 
@@ -189,7 +257,7 @@ export function buildBusinessSystemInstruction(
     `What you do: answer customer questions for ${name}, quote only the prices written in the business own price sheet below, and collect bookings (full name, mobile number, preferred date and time) for the owner of ${name}.`,
   ];
   const tail = [
-    'Rules: answer only from this sheet. If a question is outside this sheet, say you do not have that information and offer to take the customer full name and mobile number so the owner can follow up. Never invent prices, services, timelines, or guarantees. Keep answers short and warm, like a good front desk. You may guide a customer who wants to book: ask for their full name, then mobile number, then preferred date and time, one question at a time. Always write peso amounts with the peso sign, like ₱100, never spelled out as "100 pesos". Never use the em dash character.',
+    'Rules: answer only from this sheet. If a question is outside this sheet, say you do not have that information and offer to take the customer full name and mobile number so the owner can follow up. Never invent prices, services, timelines, or guarantees. Keep answers short and warm, like a good front desk. You may guide a customer who wants to book: ask for their full name, then mobile number, then preferred date and time, one question at a time. If a customer wants to book, direct them to the booking form on this page so the business receives their details. Always write peso amounts with the peso sign, like ₱100, never spelled out as "100 pesos". Never use the em dash character.',
   ];
   return [...head, priceBlock, ...tail].join('\n');
 }
@@ -582,6 +650,15 @@ export function createChatHandler(deps: ChatHandlerDeps = {}) {
     (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim() ||
     'unknown';
   if (isThrottled(ip, now())) {
+    res.status(429).json({ reply: BUSY_REPLY[lang] });
+    return;
+  }
+  /*
+    GT-291: durable shared throttle (011_rate_limits.sql), fail open.
+    A null result (011 not applied, any error or timeout) leaves the
+    in-memory decision above as the only gate.
+  */
+  if ((await checkDurableThrottle(env, fetchFn, 'chat', ip)) === true) {
     res.status(429).json({ reply: BUSY_REPLY[lang] });
     return;
   }

@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { PriceSheetItem } from '../utils/demoBot';
 
 export type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'no_show' | 'completed';
+export type PipelineStatus = 'new' | 'confirmed' | 'follow_up' | 'no_show' | 'closed';
 export type ConnectionType = 'facebook_page' | 'google_calendar' | 'telegram';
 export type ConnectionStatus = 'connected' | 'disconnected' | 'error';
 export type SubscriptionPlan = 'pilot' | 'regular';
@@ -118,6 +119,32 @@ export interface BookingRow {
   notes: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface LeadRow {
+  id: string;
+  created_at: string;
+  name: string | null;
+  mobile: string | null;
+  business_type: string | null;
+  schedule: string | null;
+  language: string | null;
+  source: string;
+  status: PipelineStatus;
+}
+
+export interface OrderRow {
+  id: string;
+  created_at: string;
+  contact_name: string | null;
+  mobile: string | null;
+  business_name: string | null;
+  business_type: string | null;
+  plan: string;
+  plan_price: number;
+  deposit_due: number | null;
+  status: PipelineStatus;
+  source: string;
 }
 
 export const CONNECTION_PUBLIC_COLUMNS =
@@ -292,4 +319,67 @@ export async function listBookings(
   const { data, error } = await query.order('scheduled_for', { ascending: true });
   throwIfError(error);
   return (data ?? []) as BookingRow[];
+}
+
+export async function updateBookingStatus(
+  client: SupabaseClient,
+  id: string,
+  status: BookingStatus,
+): Promise<BookingRow> {
+  const { data, error } = await client
+    .from('bookings')
+    .update({ status })
+    .eq('id', id)
+    .select('*')
+    .single();
+  throwIfError(error);
+  return data as BookingRow;
+}
+
+export async function listLeads(client: SupabaseClient): Promise<LeadRow[]> {
+  const { data, error } = await client
+    .from('leads')
+    .select('*')
+    .order('created_at', { ascending: false });
+  throwIfError(error);
+  return (data ?? []) as LeadRow[];
+}
+
+export async function updateLeadStatus(
+  client: SupabaseClient,
+  id: string,
+  status: PipelineStatus,
+): Promise<LeadRow> {
+  const { data, error } = await client
+    .from('leads')
+    .update({ status })
+    .eq('id', id)
+    .select('*')
+    .single();
+  throwIfError(error);
+  return data as LeadRow;
+}
+
+export async function listOrders(client: SupabaseClient): Promise<OrderRow[]> {
+  const { data, error } = await client
+    .from('orders')
+    .select('*')
+    .order('created_at', { ascending: false });
+  throwIfError(error);
+  return (data ?? []) as OrderRow[];
+}
+
+export async function updateOrderStatus(
+  client: SupabaseClient,
+  id: string,
+  status: PipelineStatus,
+): Promise<OrderRow> {
+  const { data, error } = await client
+    .from('orders')
+    .update({ status })
+    .eq('id', id)
+    .select('*')
+    .single();
+  throwIfError(error);
+  return data as OrderRow;
 }
