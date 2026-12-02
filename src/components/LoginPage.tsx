@@ -137,7 +137,7 @@ export function LoginPage({
                 value={businessName}
                 onChange={(e) => setBusinessName(e.target.value)}
                 placeholder={copy.businessPlaceholder}
-                className="mt-2 min-h-[44px] w-full rounded-2xl border border-line bg-canvas px-4 py-2.5 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none transition-colors duration-state ease-press"
+                className="mt-2 min-h-[44px] w-full rounded-2xl border border-line bg-canvas px-4 py-2.5 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none transition-colors duration-state ease-press"
               />
             </div>
 
@@ -154,7 +154,7 @@ export function LoginPage({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={copy.emailPlaceholder}
-                className="mt-2 min-h-[44px] w-full rounded-2xl border border-line bg-canvas px-4 py-2.5 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none transition-colors duration-state ease-press"
+                className="mt-2 min-h-[44px] w-full rounded-2xl border border-line bg-canvas px-4 py-2.5 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none transition-colors duration-state ease-press"
               />
             </div>
 

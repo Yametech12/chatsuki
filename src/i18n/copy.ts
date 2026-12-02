@@ -121,7 +121,6 @@ export interface SiteCopy {
   };
   footer: {
     mainLine: string;
-    madeBy: string;
     privacy: string;
     terms: string;
     ownershipLine: string;
@@ -509,7 +508,6 @@ export const EN_COPY: SiteCopy = {
   footer: {
     mainLine:
       'Chatsuki. Built for Philippine local businesses: cafes, restaurants, salons, spas, shops, and clinics.',
-    madeBy: 'Made by Mohammad Sidique Ibrahim',
     privacy: 'Privacy',
     terms: 'Terms',
     ownershipLine:
@@ -930,7 +928,6 @@ export const TL_COPY: SiteCopy = {
   footer: {
     mainLine:
       'Chatsuki. Ginawa para sa mga local business sa Pilipinas: cafe, restaurant, salon, spa, shop, at clinic.',
-    madeBy: 'Ginawa ni Mohammad Sidique Ibrahim',
     privacy: 'Pribasiya',
     terms: 'Mga Tuntunin',
     ownershipLine:
