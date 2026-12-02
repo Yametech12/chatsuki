@@ -38,6 +38,7 @@ const strings: Record<'en', Record<string, string>> = {
     secLabel1: 'Three steps', secLabel2: 'Live demo', secLabel3: 'One-time', secLabel4: 'Questions',
     footSignoff: 'Start with the pilot. One Page, one setup, paid once.',
     footProduct: 'Product', footLegal: 'Legal',
+    footSupport: 'Support', footFaq: 'FAQ', footEmail: 'epimetheus.support@gmail.com',
     footBrand: 'A Messenger front desk for Philippine local businesses.',
     heroH1: 'Every Messenger message, answered.',
     heroSub: 'Chatsuki answers your customers on Messenger in English or Tagalog, books their table or order, and saves their name and details to your dashboard, while you run your business.',
@@ -489,6 +490,18 @@ export function StillSpaceLanding({
                 <a href="#how">{t.navHow}</a>
                 <a href="#demo">{t.navDemo}</a>
                 <a href="#pricing">{t.navPricing}</a>
+              </div>
+              {/* GT-295: the Support column completes the footer
+                  link groups (product, support, legal). The FAQ
+                  anchor resolves to the landing FAQ section and the
+                  email is the site's established support address,
+                  the same one the FAQ answers and legal copy use. */}
+              <div>
+                <h4>{t.footSupport}</h4>
+                <a href="#faq">{t.footFaq}</a>
+                <a href="mailto:epimetheus.support@gmail.com">
+                  {t.footEmail}
+                </a>
               </div>
               {/* GT-277: the footer language column is removed
                   with the header toggle (owner order). */}
