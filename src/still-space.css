@@ -622,6 +622,20 @@
   .ss #hero { padding-top: 20px; }
   .ss .hero .eyebrow { margin-bottom: 14px; }
   .ss .hero-sub { margin-bottom: 18px; }
+  /* GT-289 (R1): the B4 trim moved both hero CTAs up 68px, which
+     cleared the primary CTA at 360px but put the secondary See
+     pricing CTA (top 670.4, bottom 725.6) inside the launcher band
+     (top 664, bottom 720): a 48 x 49.6px cover. No vertical move
+     answers it: the CTA gap holds only 16px of the 61.6px needed,
+     a further 42px of sane trim still leaves a 19.6px cover, and
+     every raised launcher offset covers the primary CTA or the
+     hero-sub instead. So the CTA column reserves the launcher
+     lane on phones: 72px of right padding (the launcher's 56px
+     box plus its 16px right offset) ends both buttons 24px clear
+     of the launcher's left edge at every phone width, whatever
+     the viewport height. Stack order, spacing rhythm, type, and
+     the launcher itself are untouched. */
+  .ss .hero-cta { padding-right: 72px; }
   .ss .chat-frame { padding: 28px 20px 24px; }
   .ss .mascot-wrap { width: 48px; height: 64px; }
   .ss .mascot { width: 48px; height: 48px; }
