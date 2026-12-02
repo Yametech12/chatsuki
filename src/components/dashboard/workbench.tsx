@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
-import { CalendarCheck, Cable, CheckCircle2, LogOut, ReceiptText, Sparkles } from 'lucide-react';
+import { Bot, CalendarCheck, Cable, CheckCircle2, LogOut, ReceiptText, Sparkles } from 'lucide-react';
 import type { LoginPlan, SiteCopy } from '../../i18n/copy';
 import type { BookingStatus } from '../../lib/data';
 
@@ -13,7 +13,7 @@ import type { BookingStatus } from '../../lib/data';
 */
 
 export type DashCopy = SiteCopy['dashboard'];
-export type DashboardView = 'bookings' | 'sheet' | 'connections';
+export type DashboardView = 'bookings' | 'sheet' | 'connections' | 'testbot';
 
 /* The one breakpoint: at 1280 CSS px and above the dashboard is the
    three-zone desk; below it, the three-tab pattern. */
@@ -401,6 +401,10 @@ export function StatusStamp({ status, label }: { status: BookingStatus; label: s
   );
 }
 
+/* GT-296: the testbot item is real-mode only. DemoWorkbench has no
+   business id, no Supabase client, and no /api/desk caller, so it has
+   no sandbox to point the tab at; RailNav and TabBar exclude the item
+   unless showTestBot is passed, which only RealDashboard does. */
 const NAV_ITEMS: Array<{
   view: DashboardView;
   label: (copy: DashCopy) => string;
@@ -408,6 +412,7 @@ const NAV_ITEMS: Array<{
 }> = [
   { view: 'bookings', label: (copy) => copy.real.nav.bookings, Icon: CalendarCheck },
   { view: 'sheet', label: (copy) => copy.real.nav.priceSheet, Icon: ReceiptText },
+  { view: 'testbot', label: (copy) => copy.real.sandbox.title, Icon: Bot },
   { view: 'connections', label: (copy) => copy.real.nav.connections, Icon: Cable },
 ];
 
@@ -419,6 +424,7 @@ export function RailNav({
   businessCategory,
   userEmail,
   onLogout,
+  showTestBot = false,
 }: {
   copy: DashCopy;
   view: DashboardView;
@@ -427,7 +433,10 @@ export function RailNav({
   businessCategory?: string | null;
   userEmail: string;
   onLogout: () => void;
+  /* GT-296: real-mode only; see the NAV_ITEMS note above. */
+  showTestBot?: boolean;
 }) {
+  const navItems = showTestBot ? NAV_ITEMS : NAV_ITEMS.filter((item) => item.view !== 'testbot');
   return (
     <aside className="sticky top-6 hidden max-h-[calc(100vh-3rem)] w-[232px] shrink-0 flex-col self-start min-[1280px]:flex">
       <div className="flex items-center gap-2.5">
@@ -446,7 +455,7 @@ export function RailNav({
         </div>
       </div>
       <nav className="mt-8 space-y-1" aria-label={copy.heading}>
-        {NAV_ITEMS.map(({ view: itemView, label, Icon }) => {
+        {navItems.map(({ view: itemView, label, Icon }) => {
           const active = view === itemView;
           return (
             <button
@@ -491,18 +500,22 @@ export function TabBar({
   copy,
   view,
   onViewChange,
+  showTestBot = false,
 }: {
   copy: DashCopy;
   view: DashboardView;
   onViewChange: (view: DashboardView) => void;
+  /* GT-296: real-mode only; see the NAV_ITEMS note above. */
+  showTestBot?: boolean;
 }) {
+  const navItems = showTestBot ? NAV_ITEMS : NAV_ITEMS.filter((item) => item.view !== 'testbot');
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card min-[1280px]:hidden"
       aria-label={copy.heading}
     >
-      <div className="grid grid-cols-3">
-        {NAV_ITEMS.map(({ view: itemView, label, Icon }) => {
+      <div className={showTestBot ? 'grid grid-cols-4' : 'grid grid-cols-3'}>
+        {navItems.map(({ view: itemView, label, Icon }) => {
           const active = view === itemView;
           return (
             <button

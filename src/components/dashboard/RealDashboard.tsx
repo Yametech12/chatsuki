@@ -468,18 +468,22 @@ function RealWorkbench({
     />
   );
 
+  /* GT-296: the sandbox lives on its own tab now, always open; it no
+     longer rides at the foot of the bookings and sheet views. */
+  const testbotView = (
+    <SandboxWithItems copy={copy} client={client} businessId={business.id} alwaysOpen />
+  );
+
   const bookingsView = (
     <div className="space-y-10">
       <BookingsRegister copy={copy} language={language} client={client} businessId={business.id} />
       <PipelineSection copy={copy} client={client} />
-      <SandboxWithItems copy={copy} client={client} businessId={business.id} />
     </div>
   );
 
   const sheetView = (
     <div className="space-y-6">
       {sheetEditor}
-      <SandboxWithItems copy={copy} client={client} businessId={business.id} />
     </div>
   );
 
@@ -488,11 +492,15 @@ function RealWorkbench({
       connectionsView
     ) : view === 'sheet' ? (
       sheetView
+    ) : view === 'testbot' ? (
+      testbotView
     ) : (
       bookingsView
     )
   ) : view === 'connections' ? (
     connectionsView
+  ) : view === 'testbot' ? (
+    testbotView
   ) : view === 'sheet' ? (
     <div className="space-y-6">
       {sheetView}
@@ -522,6 +530,7 @@ function RealWorkbench({
             businessCategory={business.category}
             userEmail={userEmail}
             onLogout={onLogout}
+            showTestBot
           />
         )}
         <div className="min-w-0 flex-1">
@@ -544,7 +553,7 @@ function RealWorkbench({
           </aside>
         )}
       </div>
-      <TabBar copy={copy} view={view} onViewChange={onViewChange} />
+      <TabBar copy={copy} view={view} onViewChange={onViewChange} showTestBot />
     </div>
   );
 }
@@ -814,13 +823,17 @@ function TestBotSandbox({
   copy,
   businessId,
   items,
+  alwaysOpen = false,
 }: {
   copy: DashCopy;
   businessId: string;
   items: PriceSheetItemRow[];
+  /* GT-296: on its own tab the panel starts open and the toggle is
+     gone; the tab itself is the open and close control. */
+  alwaysOpen?: boolean;
 }) {
   const sandboxCopy = copy.real.sandbox;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(alwaysOpen);
   const [messages, setMessages] = useState<SandboxMessage[]>([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
@@ -874,14 +887,16 @@ function TestBotSandbox({
     <section aria-label={sandboxCopy.title} className={panelClass}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold text-ink">{sandboxCopy.title}</h2>
-        <button
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          aria-expanded={open}
-          className={ghostBtnClass}
-        >
-          {open ? sandboxCopy.hideBtn : sandboxCopy.toggleBtn}
-        </button>
+        {!alwaysOpen && (
+          <button
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            aria-expanded={open}
+            className={ghostBtnClass}
+          >
+            {open ? sandboxCopy.hideBtn : sandboxCopy.toggleBtn}
+          </button>
+        )}
       </div>
       {open && (
         <div className="mt-3">
@@ -958,8 +973,8 @@ function TestBotSandbox({
 }
 
 /*
-  Bookings view host for the sandbox: the bookings register does not
-  load price items, so this wrapper loads them with the same guard and
+  GT-296: host for the Test your bot tab. The tab does not load price
+  items on its own, so this wrapper loads them with the same guard and
   timeout pattern as the other sections and only then renders the
   sandbox, so its starter chips and empty note reflect the real sheet.
 */
@@ -967,10 +982,12 @@ function SandboxWithItems({
   copy,
   client,
   businessId,
+  alwaysOpen = false,
 }: {
   copy: DashCopy;
   client: SupabaseClient;
   businessId: string;
+  alwaysOpen?: boolean;
 }) {
   const [state, setState] = useState<LoadState>('loading');
   const [items, setItems] = useState<PriceSheetItemRow[]>([]);
@@ -1009,7 +1026,7 @@ function SandboxWithItems({
       </section>
     );
   }
-  return <TestBotSandbox copy={copy} businessId={businessId} items={items} />;
+  return <TestBotSandbox copy={copy} businessId={businessId} items={items} alwaysOpen={alwaysOpen} />;
 }
 
 interface ItemDraft {

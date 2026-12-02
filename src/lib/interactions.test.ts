@@ -227,3 +227,70 @@ test('Back to site arrows slide on group hover in dashboard and login', () => {
     'the dashboard Back to site button has no tactile hover surface',
   );
 });
+
+test('GT-296: workbench declares the testbot view with the sandbox title as its nav label', () => {
+  const workbench = readRepoFile('src/components/dashboard/workbench.tsx');
+  assert.ok(
+    workbench.includes("export type DashboardView = 'bookings' | 'sheet' | 'connections' | 'testbot'"),
+    'DashboardView does not declare the testbot view',
+  );
+  assert.ok(
+    workbench.includes("view: 'testbot'"),
+    'NAV_ITEMS has no testbot entry',
+  );
+  assert.ok(
+    workbench.includes('label: (copy) => copy.real.sandbox.title'),
+    'the testbot nav label does not read copy.real.sandbox.title',
+  );
+});
+
+test('GT-296: RealDashboard renders the sandbox exactly once, as the always-open testbot tab', () => {
+  const real = readRepoFile('src/components/dashboard/RealDashboard.tsx');
+  assert.equal(
+    real.split('<SandboxWithItems').length - 1,
+    1,
+    'RealDashboard must contain exactly one <SandboxWithItems usage',
+  );
+  const usageStart = real.indexOf('<SandboxWithItems');
+  const usage = real.slice(usageStart, real.indexOf('/>', usageStart));
+  assert.ok(usage.includes('alwaysOpen'), 'the single SandboxWithItems usage is not alwaysOpen');
+});
+
+test('GT-296: bookings and sheet views no longer embed the sandbox', () => {
+  const real = readRepoFile('src/components/dashboard/RealDashboard.tsx');
+  const bookingsStart = real.indexOf('const bookingsView');
+  const sheetStart = real.indexOf('const sheetView');
+  const centerStart = real.indexOf('const center');
+  assert.ok(bookingsStart >= 0 && sheetStart > bookingsStart && centerStart > sheetStart,
+    'view definitions are missing or out of order');
+  assert.ok(
+    !real.slice(bookingsStart, sheetStart).includes('SandboxWithItems'),
+    'bookingsView still embeds the sandbox',
+  );
+  assert.ok(
+    !real.slice(sheetStart, centerStart).includes('SandboxWithItems'),
+    'sheetView still embeds the sandbox',
+  );
+});
+
+test('GT-296: the /api/desk sandbox contract strings are unchanged', () => {
+  const real = readRepoFile('src/components/dashboard/RealDashboard.tsx');
+  for (const needle of [
+    "fetch('/api/desk'",
+    'business: businessId',
+    'history.slice(-12)',
+    "lang: 'en'",
+  ]) {
+    assert.ok(real.includes(needle), `RealDashboard sandbox contract string is missing: ${needle}`);
+  }
+});
+
+test('GT-296: only RealDashboard opts the nav into the testbot tab; the demo nav is unchanged', () => {
+  const real = readRepoFile('src/components/dashboard/RealDashboard.tsx');
+  assert.ok(real.includes('showTestBot'), 'RealDashboard does not pass showTestBot');
+  const page = readRepoFile('src/components/DashboardPage.tsx');
+  assert.ok(
+    !page.includes('showTestBot'),
+    'DashboardPage (demo mode) must not pass showTestBot',
+  );
+});
