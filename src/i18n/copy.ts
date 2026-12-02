@@ -118,6 +118,10 @@ export interface SiteCopy {
   dashboard: {
     backToSite: string;
     logout: string;
+    signOutHeading: string;
+    signOutBody: string;
+    signOutStayBtn: string;
+    signOutConfirmBtn: string;
     eyebrow: string;
     heading: string;
     subtitleSuffix: string;
@@ -474,6 +478,11 @@ export const EN_COPY: SiteCopy = {
   dashboard: {
     backToSite: 'Back to site',
     logout: 'Log out',
+    signOutHeading: 'Sign out of Chatsuki?',
+    signOutBody:
+      'You can sign in again with Google at any time to return to your business dashboard.',
+    signOutStayBtn: 'Stay signed in',
+    signOutConfirmBtn: 'Sign out',
     eyebrow: 'Pilot setup dashboard',
     heading: 'Your three connections',
     subtitleSuffix: 'Finish connecting your accounts below. Logging in and connecting are free.',

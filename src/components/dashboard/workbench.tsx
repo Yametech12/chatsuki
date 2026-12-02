@@ -477,7 +477,7 @@ export function RailNav({
         <button
           type="button"
           onClick={onLogout}
-          className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-ink hover:text-accent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+          className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-ink hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
         >
           <LogOut className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           {copy.logout}

@@ -170,7 +170,7 @@ export function StillSpaceLanding({
   }, []);
 
   return (
-    <div ref={rootRef} className={calm ? 'ss calm' : 'ss'}>
+    <div ref={rootRef} className={calm ? 'ss calm chatsuki-view-enter' : 'ss chatsuki-view-enter'}>
       <a className="skip-link" href="#main">
         Skip to content
       </a>

@@ -88,22 +88,39 @@
      actions. The GT-237/GT-239 purple family is retired. Canvas
      stays white: white cards and panels sit on the paper surface,
      the same composition as the landing. */
-  --color-canvas: #FFFFFF;
-  --color-surface: #EEF0EC;
-  --color-card: #FFFFFF;
-  --color-line: #D9DDD8;
-  --color-ink: #1F2A37;
-  --color-muted: #5B6773;
-  --color-accent: #B23A2A;
-  --color-accent-hover: #93301F;
+  /* GT-293 Phase C warm palette (owner brief, coordinator surface
+     assignments): canvas is the page ground #F8F6F1 (the same base
+     canvas as the landing --paper), card is the raised paper
+     #FAF8F5, surface is the warm sand tinted-ground step #EDEAE2
+     (per-channel midpoint of canvas and line; the same value as the
+     landing --sand), line is the flat warm hairline #E2DDD2, ink is
+     the warm near-black #1C1B18. Muted #635B50 is the old cool
+     #5B6773 shifted warm at similar lightness; it measures 6.19:1
+     on canvas, 6.30:1 on card, 5.56:1 on surface. Accent-hover
+     #983021 is derived from the new accent by the old
+     B23A2A -> 93301F per-channel ratio; white on it is 7.55:1. */
+  --color-canvas: #F8F6F1;
+  --color-surface: #EDEAE2;
+  --color-card: #FAF8F5;
+  --color-line: #E2DDD2;
+  --color-ink: #1C1B18;
+  --color-muted: #635B50;
+  --color-accent: #B83A2D;
+  --color-accent-hover: #983021;
   --color-accent-ink: #FFFFFF;
   /* Text tones for the one full-bleed accent ground (the demo stage,
      GT-242). White on the seal red passes AA for normal text; the
      muted tone is a light rust tint of the same family. */
   --color-on-accent: #FFFFFF;
-  --color-on-accent-muted: #F0D9D3;
-  /* Warning stays a warm terracotta, the one warm note against the white
-     field; #AE4E2C measures 5.35:1 on canvas and card, 4.87:1 on surface. */
+  /* GT-293: re-derived as a light tint of the new accent (accent
+     mixed 0.85 toward white; the faithful 0.80 mix of the old tint
+     measured 4.22:1 on the new accent, so the mix was raised until
+     it cleared AA: #F4E1E0 measures 4.53:1 on #B83A2D). */
+  --color-on-accent-muted: #F4E1E0;
+  /* Warning stays a warm terracotta, the one warm note against the
+     warm field; GT-293 re-measured #AE4E2C at 4.95:1 on the new
+     canvas and 5.05:1 on card, so it is kept unchanged (4.45:1 on
+     the sand surface step, noted in the GT-293 report). */
   --color-warning: #AE4E2C;
 
   /* Brand colors. GT-275: remapped into the Still Space family.
@@ -114,8 +131,8 @@
   --color-brand-blue: #33506B;
   --color-brand-sky: #7A97AC;
   --color-brand-violet: #27405A;
-  --color-brand-magenta: #B23A2A;
-  --color-brand-deep: #1F2A37;
+  --color-brand-magenta: #B83A2D;
+  --color-brand-deep: #1C1B18;
 
   /* Type scale by job (values as used in code today) */
   --text-display-hero: 4.5rem;
@@ -172,36 +189,44 @@
   --radius-pill: 9999px;
 
   /* Elevation by job. GT-275: shadows are cast in the landing's ink
-     tone (rgba(31, 42, 55, ...)), the same family as the landing's
+     tone (rgba(28, 27, 24, ...)), the same family as the landing's
      panel and card shadows; the violet tint is retired. */
-  --shadow-card: 0 20px 50px -16px rgba(31, 42, 55, 0.14);
-  --shadow-card-raised: 0 28px 72px -16px rgba(31, 42, 55, 0.18);
-  --shadow-modal: 0 28px 72px rgba(31, 42, 55, 0.25);
+  --shadow-card: 0 20px 50px -16px rgba(28, 27, 24, 0.14);
+  --shadow-card-raised: 0 28px 72px -16px rgba(28, 27, 24, 0.18);
+  --shadow-modal: 0 28px 72px rgba(28, 27, 24, 0.25);
   /* GT-242 button craft: the primary action carries a physical bottom
      edge in the darker step of its own color (GT-275: the seal-deep
      step); the press collapses the edge as the button travels down
      onto it. One shadow token for the resting state, one for the
      pressed state, shared by .btn-primary and the hand-rolled primary
      buttons in the hero and demo. */
-  --shadow-press: 0 2px 0 0 #93301F, 0 14px 28px -12px rgba(31, 42, 55, 0.38);
-  --shadow-press-active: 0 0 0 0 #93301F, 0 4px 10px -6px rgba(31, 42, 55, 0.3);
+  --shadow-press: 0 2px 0 0 #983021, 0 14px 28px -12px rgba(28, 27, 24, 0.38);
+  --shadow-press-active: 0 0 0 0 #983021, 0 4px 10px -6px rgba(28, 27, 24, 0.3);
   /* GT-243 stage shadow: the demo's two white instruments sit on the
      flat accent ground, where a same-hue shadow disappears. The stage
      shadow is cast in the ink tone instead, so the instruments read
      as lit objects on a stage rather than panels pasted on a band. */
   --shadow-stage:
-    0 1px 2px rgba(31, 42, 55, 0.28),
-    0 24px 48px -16px rgba(31, 42, 55, 0.52),
-    0 56px 104px -40px rgba(31, 42, 55, 0.38);
+    0 1px 2px rgba(28, 27, 24, 0.28),
+    0 24px 48px -16px rgba(28, 27, 24, 0.52),
+    0 56px 104px -40px rgba(28, 27, 24, 0.38);
 
   /* Motion: easing by job */
   --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-press: cubic-bezier(0, 0, 0.2, 1);
+  /* GT-293 Phase C: ease-press now carries the brief curve
+     cubic-bezier(0.22, 1, 0.36, 1), the same curve the landing
+     already uses as --ease-out in still-space.css. */
+  --ease-press: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-breathe: cubic-bezier(0.37, 0, 0.63, 1);
 
   /* Motion: durations by job (generates duration-state for components;
      added in the UI pass so component transitions consume a token) */
   --transition-duration-state: 200ms;
+
+  /* GT-293 Phase C: view-switch mount animation duration. The state
+     duration above stays 200ms, inside the brief's 180 to 240ms
+     band; the view enter uses its own 220ms token. */
+  --animate-view-enter: chatsuki-view-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 
   /* Orchestrated animations by job */
   --animate-confirm-enter: chatsuki-confirm-enter 560ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
@@ -211,6 +236,7 @@
 :root {
   /* Motion durations by job (consumed by the interaction-state utilities below) */
   --motion-duration-state: 200ms;
+  --motion-duration-view: 220ms;
   --motion-duration-confirm: 560ms;
   --motion-duration-chip: 420ms;
   --motion-delay-confirm: 120ms;
@@ -490,6 +516,21 @@
     box-shadow: 0 0 0 2px var(--color-accent);
   }
 
+  /* GT-293 Phase C: view-switch mount animation. Animates transform
+     and opacity only, so there is zero layout shift. The fill mode
+     is backwards (via the --animate-view-enter token), so no
+     transform persists after the animation ends and no lasting
+     containing block is created for fixed or sticky descendants.
+     The Tailwind utility generated from the token is
+     animate-view-enter; this class is the same animation for roots
+     that are styled outside Tailwind (the Still Space landing). */
+  .chatsuki-view-enter {
+    animation-name: chatsuki-view-enter;
+    animation-duration: var(--motion-duration-view);
+    animation-timing-function: var(--ease-press);
+    animation-fill-mode: backwards;
+  }
+
   /* GT-238 hairline frame, GT-239 flattened: the frame is now a flat
      deep purple hairline (the mascot's eye color over the line tone),
      for the one or two panels per view that carry the section.
@@ -620,6 +661,19 @@
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* GT-293 Phase C: view-switch mount (cross-fade with a subtle
+   vertical slide). Transform and opacity only. */
+@keyframes chatsuki-view-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -836,5 +890,12 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* GT-293 Phase C: the view-switch mount animation is fully
+     disabled under reduced motion; view changes are instant. */
+  .chatsuki-view-enter,
+  .animate-view-enter {
+    animation: none !important;
   }
 }

@@ -186,9 +186,9 @@ export function LoginPage({
             <button
               type="button"
               onClick={onBack}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center gap-1.5 px-2 text-xs sm:text-sm font-medium text-muted hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
+              className="group min-h-[44px] min-w-[44px] inline-flex items-center gap-1.5 px-2 text-xs sm:text-sm font-medium text-muted hover:text-accent hover:bg-surface active:scale-[0.98] transition-[color,background-color,transform] duration-state ease-press cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
             >
-              <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <ArrowLeft className="h-4 w-4 transition-transform duration-state ease-press group-hover:-translate-x-0.5" strokeWidth={1.75} aria-hidden="true" />
               <span>{copy.backToSite}</span>
             </button>
           </div>
@@ -196,7 +196,7 @@ export function LoginPage({
       </header>
 
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-16">
-        <div className="w-full max-w-md rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_28px_72px_-16px_rgba(31,42,55,0.26)] transition-[border-color] duration-state ease-press hover:border-accent/35">
+        <div className="w-full max-w-md rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_28px_72px_-16px_rgba(28,27,24,0.26)] transition-[border-color] duration-state ease-press hover:border-accent/35">
           <p className="text-xs font-semibold uppercase tracking-eyebrow text-muted">
             {planCopy.eyebrow}
           </p>

@@ -53,24 +53,29 @@ test('index.html references the favicon set and the OG image', () => {
     assert.ok(html.includes(ref), `index.html does not reference ${ref}`);
   }
   assert.ok(html.includes('property="og:image"'), 'og:image meta is missing');
-  /* GT-287 re-pin: the theme-color meta now carries the Still Space
-     paper value #EEF0EC instead of the retired #FFFFFF canvas. */
+  /* GT-293 re-pin: the theme-color meta now carries the Phase C
+     base canvas #F8F6F1 (owner brief), replacing the GT-287 paper
+     value #EEF0EC. */
   assert.ok(
-    html.includes('content="#EEF0EC"'),
-    'theme-color meta does not match the Still Space paper value',
+    html.includes('content="#F8F6F1"'),
+    'theme-color meta does not match the Phase C base canvas value',
   );
 });
 
 test('theme tokens carry the brand mark palette', () => {
   const css = readRepoFile('src/index.css');
   for (const token of [
-    '--color-canvas: #FFFFFF',
-    '--color-ink: #1F2A37',
+    /* GT-293 re-pins (palette pins only, owner Phase C brief):
+       canvas is now the warm page ground, ink the warm near-black,
+       magenta the new accent, deep the new ink. Blue, sky, and
+       violet are unchanged by the brief and stay pinned as-is. */
+    '--color-canvas: #F8F6F1',
+    '--color-ink: #1C1B18',
     '--color-brand-blue: #33506B',
     '--color-brand-sky: #7A97AC',
     '--color-brand-violet: #27405A',
-    '--color-brand-magenta: #B23A2A',
-    '--color-brand-deep: #1F2A37',
+    '--color-brand-magenta: #B83A2D',
+    '--color-brand-deep: #1C1B18',
   ]) {
     assert.ok(css.includes(token), `index.css is missing token ${token}`);
   }

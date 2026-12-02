@@ -41,13 +41,22 @@
    disc-fill scale, the hero mascot keeps the cat's own aspect, and
    the footer seal loses its circular disc holder entirely. */
 .ss {
-    --paper: #EEF0EC;
-    --ink: #1F2A37;
-    --seal: #B23A2A;
-    --seal-deep: #93301F;
+    /* GT-293 Phase C warm palette (owner brief): paper is the base
+       canvas #F8F6F1, ink the warm near-black #1C1B18, seal the new
+       accent #B83A2D. --seal-deep #983021 is derived from the accent
+       by the old B23A2A -> 93301F per-channel ratio (0.826, 0.828,
+       0.738); white on it measures 7.55:1. --sand #EDEAE2 is the
+       per-channel midpoint of canvas and hairline, the tinted ground
+       step between them (same value as --color-surface in
+       src/index.css). --hairline is now the flat warm #E2DDD2.
+       --indigo is deliberately retained; the brief is silent on it. */
+    --paper: #F8F6F1;
+    --ink: #1C1B18;
+    --seal: #B83A2D;
+    --seal-deep: #983021;
     --indigo: #33506B;
-    --sand: #DDE2DE;
-    --hairline: rgba(31, 42, 55, 0.12);
+    --sand: #EDEAE2;
+    --hairline: #E2DDD2;
     --font-display: "Fraunces", Georgia, "Times New Roman", serif;
     --font-text: Georgia, "Times New Roman", serif;
     --font-label: "Plus Jakarta Sans", "Segoe UI", sans-serif;
@@ -56,7 +65,7 @@
     --ease-loop: cubic-bezier(0.45, 0, 0.55, 1);
     --section-pad: clamp(72px, 10vw, 128px);
     --block-gap: 56px;
-    --shadow-panel: 0 24px 48px rgba(31, 42, 55, 0.10);
+    --shadow-panel: 0 24px 48px rgba(28, 27, 24, 0.10);
   }
 .ss * { box-sizing: border-box; margin: 0; padding: 0; }
 .ss {
@@ -236,14 +245,14 @@
     padding: 0 12px;
     gap: 6px;
     border-radius: 9999px;
-    border: 1px solid rgba(31, 42, 55, 0.14);
-    background: rgba(255, 255, 255, 0.68);
+    border: 1px solid rgba(28, 27, 24, 0.14);
+    background: rgba(250, 248, 245, 0.68);
     transition: background-color 0.2s var(--ease-soft), border-color 0.2s var(--ease-soft), box-shadow 0.2s var(--ease-soft), transform 0.2s var(--ease-out);
   }
 .ss .toggle-btn.utility-pill:hover {
-    background: #ffffff;
-    border-color: rgba(31, 42, 55, 0.28);
-    box-shadow: 0 1px 3px rgba(31, 42, 55, 0.06);
+    background: #FAF8F5;
+    border-color: rgba(28, 27, 24, 0.28);
+    box-shadow: 0 1px 3px rgba(28, 27, 24, 0.06);
   }
 .ss .toggle-btn.utility-pill:active {
     transform: translateY(0.5px);
@@ -275,7 +284,7 @@
 .ss .nav-divider {
     width: 1px;
     height: 22px;
-    background: rgba(31, 42, 55, 0.14);
+    background: rgba(28, 27, 24, 0.14);
     margin: 0 4px;
     flex-shrink: 0;
   }
@@ -299,7 +308,7 @@
     align-items: center;
     justify-content: center;
     gap: 7px;
-    box-shadow: 0 2px 6px rgba(178, 58, 42, 0.22);
+    box-shadow: 0 2px 6px rgba(184, 58, 45, 0.22);
     flex-shrink: 0;
   }
 .ss .nav-cta-btn .nav-cta-arrow {
@@ -319,7 +328,7 @@
 .ss .btn-solid { background: var(--seal); color: #fff; border: 1px solid var(--seal); }
 .ss .btn-solid:hover { background: var(--seal-deep); border-color: var(--seal-deep); }
 .ss .btn-outline { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
-.ss .btn-outline:hover { background: rgba(31, 42, 55, 0.05); }
+.ss .btn-outline:hover { background: rgba(28, 27, 24, 0.05); }
 /* GT-275: the buttons' animated underline is removed (owner's
    decorative-line ban). Hover keeps the lift and color shift. */
 .ss .hero { display: grid; grid-template-columns: minmax(0, 600px) 320px auto; gap: 32px; align-items: start; }
@@ -339,7 +348,7 @@
 .ss .hero-gloss { font-size: 15px; font-style: italic; color: var(--ink); opacity: 0.70; margin-top: 32px; }
 .ss .hero-note .price { color: var(--seal); }
 .ss .hero-side { padding-top: 84px; }
-.ss .hero-desk { max-width: 320px; border: 1px solid var(--hairline); background: #fff; box-shadow: var(--shadow-panel); padding: 22px 22px 18px; margin-top: 20px; }
+.ss .hero-desk { max-width: 320px; border: 1px solid var(--hairline); background: #FAF8F5; box-shadow: var(--shadow-panel); padding: 22px 22px 18px; margin-top: 20px; }
 .ss .hero-desk-label { font-family: var(--font-label); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--indigo); margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .ss .hero-desk-tag { font-size: 10px; letter-spacing: 0.12em; color: var(--seal); border: 1px solid var(--seal); border-radius: 9999px; padding: 2px 8px; white-space: nowrap; }
 /* GT-272: the hero exchange loops on one 11s cycle. The question
@@ -381,7 +390,7 @@
 .ss .mascot-shadow {
     position: absolute; left: 6px; bottom: 0;
     width: 44px; height: 8px;
-    background: rgba(33, 29, 24, 0.18);
+    background: rgba(28, 27, 24, 0.18);
     border-radius: 50%;
     animation: shadowPulse 8s var(--ease-loop) infinite;
   }
@@ -422,7 +431,7 @@
     background: var(--sand);
   }
 .ss .chat-row.chatsuki .bubble {
-    background: #fff;
+    background: #FAF8F5;
     border: 1px solid var(--hairline);
   }
 .ss .bubble {
@@ -450,8 +459,8 @@
        its white ground and shadow. */
     border-top: 3px solid transparent;
   }
-.ss .card:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(31, 42, 55, 0.14); }
-.ss .card.featured { background: #fff; border-top: 3px solid transparent; box-shadow: 0 16px 32px rgba(31, 42, 55, 0.10); }
+.ss .card:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(28, 27, 24, 0.14); }
+.ss .card.featured { background: #FAF8F5; border-top: 3px solid transparent; box-shadow: 0 16px 32px rgba(28, 27, 24, 0.10); }
 .ss .card h3 { margin-bottom: 8px; }
 .ss .card .price-figure { font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; font-size: clamp(2rem, 1.5rem + 1.6vw, 2.5rem); line-height: 1.1; margin: 16px 0 4px; }
 .ss .card .price-kind { font-family: var(--font-label); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--indigo); margin-bottom: 20px; }

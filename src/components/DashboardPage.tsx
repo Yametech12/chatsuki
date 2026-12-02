@@ -63,6 +63,27 @@ export function DashboardPage({
   const [priceListNote, setPriceListNote] = useState('');
   const [pilotConfirmed, setPilotConfirmed] = useState(false);
   const [demoView, setDemoView] = useState<DashboardView>('bookings');
+  /* GT-293 Phase C: sign-out confirmation. Every Log out entry
+     point in the dashboard shell (the header button and the rail
+     buttons in both real and demo modes) calls requestSignOut,
+     which only opens this confirmation; the original onLogout runs
+     exactly once, and only from confirmSignOut. */
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+  const requestSignOut = useCallback(() => setConfirmingSignOut(true), []);
+  const cancelSignOut = useCallback(() => setConfirmingSignOut(false), []);
+  const confirmSignOut = useCallback(() => {
+    setConfirmingSignOut(false);
+    onLogout();
+  }, [onLogout]);
+
+  useEffect(() => {
+    if (!confirmingSignOut) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setConfirmingSignOut(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmingSignOut]);
 
   // GT-234 Phase C: real mode only when Supabase is configured AND a real
   // session exists. Signed out, unconfigured, or the demo sign-in all keep
@@ -133,15 +154,15 @@ export function DashboardPage({
             <button
               type="button"
               onClick={onBackToSite}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center gap-1.5 px-2 text-xs sm:text-sm font-medium text-muted hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
+              className="group min-h-[44px] min-w-[44px] inline-flex items-center gap-1.5 px-2 text-xs sm:text-sm font-medium text-muted hover:text-accent hover:bg-surface active:scale-[0.98] transition-[color,background-color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded"
             >
-              <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <ArrowLeft className="h-4 w-4 transition-transform duration-state ease-press group-hover:-translate-x-0.5" strokeWidth={1.75} aria-hidden="true" />
               <span className="hidden min-[375px]:inline">{copy.backToSite}</span>
             </button>
 
             <button
               type="button"
-              onClick={onLogout}
+              onClick={requestSignOut}
               aria-label={copy.logout}
               className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 rounded-full border border-line px-3 py-2 text-xs font-medium text-muted hover:border-accent/60 hover:text-ink active:scale-[0.98] transition-[border-color,color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface min-[1280px]:hidden"
             >
@@ -165,7 +186,7 @@ export function DashboardPage({
             plan={plan}
             onBusinessName={handleRealBusinessName}
             onConnectedCount={handleRealConnectedCount}
-            onLogout={onLogout}
+            onLogout={requestSignOut}
           />
         )}
 
@@ -189,10 +210,52 @@ export function DashboardPage({
             userEmail={userEmail}
             businessName={businessName}
             plan={plan}
-            onLogout={onLogout}
+            onLogout={requestSignOut}
           />
         )}
       </main>
+
+      {/* GT-293: the confirm-enter token (560ms with a 120ms delay,
+          built for the booking confirmation arrival) is not reused
+          here; a modal the owner summoned should appear at once.
+          The overlay is fixed, so it never shifts page layout. */}
+      {confirmingSignOut && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/55 px-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={copy.signOutHeading}
+          aria-labelledby="sign-out-confirm-title"
+          onClick={cancelSignOut}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_28px_72px_rgba(28,27,24,0.28)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="sign-out-confirm-title" className="font-serif text-2xl font-semibold text-ink">
+              {copy.signOutHeading}
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-muted">{copy.signOutBody}</p>
+            <div className="mt-6 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                autoFocus
+                onClick={cancelSignOut}
+                className="min-h-[48px] min-w-[44px] rounded-full border border-line bg-card px-6 py-3 text-sm font-semibold text-ink hover:bg-surface active:scale-[0.98] transition-[background-color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+              >
+                {copy.signOutStayBtn}
+              </button>
+              <button
+                type="button"
+                onClick={confirmSignOut}
+                className="min-h-[48px] min-w-[44px] rounded-full bg-accent px-6 py-3 text-sm font-semibold text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+              >
+                {copy.signOutConfirmBtn}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

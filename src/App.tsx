@@ -289,7 +289,7 @@ export default function App() {
 
   if (unknownPath) {
     return (
-      <div className="min-h-screen bg-canvas text-ink flex flex-col">
+      <div className="min-h-screen bg-canvas text-ink flex flex-col animate-view-enter">
         <header className="border-b border-line bg-surface/92 backdrop-blur-md">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
             <a
@@ -310,7 +310,7 @@ export default function App() {
           </div>
         </header>
         <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-16">
-          <div className="w-full max-w-md rounded-3xl border border-line bg-card p-6 sm:p-8 text-center shadow-[0_28px_72px_-16px_rgba(31,42,55,0.26)]">
+          <div className="w-full max-w-md rounded-3xl border border-line bg-card p-6 sm:p-8 text-center shadow-[0_28px_72px_-16px_rgba(28,27,24,0.26)]">
             <h1 className="text-3xl font-semibold text-ink">{copy.notFound.heading}</h1>
             <p className="mt-3 text-sm leading-relaxed text-muted">{copy.notFound.body}</p>
             <a
@@ -329,6 +329,7 @@ export default function App() {
   if (view === 'login') {
     return (
       <Suspense fallback={<ViewLoadingStatus />}>
+        <div className="animate-view-enter">
         <LoginPage
         copy={copy.login}
         navCopy={copy.nav}
@@ -347,6 +348,7 @@ export default function App() {
           window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
         }}
         />
+        </div>
       </Suspense>
     );
   }
@@ -362,6 +364,7 @@ export default function App() {
   if (view === 'dashboard' && dashboardGate(authPhase) === 'login') {
     return (
       <Suspense fallback={<ViewLoadingStatus />}>
+        <div className="animate-view-enter">
         <LoginPage
           copy={copy.login}
           navCopy={copy.nav}
@@ -380,6 +383,7 @@ export default function App() {
             window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
           }}
         />
+        </div>
       </Suspense>
     );
   }
@@ -387,6 +391,7 @@ export default function App() {
   if (view === 'dashboard') {
     return (
       <Suspense fallback={<ViewFallback />}>
+        <div className="animate-view-enter">
         <DashboardPage
         copy={copy.dashboard}
         navCopy={copy.nav}
@@ -399,6 +404,7 @@ export default function App() {
         onBackToSite={() => setView('landing')}
         onLogout={handleSignOut}
         />
+        </div>
       </Suspense>
     );
   }
@@ -415,6 +421,12 @@ export default function App() {
 
   return (
     <div id="top" className="min-h-screen">
+      {/* GT-293 Phase C: the landing view-enter animation is applied
+          to the StillSpaceLanding root itself (its root carries the
+          chatsuki-view-enter class), NOT to this wrapper. ChatWidget
+          and LegalModal are siblings of StillSpaceLanding inside
+          this wrapper, outside the animated subtree, so the fixed
+          chat launcher never sits under a transformed ancestor. */}
       {/* GT-269: the landing presentation is now Egris's Still Space /
           Indigo Evening design (StillSpaceLanding). Every functional
           path the old landing carried is wired through its props: the
