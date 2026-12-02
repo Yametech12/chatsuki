@@ -8,7 +8,8 @@
       name="description"
       content="Chat with this business front desk: prices, bookings, and questions answered right away."
     />
-    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png" />
+    <link rel="icon" href="/favicon.ico?v=3" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png?v=3" />
     <style>
       * { box-sizing: border-box; }
       /* GT-275: the desk neutrals are unified with the Still Space
@@ -80,11 +81,13 @@
       form { display: flex; gap: 8px; margin-top: auto; }
       /* GT-275 (F5): composer controls meet the product's 44px
          control standard (were 43px). */
+      /* GT-278: 16px input text; under 16px iOS Safari auto-zooms
+         the page on focus. */
       input[type="text"] {
         flex: 1;
         min-height: 44px;
         padding: 12px;
-        font-size: 15px;
+        font-size: 16px;
         border: 1px solid #D9DDD8;
         border-radius: 10px;
         background: #ffffff;

@@ -114,7 +114,7 @@ export function DashboardPage({
               alt=""
               width={192}
               height={192}
-              className="h-8 w-8 rounded-[10px] shrink-0 bg-white ring-1 ring-line shadow-[0_2px_8px_-2px_rgba(31,42,55,0.25)] object-contain"
+              className="h-8 w-8 shrink-0 object-contain"
             />
             {brand}
           </button>

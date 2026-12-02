@@ -549,7 +549,7 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
                 onChange={(event) => setInput(event.target.value)}
                 placeholder={copy.inputPlaceholder}
                 autoComplete="off"
-                className="min-h-[44px] min-w-0 flex-1 bg-transparent px-3 text-sm text-ink placeholder:text-muted focus:outline-none"
+                className="min-h-[44px] min-w-0 flex-1 bg-transparent px-3 text-base text-ink placeholder:text-muted focus:outline-none"
               />
               <button
                 type="submit"
