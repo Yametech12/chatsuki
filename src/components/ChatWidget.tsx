@@ -462,7 +462,7 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
       {open && (
         <section
           aria-label={copy.title}
-          className="bubble-in border-gradient-hairline border-gradient-hairline-surface fixed z-50 left-3 right-3 bottom-3 flex h-[min(600px,82dvh)] flex-col overflow-hidden rounded-3xl bg-surface shadow-modal sm:left-auto sm:right-5 sm:bottom-24 sm:h-[560px] sm:max-h-[78dvh] sm:w-[380px]"
+          className="chat-panel bubble-in border-gradient-hairline border-gradient-hairline-surface fixed z-50 left-3 right-3 bottom-3 flex h-[min(600px,82dvh)] flex-col overflow-hidden rounded-3xl bg-surface shadow-modal sm:left-auto sm:right-5 sm:bottom-24 sm:h-[560px] sm:max-h-[78dvh] sm:w-[380px]"
         >
           <header className="flex items-center gap-3 border-b border-line px-5 py-3.5 shadow-[inset_0_1px_0_rgba(248,249,253,0.06)]">
             <span className="relative inline-flex h-11 w-11 shrink-0">
@@ -496,7 +496,7 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
 
           <div
             ref={scrollRef}
-            className="flex-1 overflow-y-auto px-4 py-4"
+            className="min-h-0 flex-1 overflow-y-auto px-4 py-4"
             aria-live="polite"
           >
             {messages.map((message, index) => {
@@ -547,7 +547,7 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
                 </button>
               </div>
             ) : !chipsDismissed && !leadDone ? (
-              <div className="mb-3 flex flex-wrap gap-2">
+              <div className="chat-chips mb-3 flex flex-wrap gap-2">
                 {suggestionChips.map((chip) => (
                   <button
                     key={chip.label}

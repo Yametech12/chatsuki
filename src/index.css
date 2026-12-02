@@ -783,6 +783,34 @@
   background-color: var(--color-accent);
 }
 
+/* GT-289 (B1): on height-constrained viewports (landscape phones),
+   the chat panel keeps a 12px inset on every side and caps its
+   height to the viewport, instead of the desktop bottom-24 anchor
+   plus 78dvh cap that pushed the panel top off screen and clipped
+   the composer below the panel box. The suggestion chips ride one
+   scrollable row there so the composer keeps its place inside the
+   panel and the messages region keeps a usable height. */
+@media (max-height: 500px) {
+  .chat-panel {
+    bottom: 0.75rem;
+    max-height: calc(100dvh - 1.5rem);
+    /* The panel top now reaches into the sticky header's band
+       (z-index 60); the panel sits above the header there so its
+       close button stays tappable, and below the legal modal
+       (z-index 70). */
+    z-index: 65;
+  }
+  .chat-panel .chat-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .chat-panel .chat-chips > button {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
 /* Confirmation card sync rows: dim until their turn in the sequence */
 .sync-row {
   opacity: 0.38;

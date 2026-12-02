@@ -89,6 +89,10 @@
          the page on focus. */
       input[type="text"] {
         flex: 1;
+        /* GT-289 (B3): min-width 0 lets the input shrink below its
+           min-content size, so the form row fits a 320px viewport
+           instead of pushing the Send button 8px off screen. */
+        min-width: 0;
         min-height: 44px;
         padding: 12px;
         font-size: 16px;

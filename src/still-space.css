@@ -143,6 +143,11 @@
        measured 40px header, 34px footer); the tile size is
        unchanged, only the anchor box grows. */
     min-height: 44px;
+    /* GT-289 (B5): the same 44px floor in the width dimension.
+       On phones the header wordmark text is hidden, so the link
+       measured 32px wide (the tile alone); min-width grows the
+       anchor box to 44px with the tile's position unchanged. */
+    min-width: 44px;
   }
 .ss .brand-icon-wrap {
     width: 32px;
@@ -606,6 +611,17 @@
   .ss .nav-cta-btn .nav-cta-arrow { display: none; }
   .ss .hero-cta { flex-direction: column; align-items: stretch; }
   .ss .hero-cta .btn { text-align: center; }
+  /* GT-289 (B4): at 360px the fixed chat launcher (bottom 20px,
+     56px box) covered 48 x 52.8px of the hero primary CTA, whose
+     bottom sat at 722.4px in a 740px viewport. The launcher stays
+     where it is (every other spot at first load covers hero text);
+     instead the hero's top spacing trims by 68px on phones so the
+     CTA bottom clears the launcher top with room to spare. Only
+     spacing above the CTA changes; type, copy, and the CTA itself
+     are untouched. */
+  .ss #hero { padding-top: 20px; }
+  .ss .hero .eyebrow { margin-bottom: 14px; }
+  .ss .hero-sub { margin-bottom: 18px; }
   .ss .chat-frame { padding: 28px 20px 24px; }
   .ss .mascot-wrap { width: 48px; height: 64px; }
   .ss .mascot { width: 48px; height: 48px; }
