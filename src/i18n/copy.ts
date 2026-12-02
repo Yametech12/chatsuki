@@ -277,7 +277,8 @@ export interface SiteCopy {
     greeting: string;
     chipsPrices: string;
     chipsHow: string;
-    chipsWho: string;
+    chipsRegular: string;
+    chipsDeposit: string;
     chipsStart: string;
     leadCancelLabel: string;
     inputPlaceholder: string;
@@ -694,9 +695,10 @@ export const EN_COPY: SiteCopy = {
     onlineLabel: 'Online now',
     greeting:
       'Hi, I am Chatsuki, the front desk of this site. Ask me about prices, how it works, or starting a pilot.',
-    chipsPrices: 'Prices',
-    chipsHow: 'How it works',
-    chipsWho: 'Who it is for',
+    chipsPrices: 'How much is the pilot?',
+    chipsHow: 'How does it work?',
+    chipsRegular: 'What is included in the regular plan?',
+    chipsDeposit: 'How do I pay the deposit?',
     chipsStart: 'Start a pilot',
     leadCancelLabel: 'Cancel',
     inputPlaceholder: 'Type your message…',
@@ -1114,9 +1116,10 @@ export const TL_COPY: SiteCopy = {
     onlineLabel: 'Online ngayon',
     greeting:
       'Kumusta, ako si Chatsuki, ang front desk ng site na ito. Magtanong ka tungkol sa presyo, paano ito gumagana, o paano simulan ang pilot.',
-    chipsPrices: 'Presyo',
-    chipsHow: 'Paano gumagana',
-    chipsWho: 'Para kanino',
+    chipsPrices: 'Magkano ang pilot?',
+    chipsHow: 'Paano ito gumagana?',
+    chipsRegular: 'Ano ang kasama sa regular plan?',
+    chipsDeposit: 'Paano magbayad ng deposit?',
     chipsStart: 'Simulan ang pilot',
     leadCancelLabel: 'Kanselahin',
     inputPlaceholder: 'I-type ang mensahe mo…',

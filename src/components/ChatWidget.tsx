@@ -182,6 +182,7 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [userCount, setUserCount] = useState(0);
+  const [chipsDismissed, setChipsDismissed] = useState(false);
   const [leadStep, setLeadStep] = useState<LeadStep | null>(null);
   const [leadData, setLeadData] = useState<LeadData>({});
   const [leadDone, setLeadDone] = useState(false);
@@ -324,6 +325,7 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
     const text = raw.trim();
     if (!text || sending) return;
     interactedRef.current = true;
+    setChipsDismissed(true);
     markGreetingSeen();
     setMessages((current) => [...current, { role: 'user', text }]);
 
@@ -364,11 +366,22 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
     void sendText(value);
   };
 
-  const chips: Array<{ label: string; action: () => void }> = [
+  /*
+    GT-285: the suggestion chips are full questions now (owner order,
+    with his phone screenshot of the open panel: "add suggestions to
+    that"). The old short action labels (Prices, How it works, Who it
+    is for, Start a pilot) became four tappable questions, each sent
+    through the same sendText path as a typed message. They sit above
+    the composer (fixed placement, never scrolls away or overlaps the
+    composer) and disappear for the rest of the session once the
+    visitor sends anything, by chip or by typing (chipsDismissed,
+    set at the top of sendText). No animation on the chips.
+  */
+  const suggestionChips: Array<{ label: string; action: () => void }> = [
     { label: copy.chipsPrices, action: () => void sendText(copy.chipsPrices) },
     { label: copy.chipsHow, action: () => void sendText(copy.chipsHow) },
-    { label: copy.chipsWho, action: () => void sendText(copy.chipsWho) },
-    { label: copy.chipsStart, action: () => beginLead() },
+    { label: copy.chipsRegular, action: () => void sendText(copy.chipsRegular) },
+    { label: copy.chipsDeposit, action: () => void sendText(copy.chipsDeposit) },
   ];
 
   return (
@@ -533,14 +546,14 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
                   {copy.leadCancelLabel}
                 </button>
               </div>
-            ) : userCount === 0 && !leadDone ? (
+            ) : !chipsDismissed && !leadDone ? (
               <div className="mb-3 flex flex-wrap gap-2">
-                {chips.map((chip) => (
+                {suggestionChips.map((chip) => (
                   <button
                     key={chip.label}
                     type="button"
                     onClick={chip.action}
-                    className="min-h-[44px] rounded-full border border-line bg-card px-4 py-2 text-xs font-semibold text-muted hover:border-accent/45 hover:bg-surface hover:text-ink active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="min-h-[44px] rounded-full border border-accent/45 bg-card px-4 py-2 text-sm font-semibold text-ink hover:border-accent hover:bg-surface active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     {chip.label}
                   </button>
