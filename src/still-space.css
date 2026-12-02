@@ -208,6 +208,10 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    /* GT-288: the toggles group must be allowed to shrink below its
+       content size; without min-width 0 a flex parent sizes it to the
+       full pill label and the row overflows the rail on phones. */
+    min-width: 0;
   }
 .ss .toggle-btn {
     background: none; border: none; cursor: pointer;
@@ -220,6 +224,10 @@
     /* GT-274: 44px tap-target floor (was 34px). */
     height: 44px;
     min-height: 44px;
+    /* GT-288: the pill is a flex child; min-width 0 lets it shrink so
+       a long signed-in business name truncates instead of pushing
+       the demo CTA off the right edge of the phone header. */
+    min-width: 0;
     padding: 0 12px;
     gap: 6px;
     border-radius: 9999px;
@@ -241,9 +249,16 @@
     flex-shrink: 0;
   }
 .ss .utility-pill .pill-text {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
+    /* GT-288: the label is a single line of text (the multi-part
+       toggle labels that used the old inline-flex layout were
+       removed in GT-277). As a block with min-width 0 and hidden
+       overflow it ellipsizes inside the pill when the signed-in
+       business name is longer than the phone header can hold. */
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 .ss .utility-pill .pill-sep {
     opacity: 0.35;

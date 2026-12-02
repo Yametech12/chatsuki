@@ -3,6 +3,7 @@ import { StillSpaceLanding } from './components/StillSpaceLanding';
 import { getCopy, type LoginPlan, type SiteLanguage } from './i18n/copy';
 import { isSupabaseConfigured, supabaseClient } from './lib/supabaseClient';
 import { getSession, onSessionChange, signOutSupabase } from './lib/auth';
+import { dashboardGate, nextAuthPhase, type AuthPhase } from './lib/authGuard';
 import { getOwnBusiness } from './lib/data';
 import { resolveBusinessSheet } from './lib/businessSheet';
 import type { PriceSheetItem } from './utils/demoBot';
@@ -75,7 +76,15 @@ export default function App() {
   const [businessName, setBusinessName] = useState(
     () => getCopy(readInitialLanguage()).demoIdentity.businessName,
   );
-  const [signedIn, setSignedIn] = useState(false);
+  /* GT-288: the auth state is a phase, not a boolean. In configured
+     mode it starts at 'loading' and only resolves when the initial
+     session check settles, so the dashboard guard never reads an
+     unresolved check as signed out. Demo mode has no async check
+     and starts resolved. */
+  const [authPhase, setAuthPhase] = useState<AuthPhase>(
+    isSupabaseConfigured && supabaseClient ? 'loading' : 'signed-out',
+  );
+  const signedIn = authPhase === 'signed-in';
   const [liveSheet, setLiveSheet] = useState<PriceSheetItem[] | null>(null);
   const [legalDoc, setLegalDoc] = useState<'privacy' | 'terms' | null>(null);
   // GT-272: the plan picked on a pricing card, carried into the login
@@ -105,7 +114,7 @@ export default function App() {
     ) => {
       if (cancelled) return;
       if (!session) return;
-      setSignedIn(true);
+      setAuthPhase('signed-in');
       if (routeToDashboard) setView('dashboard');
       if (session.user.email) setUserEmail(session.user.email);
       if (supabaseClient && session.user.id) {
@@ -123,14 +132,30 @@ export default function App() {
         if (!cancelled) setLiveSheet(sheet);
       }
     };
+    /* GT-288: every session signal goes through nextAuthPhase, so a
+       null session only signs the user out when it is a definitive
+       signal (SIGNED_OUT, or an initial check that resolves with no
+       session before any session was established). A transient null
+       delivered while the check is resolving, or after sign-in,
+       leaves the phase alone instead of bouncing the dashboard to
+       the login page. */
     void getSession()
-      .then((session) => applySession(session, true))
-      .catch(() => undefined);
+      .then((session) => {
+        if (cancelled) return;
+        setAuthPhase((prev) => nextAuthPhase(prev, 'SESSION_CHECK', session));
+        return applySession(session, true);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setAuthPhase((prev) => nextAuthPhase(prev, 'SESSION_CHECK', null));
+        }
+      });
     const { unsubscribe } = onSessionChange((event, session) => {
+      if (cancelled) return;
+      setAuthPhase((prev) => nextAuthPhase(prev, event, session));
       if (session) {
         void applySession(session, event === 'SIGNED_IN');
-      } else if (!cancelled) {
-        setSignedIn(false);
+      } else if (event === 'SIGNED_OUT' || event === 'INITIAL_SESSION') {
         setLiveSheet(null);
       }
     });
@@ -215,7 +240,7 @@ export default function App() {
         onSuccess={(email, bizName) => {
           setUserEmail(email);
           setBusinessName(bizName);
-          setSignedIn(true);
+          setAuthPhase('signed-in');
           setView('dashboard');
           window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
         }}
@@ -224,7 +249,15 @@ export default function App() {
     );
   }
 
-  if (view === 'dashboard' && !signedIn) {
+  /* GT-288: while the session check is unresolved, the dashboard
+     view holds on the loading fallback instead of bouncing to the
+     login page; the login page renders only once the check has
+     resolved with no session (dashboardGate in lib/authGuard). */
+  if (view === 'dashboard' && dashboardGate(authPhase) === 'loading') {
+    return <ViewFallback />;
+  }
+
+  if (view === 'dashboard' && dashboardGate(authPhase) === 'login') {
     return (
       <Suspense fallback={<ViewFallback />}>
         <LoginPage
@@ -239,7 +272,7 @@ export default function App() {
           onSuccess={(email, bizName) => {
             setUserEmail(email);
             setBusinessName(bizName);
-            setSignedIn(true);
+            setAuthPhase('signed-in');
             setView('dashboard');
             window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
           }}
@@ -264,7 +297,7 @@ export default function App() {
           if (isSupabaseConfigured) {
             void signOutSupabase().catch(() => undefined);
           }
-          setSignedIn(false);
+          setAuthPhase('signed-out');
           setLiveSheet(null);
           setView('landing');
         }}
