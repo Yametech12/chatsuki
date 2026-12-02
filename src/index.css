@@ -634,22 +634,6 @@
   }
 }
 
-.hero-confirm-sequence,
-.hero-confirm-chip {
-  opacity: 1;
-  transform: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .hero-confirm-sequence {
-    animation: chatsuki-confirm-enter var(--motion-duration-confirm) var(--ease-editorial) var(--motion-delay-confirm) both;
-  }
-
-  .hero-confirm-chip {
-    animation: chatsuki-chip-settle var(--motion-duration-chip) var(--ease-editorial) var(--motion-delay-chip) both;
-  }
-}
-
 /* GT-233 living front desk: the hero demo plays as a real conversation loop.
    Every animation below is gated to no-preference; the global reduce rule at
    the end of this file is the second lock, and the HeroShowcase state machine
@@ -811,28 +795,6 @@
   }
 }
 
-/* Confirmation card sync rows: dim until their turn in the sequence */
-.sync-row {
-  opacity: 0.38;
-  transition-property: opacity;
-  transition-duration: 320ms;
-  transition-timing-function: var(--ease-editorial);
-}
-.sync-row.is-lit {
-  opacity: 1;
-}
-
-/* The stage fades out as one piece when the loop resets */
-.hero-stage-fade {
-  transition-property: opacity;
-  transition-duration: 420ms;
-  transition-timing-function: var(--ease-editorial);
-}
-
-.rotator-word {
-  display: inline-block;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .bubble-in {
     animation: chatsuki-bubble-in 380ms var(--ease-editorial) both;
@@ -857,16 +819,8 @@
     animation: chatsuki-breathe 7000ms var(--ease-breathe) infinite alternate;
   }
 
-  .sync-row.is-lit .sync-row-icon {
-    animation: chatsuki-row-pop 320ms var(--ease-editorial) both;
-  }
-
   .chip-pop {
     animation: chatsuki-chip-pop 260ms var(--ease-editorial) both;
-  }
-
-  .rotator-word {
-    animation: chatsuki-word-swap 450ms var(--ease-editorial) both;
   }
 
   .mark-bob {

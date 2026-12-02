@@ -111,12 +111,6 @@
         cursor: pointer;
       }
       button:disabled, input:disabled { opacity: 0.5; cursor: default; }
-      footer {
-        padding: 12px 16px 16px;
-        text-align: center;
-        font-size: 12px;
-        color: #7C8791;
-      }
     </style>
   </head>
   <body>
@@ -171,6 +165,12 @@
         var userCount = 0;
         var ready = false;
 
+        // GT-289 (P2I2): one loading note while the info check below
+        // runs, replaced by the success, not-found, or failure
+        // handling when it settles. The composer stays disabled
+        // until ready, exactly as before.
+        var loadingNote = addMessage('note', 'Loading this desk...');
+
         function addMessage(role, text) {
           var div = document.createElement('div');
           div.className = 'msg ' + role;
@@ -186,6 +186,7 @@
         }
 
         if (!business) {
+          loadingNote.remove();
           nameEl.textContent = 'Desk not available';
           subEl.textContent = 'This link is missing its business reference.';
           addMessage('note', 'Please use the full link the business shared with you.');
@@ -200,6 +201,7 @@
         fetch('/api/desk?business=' + encodeURIComponent(business))
           .then(function (res) {
             if (res.status === 404) {
+              loadingNote.remove();
               nameEl.textContent = 'This desk could not be found';
               subEl.textContent = 'The business for this link could not be found.';
               addMessage('note', 'Please check the link, or message the business on their Facebook Page.');
@@ -211,6 +213,7 @@
           })
           .then(function (data) {
             if (!data) return;
+            loadingNote.remove();
             var name = data && data.name ? data.name : 'Front desk';
             nameEl.textContent = name;
             document.title = name + ' front desk · Chatsuki';
@@ -223,6 +226,7 @@
             inputEl.focus();
           })
           .catch(function () {
+            loadingNote.remove();
             nameEl.textContent = 'Desk not available';
             subEl.textContent = 'We could not reach this business desk.';
             addMessage('note', 'Please check the link, or message the business on their Facebook Page.');

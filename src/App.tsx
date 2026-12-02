@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import { StillSpaceLanding } from './components/StillSpaceLanding';
 import { getCopy, type LoginPlan, type SiteLanguage } from './i18n/copy';
 import { isSupabaseConfigured, supabaseClient } from './lib/supabaseClient';
-import { getSession, onSessionChange, signOutSupabase } from './lib/auth';
+import { getSession, onSessionChange, signOutSupabase, LOGIN_INTENT_KEY } from './lib/auth';
 import { dashboardGate, nextAuthPhase, type AuthPhase } from './lib/authGuard';
 import { getOwnBusiness } from './lib/data';
 import { resolveBusinessSheet } from './lib/businessSheet';
@@ -28,6 +28,35 @@ const ChatWidget = lazy(() =>
 
 function ViewFallback() {
   return <div className="min-h-screen bg-canvas" aria-hidden="true" />;
+}
+
+/* GT-289 (L1): the dashboard gate's loading phase and the login
+   view's Suspense fallback render a visible, accessible holding
+   line on the same canvas shell, instead of the blank aria-hidden
+   ViewFallback. The GT-288 authGuard phase logic is untouched; only
+   what the loading phase renders changes. */
+function ViewLoadingStatus() {
+  return (
+    <div className="min-h-screen bg-canvas flex items-center justify-center px-4">
+      <p role="status" className="text-sm text-muted">
+        Checking your sign-in...
+      </p>
+    </div>
+  );
+}
+
+/* GT-289 (L7): an OAuth error return carries an error parameter in
+   the query string or the hash fragment (Supabase uses the hash for
+   implicit returns). Reading it only chooses the initial view; no
+   session or token handling depends on it. */
+function hasOAuthErrorParam(): boolean {
+  if (typeof window === 'undefined') return false;
+  const fromSearch = new URLSearchParams(window.location.search).has('error');
+  if (fromSearch) return true;
+  const hash = window.location.hash.startsWith('#')
+    ? window.location.hash.slice(1)
+    : window.location.hash;
+  return new URLSearchParams(hash).has('error');
 }
 
 type AppView = 'landing' | 'login' | 'dashboard';
@@ -90,6 +119,15 @@ export default function App() {
   // GT-272: the plan picked on a pricing card, carried into the login
   // view. Null when the visitor came from the header Log in entry.
   const [loginPlan, setLoginPlan] = useState<LoginPlan | null>(null);
+  /* GT-289 (L6): the plan restored from the intent key after the
+     Google redirect, handed to the dashboard so its confirm panel
+     reflects the setup the owner picked before signing in. */
+  const [dashboardPlan, setDashboardPlan] = useState<LoginPlan | null>(null);
+  /* GT-289 (L7): whether this page load carried an OAuth error
+     return, and the cancellation notice the login view opens with
+     once the initial session check settles with no session. */
+  const [oauthErrorReturn] = useState<boolean>(hasOAuthErrorParam);
+  const [loginNotice, setLoginNotice] = useState<'cancelled' | null>(null);
   const [unknownPath] = useState<boolean>(isUnknownPath);
 
   const copy = getCopy(language);
@@ -115,7 +153,22 @@ export default function App() {
       if (cancelled) return;
       if (!session) return;
       setAuthPhase('signed-in');
-      if (routeToDashboard) setView('dashboard');
+      if (routeToDashboard) {
+        setView('dashboard');
+        /* GT-289 (L6): read and clear the intent key on the restore
+           that routes to the dashboard. Only the plan string is ever
+           read here; no session or token data is stored or read. */
+        try {
+          const intent = window.sessionStorage.getItem(LOGIN_INTENT_KEY);
+          window.sessionStorage.removeItem(LOGIN_INTENT_KEY);
+          if (intent === 'pilot' || intent === 'deposit' || intent === 'regular') {
+            setDashboardPlan(intent);
+          }
+        } catch {
+          // Storage can be unavailable in restricted contexts; the
+          // dashboard then opens exactly as it did before L6.
+        }
+      }
       if (session.user.email) setUserEmail(session.user.email);
       if (supabaseClient && session.user.id) {
         try {
@@ -143,6 +196,14 @@ export default function App() {
       .then((session) => {
         if (cancelled) return;
         setAuthPhase((prev) => nextAuthPhase(prev, 'SESSION_CHECK', session));
+        /* GT-289 (L7): an OAuth error return with no session
+           established routes to the login view with the cancellation
+           state, instead of leaving the visitor on the landing with
+           no message. Initial-view routing only. */
+        if (!session && oauthErrorReturn) {
+          setLoginNotice('cancelled');
+          setView('login');
+        }
         return applySession(session, true);
       })
       .catch(() => {
@@ -227,7 +288,7 @@ export default function App() {
 
   if (view === 'login') {
     return (
-      <Suspense fallback={<ViewFallback />}>
+      <Suspense fallback={<ViewLoadingStatus />}>
         <LoginPage
         copy={copy.login}
         navCopy={copy.nav}
@@ -235,6 +296,7 @@ export default function App() {
         brand={copy.nav.brand}
         language={language}
         plan={loginPlan}
+        notice={loginNotice}
         onLanguageChange={handleLanguageChange}
         onBack={() => setView('landing')}
         onSuccess={(email, bizName) => {
@@ -254,12 +316,12 @@ export default function App() {
      login page; the login page renders only once the check has
      resolved with no session (dashboardGate in lib/authGuard). */
   if (view === 'dashboard' && dashboardGate(authPhase) === 'loading') {
-    return <ViewFallback />;
+    return <ViewLoadingStatus />;
   }
 
   if (view === 'dashboard' && dashboardGate(authPhase) === 'login') {
     return (
-      <Suspense fallback={<ViewFallback />}>
+      <Suspense fallback={<ViewLoadingStatus />}>
         <LoginPage
           copy={copy.login}
           navCopy={copy.nav}
@@ -267,6 +329,7 @@ export default function App() {
           brand={copy.nav.brand}
           language={language}
           plan={loginPlan}
+          notice={loginNotice}
           onLanguageChange={handleLanguageChange}
           onBack={() => setView('landing')}
           onSuccess={(email, bizName) => {
@@ -292,6 +355,7 @@ export default function App() {
         onLanguageChange={handleLanguageChange}
         userEmail={userEmail}
         businessName={businessName}
+        plan={dashboardPlan ?? loginPlan}
         onBackToSite={() => setView('landing')}
         onLogout={() => {
           if (isSupabaseConfigured) {

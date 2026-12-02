@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AlertCircle, ArrowLeft, Check } from 'lucide-react';
 import type { LoginPlan, SiteCopy, SiteLanguage } from '../i18n/copy';
 import { isSupabaseConfigured } from '../lib/supabaseClient';
-import { isGoogleSignInEnabled, signInWithGoogle } from '../lib/auth';
+import { isGoogleSignInEnabled, signInWithGoogle, LOGIN_INTENT_KEY } from '../lib/auth';
 
 interface LoginPageProps {
   copy: SiteCopy['login'];
@@ -13,9 +13,34 @@ interface LoginPageProps {
   /* GT-272: the plan chosen on the pricing cards, when the visitor
      arrived from one. Null (header Log in) keeps the pilot wording. */
   plan?: LoginPlan | null;
+  /* GT-289 (L7): set when the page load carried an OAuth error return
+     and no session was established, so the login view opens on the
+     cancellation state instead of the visitor landing silently on
+     the marketing page. */
+  notice?: 'cancelled' | null;
   onLanguageChange: (language: SiteLanguage) => void;
   onSuccess: (email: string, businessName: string) => void;
   onBack: () => void;
+}
+
+const SUPPORT_EMAIL_PATTERN = /([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/;
+
+/* GT-289 (L5, L7): renders fixed human copy with the support address
+   as a mailto link. The raw provider error never reaches the UI. */
+function renderWithSupportLink(text: string) {
+  return text.split(SUPPORT_EMAIL_PATTERN).map((part, index) =>
+    SUPPORT_EMAIL_PATTERN.test(part) ? (
+      <a
+        key={index}
+        href={`mailto:${part}`}
+        className="underline hover:text-accent"
+      >
+        {part}
+      </a>
+    ) : (
+      <span key={index}>{part}</span>
+    ),
+  );
 }
 
 export function LoginPage({
@@ -23,6 +48,7 @@ export function LoginPage({
   trustItems,
   brand,
   plan,
+  notice,
   onSuccess,
   onBack,
 }: LoginPageProps) {
@@ -38,16 +64,38 @@ export function LoginPage({
   // an honest note instead of failing into a raw OAuth error. Unconfigured
   // (demo) mode never probes and behaves exactly as before.
   const [googleOff, setGoogleOff] = useState(false);
+  /* GT-289 (L8): the probe window is its own UI state. It starts true
+     in configured mode and clears when the probe settles, so the
+     button cannot be pressed before the site knows whether Google
+     sign-in is on. The probe logic and its fail-open behavior in
+     auth.ts are unchanged. */
+  const [probing, setProbing] = useState(isSupabaseConfigured);
+  /* GT-289 (L4): pending while the OAuth call is in flight, so the
+     button disables and says what it is doing instead of sitting
+     silent until the browser leaves for Google. */
+  const [pending, setPending] = useState(false);
+  /* GT-289 (L5, L7): the alert area shows fixed human copy for the
+     OAuth failure and cancellation states, never a raw provider
+     message. Seeded from the L7 notice on first render. */
+  const [alertKind, setAlertKind] = useState<'oauth' | 'cancelled' | null>(
+    notice === 'cancelled' ? 'cancelled' : null,
+  );
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     let cancelled = false;
     isGoogleSignInEnabled()
       .then((enabled) => {
-        if (!cancelled) setGoogleOff(!enabled);
+        if (!cancelled) {
+          setGoogleOff(!enabled);
+          setProbing(false);
+        }
       })
       .catch(() => {
-        if (!cancelled) setGoogleOff(false);
+        if (!cancelled) {
+          setGoogleOff(false);
+          setProbing(false);
+        }
       });
     return () => {
       cancelled = true;
@@ -61,9 +109,22 @@ export function LoginPage({
         setError(copy.googlePending);
         return;
       }
+      /* GT-289 (L6): persist ONLY the picked plan string before the
+         OAuth call, so it survives the full-page Google redirect.
+         Nothing about the session or any token is stored. */
+      try {
+        window.sessionStorage.setItem(LOGIN_INTENT_KEY, plan ?? 'none');
+      } catch {
+        // Storage can be unavailable in restricted contexts; the
+        // sign-in itself proceeds exactly as before.
+      }
+      setError('');
+      setAlertKind(null);
+      setPending(true);
       const { error: oauthError } = await signInWithGoogle();
       if (oauthError) {
-        setError(oauthError.message);
+        setPending(false);
+        setAlertKind('oauth');
       }
       return;
     }
@@ -85,11 +146,11 @@ export function LoginPage({
     <div className="min-h-screen bg-canvas text-ink flex flex-col">
       <header className="border-b border-line bg-surface/92 backdrop-blur-md">
         <div className="mx-auto max-w-6xl px-3 min-[375px]:px-4 sm:px-6 py-3 flex flex-wrap min-[360px]:flex-nowrap items-center justify-between gap-2 sm:gap-4">
-          <button
-            type="button"
-            onClick={onBack}
-            className="min-h-[44px] inline-flex items-center gap-2.5 font-serif text-base min-[375px]:text-lg font-semibold tracking-tight text-ink hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded px-1"
-          >
+          {/* GT-289 (P2R5): the brand is a plain non-interactive mark
+              here. It used to be a second, unlabeled back button
+              duplicating the Back to site button beside it, which
+              stays as the single way back. */}
+          <div className="min-h-[44px] inline-flex items-center gap-2.5 font-serif text-base min-[375px]:text-lg font-semibold tracking-tight text-ink whitespace-nowrap shrink-0 px-1">
             <img
               src="/brand/icon-192.png"
               alt=""
@@ -98,7 +159,7 @@ export function LoginPage({
               className="h-8 w-8 shrink-0 object-contain"
             />
             {brand}
-          </button>
+          </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
             {/* GT-277: the language pill is removed by owner order;
@@ -122,55 +183,76 @@ export function LoginPage({
           </p>
           <h1 className="mt-2 text-3xl font-semibold text-ink">{planCopy.heading}</h1>
           <p className="mt-3 text-sm leading-relaxed text-muted">{planCopy.subtitle}</p>
+          {/* GT-289 (L3): one value line naming what signing in gives
+              the owner, the same line under every plan subtitle. */}
+          <p className="mt-2 text-sm leading-relaxed text-muted">{copy.valueLine}</p>
 
           <form onSubmit={handleContinue} className="mt-6 space-y-4">
-            <div>
-              <label
-                htmlFor="login-business-name"
-                className="block text-xs font-medium text-muted"
-              >
-                {copy.businessLabel}
-              </label>
-              <input
-                id="login-business-name"
-                type="text"
-                value={businessName}
-                onChange={(e) => setBusinessName(e.target.value)}
-                placeholder={copy.businessPlaceholder}
-                className="mt-2 min-h-[44px] w-full rounded-2xl border border-line bg-canvas px-4 py-2.5 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none transition-colors duration-state ease-press"
-              />
-            </div>
+            {/* GT-289 (L2): in configured mode the business name and
+                email fields are not rendered at all. handleContinue
+                never read them in that mode; they only function in
+                the unconfigured demo branch below, where they are
+                the actual demo sign-in. */}
+            {!isSupabaseConfigured && (
+              <>
+                <div>
+                  <label
+                    htmlFor="login-business-name"
+                    className="block text-xs font-medium text-muted"
+                  >
+                    {copy.businessLabel}
+                  </label>
+                  <input
+                    id="login-business-name"
+                    type="text"
+                    value={businessName}
+                    onChange={(e) => setBusinessName(e.target.value)}
+                    placeholder={copy.businessPlaceholder}
+                    className="mt-2 min-h-[44px] w-full rounded-2xl border border-line bg-canvas px-4 py-2.5 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none transition-colors duration-state ease-press"
+                  />
+                </div>
 
-            <div>
-              <label
-                htmlFor="login-google-email"
-                className="block text-xs font-medium text-muted"
-              >
-                {copy.emailLabel}
-              </label>
-              <input
-                id="login-google-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={copy.emailPlaceholder}
-                className="mt-2 min-h-[44px] w-full rounded-2xl border border-line bg-canvas px-4 py-2.5 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none transition-colors duration-state ease-press"
-              />
-            </div>
+                <div>
+                  <label
+                    htmlFor="login-google-email"
+                    className="block text-xs font-medium text-muted"
+                  >
+                    {copy.emailLabel}
+                  </label>
+                  <input
+                    id="login-google-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={copy.emailPlaceholder}
+                    className="mt-2 min-h-[44px] w-full rounded-2xl border border-line bg-canvas px-4 py-2.5 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none transition-colors duration-state ease-press"
+                  />
+                </div>
+              </>
+            )}
 
-            {error && (
+            {alertKind ? (
+              <p role="alert" className="flex items-center gap-2 text-xs font-medium text-warning">
+                <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span>
+                  {renderWithSupportLink(
+                    alertKind === 'cancelled' ? copy.signInCancelled : copy.errorOAuth,
+                  )}
+                </span>
+              </p>
+            ) : error ? (
               <p role="alert" className="flex items-center gap-2 text-xs font-medium text-warning">
                 <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <span>{error}</span>
               </p>
-            )}
+            ) : null}
 
             <button
               type="submit"
-              disabled={isSupabaseConfigured && googleOff}
+              disabled={pending || probing || (isSupabaseConfigured && googleOff)}
               className="mt-2 min-h-[48px] w-full rounded-full bg-accent px-6 py-3 text-sm font-semibold text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-accent"
             >
-              {copy.submitBtn}
+              {probing ? copy.probingBtn : pending ? copy.pendingBtn : copy.submitBtn}
             </button>
 
             {isSupabaseConfigured && googleOff && (

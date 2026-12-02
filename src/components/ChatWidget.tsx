@@ -567,7 +567,7 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
                     setOpen(false);
                     onStartPilot();
                   }}
-                  className="btn-primary px-5 py-2 text-xs"
+                  className="btn-primary min-h-[44px] px-5 py-2 text-sm"
                 >
                   {copy.chipsStart}
                 </button>

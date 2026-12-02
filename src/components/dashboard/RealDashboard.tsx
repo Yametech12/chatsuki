@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Bell, Calendar, MessageSquare } from 'lucide-react';
-import type { SiteCopy, SiteLanguage } from '../../i18n/copy';
+import type { LoginPlan, SiteCopy, SiteLanguage } from '../../i18n/copy';
 import {
   createBusiness,
   createPriceItem,
@@ -104,6 +104,7 @@ interface RealDashboardProps {
   client: SupabaseClient;
   userId: string;
   userEmail: string;
+  plan?: LoginPlan | null;
   onBusinessName: (name: string) => void;
   onConnectedCount: (count: number) => void;
   onLogout: () => void;
@@ -115,6 +116,7 @@ export function RealDashboard({
   client,
   userId,
   userEmail,
+  plan,
   onBusinessName,
   onConnectedCount,
   onLogout,
@@ -225,6 +227,7 @@ export function RealDashboard({
       client={client}
       business={business}
       userEmail={userEmail}
+      plan={plan}
       view={view}
       onViewChange={setView}
       desktop={desktop}
@@ -243,6 +246,7 @@ function RealWorkbench({
   client,
   business,
   userEmail,
+  plan,
   view,
   onViewChange,
   desktop,
@@ -257,6 +261,7 @@ function RealWorkbench({
   client: SupabaseClient;
   business: BusinessRow;
   userEmail: string;
+  plan?: LoginPlan | null;
   view: DashboardView;
   onViewChange: (view: DashboardView) => void;
   desktop: boolean;
@@ -355,6 +360,7 @@ function RealWorkbench({
       confirmed={pilotConfirmed}
       onConfirm={onPilotConfirmed}
       userEmail={userEmail}
+      plan={plan}
     />
   );
   const connectionsView = (

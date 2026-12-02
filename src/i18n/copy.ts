@@ -4,16 +4,6 @@ export type SiteLanguage = 'en' | 'tl';
    view so its copy quotes the plan they actually picked. */
 export type LoginPlan = 'pilot' | 'deposit' | 'regular';
 
-export interface ProblemItem {
-  problem: string;
-  fix: string;
-}
-
-export interface BusinessTypeItem {
-  type: string;
-  description: string;
-}
-
 export interface SiteCopy {
   nav: {
     brand: string;
@@ -94,31 +84,6 @@ export interface SiteCopy {
       pastry: string;
     };
   };
-  problems: {
-    eyebrow: string;
-    heading: string;
-    items: ProblemItem[];
-    gridHeading: string;
-    businessTypes: BusinessTypeItem[];
-  };
-  howItWorks: {
-    eyebrow: string;
-    heading: string;
-    steps: Array<{ num: string; title: string; body: string }>;
-  };
-  pricing: {
-    heading: string;
-    subtitle: string;
-    parts: Array<{ label: string; title: string; body: string }>;
-    pilotAmount: string;
-    pilotBadge: string;
-    depositLine: string;
-    startInstructions: string;
-    startCta: string;
-    freeNote: string;
-    questionsPrefix: string;
-    closingLine: string;
-  };
   footer: {
     mainLine: string;
     privacy: string;
@@ -144,6 +109,11 @@ export interface SiteCopy {
     errorMissingBusiness: string;
     errorInvalidEmail: string;
     googlePending: string;
+    valueLine: string;
+    pendingBtn: string;
+    probingBtn: string;
+    errorOAuth: string;
+    signInCancelled: string;
   };
   dashboard: {
     backToSite: string;
@@ -184,6 +154,8 @@ export interface SiteCopy {
     pilotBadge: string;
     depositNote: string;
     confirmBtn: string;
+    regularBadge: string;
+    regularConfirmBtn: string;
     readyNote: string;
     incompletePrefix: string;
     incompleteSuffix: string;
@@ -320,7 +292,7 @@ export const EN_COPY: SiteCopy = {
     pilotNote:
       'Pilot setup is ₱5,500 one time. Logging in is free, and you pay only when you confirm your pilot.',
     trustItems: [
-      'Your accounts stay under your name',
+      'Accounts stay under your name',
       'We never see your passwords',
       'Disconnect anytime',
     ],
@@ -383,129 +355,6 @@ export const EN_COPY: SiteCopy = {
       pastry: 'Pastry & Pour-Over Pairing',
     },
   },
-  problems: {
-    eyebrow: 'PROBLEMS WE SOLVE',
-    heading: 'The daily headaches of a local business, handled.',
-    items: [
-      {
-        problem: '"Pila?" asked 50 times a day',
-        fix: 'the bot answers from your own price sheet, in seconds.',
-      },
-      {
-        problem: 'Inquiries after closing',
-        fix: 'Chatsuki replies even when the store is closed.',
-      },
-      {
-        problem: 'Bookings lost in chat',
-        fix: 'every confirmed booking reaches your calendar, your booking sheet, and your phone.',
-      },
-      {
-        problem: 'Customers forget',
-        fix: 'a reminder goes out before their slot.',
-      },
-      {
-        problem: 'Staff stuck on chats',
-        fix: 'your team serves walk-ins while the bot handles Messenger.',
-      },
-    ],
-    gridHeading: 'Built for businesses like yours',
-    businessTypes: [
-      {
-        type: 'Cafes',
-        description: 'table reservations and pre-orders answered instantly, even after closing.',
-      },
-      {
-        type: 'Restaurants',
-        description: 'peak-hour inquiry floods handled without extra staff.',
-      },
-      {
-        type: 'Salons and barbershops',
-        description: 'chairs stop sitting empty from no-shows.',
-      },
-      {
-        type: 'Spas',
-        description: 'bookings and reschedules collected while therapists work.',
-      },
-      {
-        type: 'Laundry',
-        description: "pickup and delivery requests, plus 'ready na?' follow-ups, automated.",
-      },
-      {
-        type: 'Car wash and detailing',
-        description: 'slots reserved by chat, packages quoted instantly.',
-      },
-      {
-        type: 'Clinics',
-        description: 'appointment requests collected with name, mobile, and schedule, every time.',
-      },
-      {
-        type: 'Fitness studios',
-        description: 'class slots and trial inquiries answered in seconds.',
-      },
-      {
-        type: 'Pet services',
-        description: 'grooming and vet appointments booked without phone tag.',
-      },
-      {
-        type: 'Pickleball and sports courts',
-        description:
-          'court slots reserved, rates quoted, reminders sent so paid hours do not go empty.',
-      },
-    ],
-  },
-  howItWorks: {
-    eyebrow: 'How it works',
-    heading: "From a customer's first message to a booking on your phone, in three steps.",
-    steps: [
-      {
-        num: '01',
-        title: 'Customers ask on Messenger',
-        body: 'Prices, hours, services. The bot only quotes what is written in your price sheet. Change a price in the sheet and the next answer uses it.',
-      },
-      {
-        num: '02',
-        title: 'The bot collects the booking',
-        body: 'Name, mobile number, preferred date and time. Nothing is booked until all three are given.',
-      },
-      {
-        num: '03',
-        title: 'You see it instantly',
-        body: 'A row in your booking sheet, an event on your calendar, and a Telegram alert on your phone.',
-      },
-    ],
-  },
-  pricing: {
-    heading: 'Start with a pilot setup',
-    subtitle:
-      'We set up a Messenger bot on your own Page: it answers price and service questions from your price sheet, collects bookings, and sends every confirmed booking to your calendar, booking sheet, and Telegram.',
-    parts: [
-      {
-        label: 'YOUR PART (ABOUT 15 MINUTES)',
-        title: 'You sign in and share your list',
-        body: 'Send us your price list and business hours, then sign in to your own Facebook, Google, and Telegram using your own accounts.',
-      },
-      {
-        label: 'OUR PART',
-        title: 'We configure everything',
-        body: 'We load your price list into the bot, connect your accounts, and test real bookings end to end on your Page.',
-      },
-      {
-        label: 'TOGETHER (LIVE WALKTHROUGH)',
-        title: 'You see it answer, then it is live',
-        body: 'We walk you through the bot live on your own Page. The remaining ₱2,750 is due only at this walkthrough, when you see it work.',
-      },
-    ],
-    pilotAmount: '₱5,500',
-    pilotBadge: 'ONE-TIME PILOT',
-    depositLine: '₱2,750 deposit to start · ₱2,750 due at the live walkthrough · Regular setup ₱12,000',
-    startInstructions:
-      'To get started, log in with Google, then finish the three connections in your dashboard.',
-    startCta: 'Start a pilot',
-    freeNote: 'Free to log in and connect. You pay only when you confirm your pilot.',
-    questionsPrefix: 'Questions first? Email us at',
-    closingLine:
-      'Ready when you are: log in, connect your three accounts, and your customers get an answer in seconds, even while you work.',
-  },
   footer: {
     mainLine:
       'Chatsuki. Built for Philippine local businesses: cafes, restaurants, salons, spas, shops, and clinics.',
@@ -550,6 +399,14 @@ export const EN_COPY: SiteCopy = {
     errorInvalidEmail: 'Please enter a valid Google email address.',
     googlePending:
       'Google sign-in is being activated for this site. Please check back shortly, or email epimetheus.support@gmail.com and we will set you up directly.',
+    valueLine:
+      'Signing in opens your dashboard: your three connections, your price sheet, and the bookings and leads Chatsuki collects for you, all in one place.',
+    pendingBtn: 'Opening Google sign-in...',
+    probingBtn: 'Checking Google sign-in...',
+    errorOAuth:
+      'Google sign-in did not finish, so nothing was started. Try again with the button below, or email epimetheus.support@gmail.com and we will help you sign in.',
+    signInCancelled:
+      'Sign-in was cancelled before it finished. You can try again below, go back to the site, or email epimetheus.support@gmail.com for help.',
   },
   dashboard: {
     backToSite: 'Back to site',
@@ -592,6 +449,8 @@ export const EN_COPY: SiteCopy = {
     pilotBadge: '₱5,500 one-time pilot',
     depositNote: '₱2,750 deposit to start · ₱2,750 balance due at the live walkthrough',
     confirmBtn: 'Confirm ₱5,500 pilot',
+    regularBadge: '₱12,000 regular setup',
+    regularConfirmBtn: 'Confirm ₱12,000 regular setup',
     readyNote: 'All 3 accounts connected. Ready to confirm.',
     incompletePrefix: 'Connect all 3 accounts above (',
     incompleteSuffix: '/3) to confirm your pilot.',
@@ -645,7 +504,7 @@ export const EN_COPY: SiteCopy = {
       },
       bookings: {
         heading: 'Bookings',
-        empty: 'No bookings in this view yet.',
+        empty: 'No bookings in this view yet. Confirmed bookings will appear here.',
         notScheduled: 'Not scheduled yet',
         filterAll: 'All',
         colTime: 'Time',
@@ -670,7 +529,7 @@ export const EN_COPY: SiteCopy = {
   notFound: {
     heading: 'This page could not be found',
     body: 'The link may be old, or the page may have moved. Head back to the Chatsuki home page.',
-    homeLabel: 'Back to home',
+    homeLabel: 'Back to site',
   },
   legal: {
     privacyTitle: 'Privacy Policy',
@@ -804,129 +663,6 @@ export const TL_COPY: SiteCopy = {
       pastry: 'Pastry & Pour-Over Pairing',
     },
   },
-  problems: {
-    eyebrow: 'MGA PROBLEMANG SINOSOLUSYONAN',
-    heading: 'Ang araw-araw na sakit ng ulo ng local business, maayos na.',
-    items: [
-      {
-        problem: '50 beses sa isang araw may nagtatanong ng "Magkano?"',
-        fix: 'sumasagot ang bot mula sa sarili mong price sheet sa ilang segundo.',
-      },
-      {
-        problem: 'May nagme-message pagkatapos magsara',
-        fix: 'sumasagot pa rin si Chatsuki kahit sarado na ang store.',
-      },
-      {
-        problem: 'Nawawala ang booking sa haba ng chat',
-        fix: 'bawat confirmed booking ay pumapasok sa calendar, booking sheet, at phone mo.',
-      },
-      {
-        problem: 'Nakakalimot ang customer',
-        fix: 'may reminder na lumalabas bago ang slot nila.',
-      },
-      {
-        problem: 'Naaabala ang staff kakasagot sa chat',
-        fix: 'nakaka-focus ang team mo sa walk-in habang si bot ang bahala sa Messenger.',
-      },
-    ],
-    gridHeading: 'Bagay sa ganitong mga negosyo',
-    businessTypes: [
-      {
-        type: 'Mga Cafe',
-        description: 'nasasagot agad ang table reservation at pre-order, kahit sarado na.',
-      },
-      {
-        type: 'Mga Restaurant',
-        description: 'kayang-kaya ang sabay-sabay na tanong sa peak hours kahit walang dagdag na staff.',
-      },
-      {
-        type: 'Mga Salon at Barbershop',
-        description: 'hindi na nababakante ang upuan dahil sa mga hindi sumisipot.',
-      },
-      {
-        type: 'Mga Spa',
-        description: 'nakokolekta ang booking at reschedule habang may inaasikasong client ang therapist.',
-      },
-      {
-        type: 'Mga Laundry Shop',
-        description: "automated ang pickup at delivery request, pati ang follow-up na 'ready na?'.",
-      },
-      {
-        type: 'Mga Car Wash at Detailing',
-        description: 'naka-reserve ang slot sa chat at na-quote agad ang mga package.',
-      },
-      {
-        type: 'Mga Clinic',
-        description: 'palaging kumpleto ang appointment request: may pangalan, mobile, at schedule.',
-      },
-      {
-        type: 'Mga Fitness Studio',
-        description: 'nasasagot sa ilang segundo ang class slot at trial inquiry.',
-      },
-      {
-        type: 'Pet Services',
-        description: 'nakakapagpa-book ng grooming at vet visit nang hindi naghihintayan sa tawag.',
-      },
-      {
-        type: 'Pickleball at Sports Courts',
-        description:
-          'naipapa-reserve ang court slot, naibibigay ang rate, at may reminder para hindi sayang ang bayad na oras.',
-      },
-    ],
-  },
-  howItWorks: {
-    eyebrow: 'Paano gumagana',
-    heading: 'Mula sa unang message ng customer hanggang sa booking sa phone mo, sa tatlong hakbang.',
-    steps: [
-      {
-        num: '01',
-        title: 'Magtatanong ang customer sa Messenger',
-        body: 'Presyo, oras ng bukas, serbisyo. Kung ano lang ang nakasulat sa price sheet mo ang sasabihin ng bot. Palitan ang presyo sa sheet at iyon na agad ang susunod na sagot.',
-      },
-      {
-        num: '02',
-        title: 'Kokolektahin ng bot ang booking',
-        body: 'Pangalan, mobile number, at gustong petsa at oras. Walang ma-bo-book hangga’t hindi ibinibigay ang tatlo.',
-      },
-      {
-        num: '03',
-        title: 'Makikita mo agad',
-        body: 'May bagong row sa booking sheet mo, event sa calendar mo, at Telegram alert sa phone mo.',
-      },
-    ],
-  },
-  pricing: {
-    heading: 'Magsimula sa pilot setup',
-    subtitle:
-      'Ise-set up namin ang Messenger bot sa sarili mong Page: sumasagot ito ng presyo at serbisyo mula sa price sheet mo, kumokolekta ng booking, at nagpapadala ng bawat confirmed booking sa calendar, booking sheet, at Telegram mo.',
-    parts: [
-      {
-        label: 'IYONG BAHAGI (MGA 15 MINUTO)',
-        title: 'Mag-sign in at ibahagi ang listahan mo',
-        body: 'Ipadala sa amin ang price list at business hours mo, tapos mag-sign in sa sarili mong Facebook, Google, at Telegram gamit ang sarili mong mga account.',
-      },
-      {
-        label: 'AMING BAHAGI',
-        title: 'Kami ang mag-aayos ng lahat',
-        body: 'Ilalagay namin ang price list mo sa bot, ikokonekta ang mga account mo, at ite-test ang totoong booking mula umpisa hanggang dulo sa Page mo.',
-      },
-      {
-        label: 'MAGKASAMA (LIVE WALKTHROUGH)',
-        title: 'Makikita mong sumagot, tapos live na',
-        body: 'Ipapakita namin sa iyo nang live ang bot sa sarili mong Page. Ang natitirang ₱2,750 ay sa walkthrough na ito lang babayaran kapag nakita mo nang gumagana.',
-      },
-    ],
-    pilotAmount: '₱5,500',
-    pilotBadge: 'ISANG BESES NA PILOT',
-    depositLine: '₱2,750 deposit para magsimula · ₱2,750 sa live walkthrough · Regular setup ₱12,000',
-    startInstructions:
-      'Para magsimula, mag-log in gamit ang Google, tapos tapusin ang tatlong koneksyon sa dashboard mo.',
-    startCta: 'Simulan ang pilot',
-    freeNote: 'Libre mag-log in at mag-connect. Magbabayad ka lang kapag kinumpirma mo ang pilot.',
-    questionsPrefix: 'May tanong muna? Mag-email sa',
-    closingLine:
-      'Handa na kung handa ka na: mag-log in, ikonekta ang tatlong account mo, at makakatanggap ng sagot ang mga customer mo sa ilang segundo kahit abala ka.',
-  },
   footer: {
     mainLine:
       'Chatsuki. Ginawa para sa mga local business sa Pilipinas: cafe, restaurant, salon, spa, shop, at clinic.',
@@ -971,6 +707,14 @@ export const TL_COPY: SiteCopy = {
     errorInvalidEmail: 'Ilagay ang tamang Google email address.',
     googlePending:
       'Ina-activate pa ang Google sign-in para sa site na ito. Pakibalik na lang mamaya, o mag-email sa epimetheus.support@gmail.com at kami na ang magse-setup para sa iyo.',
+    valueLine:
+      'Binubuksan ng pag-log in ang dashboard mo: ang tatlong koneksyon mo, ang price sheet mo, at ang mga booking at lead na kinokolekta ni Chatsuki para sa iyo, lahat sa isang lugar.',
+    pendingBtn: 'Binubuksan ang Google sign-in...',
+    probingBtn: 'Tinitingnan ang Google sign-in...',
+    errorOAuth:
+      'Hindi natapos ang Google sign-in, kaya walang nasimulan. Subukan ulit gamit ang button sa ibaba, o mag-email sa epimetheus.support@gmail.com at tutulungan ka naming mag-log in.',
+    signInCancelled:
+      'Nakansela ang pag-log in bago ito natapos. Pwede mong subukan ulit sa ibaba, bumalik sa site, o mag-email sa epimetheus.support@gmail.com para sa tulong.',
   },
   dashboard: {
     backToSite: 'Bumalik sa site',
@@ -1013,6 +757,8 @@ export const TL_COPY: SiteCopy = {
     pilotBadge: '₱5,500 isang beses na pilot',
     depositNote: '₱2,750 deposit para magsimula · ₱2,750 na balanse sa live walkthrough',
     confirmBtn: 'Kumpirmahin ang ₱5,500 pilot',
+    regularBadge: '₱12,000 regular na setup',
+    regularConfirmBtn: 'Kumpirmahin ang ₱12,000 regular setup',
     readyNote: 'Nakakonekta na ang lahat ng 3 account. Handa nang kumpirmahin.',
     incompletePrefix: 'Ikonekta muna ang lahat ng 3 account sa itaas (',
     incompleteSuffix: '/3) bago kumpirmahin ang pilot.',
@@ -1066,7 +812,7 @@ export const TL_COPY: SiteCopy = {
       },
       bookings: {
         heading: 'Mga booking',
-        empty: 'Wala pang booking sa view na ito.',
+        empty: 'Wala pang booking sa view na ito. Dito lalabas ang mga kumpirmadong booking.',
         notScheduled: 'Hindi pa naka-schedule',
         filterAll: 'Lahat',
         colTime: 'Oras',

@@ -5,6 +5,12 @@ function notConfiguredError() {
   return new Error('Supabase is not configured');
 }
 
+/* GT-289 (L6): the sessionStorage key that carries ONLY the plan the
+   visitor picked on a pricing card across the Google redirect, so
+   the dashboard can reflect that setup on return. It never holds any
+   session, token, or auth data. */
+export const LOGIN_INTENT_KEY = 'chatsuki_login_intent';
+
 export async function signInWithGoogle() {
   if (!supabaseClient) {
     return { data: null, error: notConfiguredError() };

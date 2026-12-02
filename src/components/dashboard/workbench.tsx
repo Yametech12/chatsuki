@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { CalendarCheck, Cable, CheckCircle2, LogOut, ReceiptText, Sparkles } from 'lucide-react';
-import type { SiteCopy } from '../../i18n/copy';
+import type { LoginPlan, SiteCopy } from '../../i18n/copy';
 import type { BookingStatus } from '../../lib/data';
 
 /*
@@ -166,6 +166,7 @@ export function ConfirmPilotPanel({
   confirmed,
   onConfirm,
   userEmail,
+  plan,
 }: {
   copy: DashCopy;
   connectedCount: number;
@@ -173,12 +174,21 @@ export function ConfirmPilotPanel({
   confirmed: boolean;
   onConfirm: () => void;
   userEmail: string;
+  /* GT-289 (L6): the setup the owner picked on a pricing card,
+     restored across the Google redirect. Null keeps the pilot
+     presentation exactly as before. A regular pick swaps the badge
+     and confirm label to the regular setup copy and drops the
+     pilot deposit note, which does not apply to it. */
+  plan?: LoginPlan | null;
 }) {
   const ready = connectedCount >= 3;
+  const isRegular = plan === 'regular';
+  const badge = isRegular ? copy.regularBadge : copy.pilotBadge;
+  const confirmLabel = isRegular ? copy.regularConfirmBtn : copy.confirmBtn;
   if (confirmed) {
     return (
       <section
-        aria-label={copy.pilotBadge}
+        aria-label={badge}
         className="border border-accent/40 bg-surface p-5"
         data-testid="pilot-confirmed-banner"
       >
@@ -194,15 +204,17 @@ export function ConfirmPilotPanel({
   }
   return (
     <section
-      aria-label={copy.pilotBadge}
+      aria-label={badge}
       className={
         ready ? 'border border-line bg-surface p-5' : 'border border-dashed border-line bg-card p-5'
       }
     >
-      <p className="font-mono text-xs font-semibold tabular-nums text-accent">{copy.pilotBadge}</p>
-      <p className={`mt-2 text-sm tabular-nums ${ready ? 'text-ink' : 'text-muted'}`}>
-        {copy.depositNote}
-      </p>
+      <p className="font-mono text-xs font-semibold tabular-nums text-accent">{badge}</p>
+      {!isRegular && (
+        <p className={`mt-2 text-sm tabular-nums ${ready ? 'text-ink' : 'text-muted'}`}>
+          {copy.depositNote}
+        </p>
+      )}
       <button
         type="button"
         disabled={!ready}
@@ -213,7 +225,7 @@ export function ConfirmPilotPanel({
             : 'border border-line bg-canvas text-muted cursor-not-allowed'
         }`}
       >
-        {copy.confirmBtn}
+        {confirmLabel}
       </button>
       <p className="mt-3 text-xs text-muted">
         {ready

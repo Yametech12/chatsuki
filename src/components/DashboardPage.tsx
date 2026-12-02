@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Bell, Calendar, LogOut, MessageSquare } from 'lucide-react';
-import type { SiteCopy, SiteLanguage } from '../i18n/copy';
+import type { LoginPlan, SiteCopy, SiteLanguage } from '../i18n/copy';
 import {
   canConfirmPilot,
   countConnectedAccounts,
@@ -28,6 +28,9 @@ interface DashboardPageProps {
   onLanguageChange: (language: SiteLanguage) => void;
   userEmail: string;
   businessName: string;
+  /* GT-289 (L6): the plan restored from the login intent key (or the
+     in-memory pick on the demo path), handed to the confirm panel. */
+  plan?: LoginPlan | null;
   onBackToSite: () => void;
   onLogout: () => void;
 }
@@ -46,6 +49,7 @@ export function DashboardPage({
   language,
   userEmail,
   businessName,
+  plan,
   onBackToSite,
   onLogout,
 }: DashboardPageProps) {
@@ -158,6 +162,7 @@ export function DashboardPage({
             client={supabaseClient}
             userId={realUserId}
             userEmail={userEmail}
+            plan={plan}
             onBusinessName={handleRealBusinessName}
             onConnectedCount={handleRealConnectedCount}
             onLogout={onLogout}
@@ -183,6 +188,7 @@ export function DashboardPage({
             ready={ready}
             userEmail={userEmail}
             businessName={businessName}
+            plan={plan}
             onLogout={onLogout}
           />
         )}
@@ -209,6 +215,7 @@ function DemoWorkbench({
   ready,
   userEmail,
   businessName,
+  plan,
   onLogout,
 }: {
   copy: SiteCopy['dashboard'];
@@ -228,6 +235,7 @@ function DemoWorkbench({
   ready: boolean;
   userEmail: string;
   businessName: string;
+  plan?: LoginPlan | null;
   onLogout: () => void;
 }) {
   const wireConnections: WireConnection[] = [
@@ -266,6 +274,7 @@ function DemoWorkbench({
       confirmed={pilotConfirmed}
       onConfirm={onPilotConfirm}
       userEmail={userEmail}
+      plan={plan}
     />
   );
 
