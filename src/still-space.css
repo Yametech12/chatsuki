@@ -139,6 +139,10 @@
     align-items: center;
     gap: 11px;
     padding: 4px 0;
+    /* GT-280: the brand anchors meet the 44px tap floor (GT-279
+       measured 40px header, 34px footer); the tile size is
+       unchanged, only the anchor box grows. */
+    min-height: 44px;
   }
 .ss .brand-icon-wrap {
     width: 32px;

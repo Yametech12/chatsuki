@@ -132,6 +132,16 @@ function AnimatedMark({
   );
 }
 
+/*
+  GT-280: the presence dot's pulse ring is gated off by the same
+  Calm pin that stilled the launcher bob in GT-277 (the owner
+  ordered full calm, and GT-279 found the pulse was the last
+  running animation on the page). The red dot itself stays; only
+  the ring render is withheld. Set PRESENCE_PULSE to true to
+  restore the pulse; the keyframes stay in index.css.
+*/
+const PRESENCE_PULSE = false;
+
 const GREETING_STORAGE_KEY = 'chatsuki_greeting_seen';
 const NEXT_STEP: Record<LeadStep, LeadStep | null> = {
   name: 'mobile',
@@ -394,7 +404,7 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
             style={{ boxShadow: '0 0 0 2px var(--color-canvas)' }}
           >
             <span className="pulse-dot">
-              <span className="pulse-ring" />
+              {PRESENCE_PULSE && <span className="pulse-ring" />}
             </span>
           </span>
         )}
@@ -426,7 +436,7 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
                 style={{ boxShadow: '0 0 0 2px var(--color-surface)' }}
               >
                 <span className="pulse-dot">
-                  <span className="pulse-ring" />
+                  {PRESENCE_PULSE && <span className="pulse-ring" />}
                 </span>
               </span>
             </span>
