@@ -254,17 +254,28 @@ describe('loadLivePriceBlock', () => {
     );
   });
 
-  it('uses the earliest business and its active items', async () => {
-    const fetchFn = fakeFetch({
+  it('GT-294: without CHATSUKI_BOT_BUSINESS_ID it never grounds on a table business', async () => {
+    // Regression for the live 2026-12-02 incident: the earliest-business
+    // fallback grounded the public website bot on a sample pickleball
+    // sheet ("Ball: ₱50") instead of the published Chatsuki prices.
+    // With no house business configured the loader must return null so
+    // the caller falls back to STATIC_PRICE_BLOCK, and it must not
+    // touch the businesses or price_sheet_items tables at all.
+    let calls = 0;
+    const countingFetch: SheetFetch = async () => {
+      calls += 1;
+      return { ok: true, json: async () => [{ id: 'biz-1' }] };
+    };
+    assert.equal(await loadLivePriceBlock(ENV, countingFetch), null);
+    assert.equal(calls, 0);
+    const sheetFetch = fakeFetch({
       '/businesses?': { ok: true, body: [{ id: 'biz-1' }] },
       '/price_sheet_items?': {
         ok: true,
-        body: [{ name: 'Haircut', price: 350, unit: 'per head' }],
+        body: [{ name: 'Ball', price: 50, unit: null }],
       },
     });
-    const block = await loadLivePriceBlock(ENV, fetchFn);
-    assert.ok(block);
-    assert.ok(block.includes('- Haircut: ₱350 per head'));
+    assert.equal(await loadLivePriceBlock(ENV, sheetFetch), null);
   });
 
   it('honors CHATSUKI_BOT_BUSINESS_ID without the businesses lookup', async () => {
@@ -282,23 +293,97 @@ describe('loadLivePriceBlock', () => {
     assert.ok(block.includes('- Massage: ₱800'));
   });
 
-  it('returns null when there is no business or the sheet is empty', async () => {
-    const noBusiness = fakeFetch({ '/businesses?': { ok: true, body: [] } });
-    assert.equal(await loadLivePriceBlock(ENV, noBusiness), null);
+  it('returns null when the configured house sheet is empty', async () => {
     const emptySheet = fakeFetch({
-      '/businesses?': { ok: true, body: [{ id: 'biz-1' }] },
       '/price_sheet_items?': { ok: true, body: [] },
     });
-    assert.equal(await loadLivePriceBlock(ENV, emptySheet), null);
+    assert.equal(
+      await loadLivePriceBlock(
+        { ...ENV, CHATSUKI_BOT_BUSINESS_ID: 'biz-9' },
+        emptySheet,
+      ),
+      null,
+    );
   });
 
   it('returns null on HTTP failure or a thrown fetch', async () => {
-    const failing = fakeFetch({ '/businesses?': { ok: false, body: null } });
-    assert.equal(await loadLivePriceBlock(ENV, failing), null);
+    const failing = fakeFetch({
+      '/price_sheet_items?': { ok: false, body: null },
+    });
+    assert.equal(
+      await loadLivePriceBlock(
+        { ...ENV, CHATSUKI_BOT_BUSINESS_ID: 'biz-9' },
+        failing,
+      ),
+      null,
+    );
     const throwing: SheetFetch = async () => {
       throw new Error('network down');
     };
-    assert.equal(await loadLivePriceBlock(ENV, throwing), null);
+    assert.equal(
+      await loadLivePriceBlock(
+        { ...ENV, CHATSUKI_BOT_BUSINESS_ID: 'biz-9' },
+        throwing,
+      ),
+      null,
+    );
+  });
+});
+
+describe('GT-294: website handler grounding regression (live incident 2026-12-02)', () => {
+  it('sends the static Chatsuki prices upstream, never a table business sheet', async () => {
+    let sentInstruction = '';
+    const routingFetch = async (url: string, init?: { body?: string }) => {
+      if (url.includes('generativelanguage.googleapis.com')) {
+        const parsed = JSON.parse(init?.body ?? '{}') as {
+          system_instruction?: { parts?: Array<{ text?: string }> };
+        };
+        sentInstruction = parsed.system_instruction?.parts?.[0]?.text ?? '';
+        return {
+          ok: true,
+          json: async () => ({
+            candidates: [{ content: { parts: [{ text: 'Mocked grounded reply' }] } }],
+          }),
+        };
+      }
+      if (url.includes('/businesses?')) {
+        return { ok: true, json: async () => [{ id: 'biz-1' }] };
+      }
+      if (url.includes('/price_sheet_items?')) {
+        return {
+          ok: true,
+          json: async () => [{ name: 'Ball', price: 50, unit: null }],
+        };
+      }
+      return { ok: false, json: async () => null };
+    };
+    const handler = createChatHandler({
+      fetchFn: routingFetch,
+      env: { ...ENV, GEMINI_API_KEY: 'test-key' },
+    });
+    let statusCode = 0;
+    const res = {
+      status(code: number) {
+        statusCode = code;
+        return res;
+      },
+      json() {},
+    };
+    await handler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '203.0.113.77' },
+        body: {
+          messages: [{ role: 'user', text: 'What are your prices?' }],
+          lang: 'en',
+        },
+      },
+      res,
+    );
+    assert.equal(statusCode, 200);
+    assert.ok(sentInstruction.includes('pilot setup 5,500 pesos one time in total'));
+    assert.ok(sentInstruction.includes('regular setup 12,000 pesos'));
+    assert.equal(sentInstruction.includes('Ball'), false);
   });
 });
 

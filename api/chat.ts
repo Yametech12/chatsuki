@@ -347,23 +347,22 @@ export async function loadLivePriceBlock(
   const base = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
   const key = env.SUPABASE_SERVICE_ROLE_KEY || '';
   if (!base || !key) return null;
-  const headers = { apikey: key, Authorization: `Bearer ${key}` };
+  /*
+    GT-294 (Blocker fix): the live sheet is loaded ONLY for the house
+    business named by CHATSUKI_BOT_BUSINESS_ID. The previous fallback,
+    which silently used the earliest-created business in the table,
+    grounded the public website bot on whichever business happened to
+    be first: on 2026-12-02 the earliest business was a sample
+    pickleball sheet, so the website bot quoted "Ball: ₱50" as
+    Chatsuki's price list, stated the pilot total as ₱2,750, and
+    denied the published ₱2,750 deposit, contradicting the site's own
+    pricing and FAQ copy. With no house business configured, this
+    returns null and getPriceBlock falls back to STATIC_PRICE_BLOCK,
+    the published Chatsuki prices, which is the fallback of record.
+  */
+  const businessId = (env.CHATSUKI_BOT_BUSINESS_ID || '').trim();
+  if (!businessId) return null;
   try {
-    let businessId = (env.CHATSUKI_BOT_BUSINESS_ID || '').trim();
-    if (!businessId) {
-      /* GT-292: bounded here as well; see loadBusinessPriceBlock. */
-      const res = await fetchWithTimeout(
-        `${base}/rest/v1/businesses?select=id&order=created_at.asc&limit=1`,
-        { headers },
-        SHEET_TIMEOUT_MS,
-        fetchFn as unknown as FetchLike,
-      );
-      if (!res.ok) return null;
-      const rows = (await res.json()) as Array<{ id?: unknown }> | null;
-      const first = Array.isArray(rows) ? rows[0] : undefined;
-      businessId = typeof first?.id === 'string' ? first.id : '';
-      if (!businessId) return null;
-    }
     return await loadBusinessPriceBlock(env, fetchFn, businessId);
   } catch {
     return null;
