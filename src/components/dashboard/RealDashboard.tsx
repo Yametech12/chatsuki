@@ -59,7 +59,7 @@ type LoadState = 'loading' | 'ready' | 'error';
 */
 
 const inputClass =
-  'mt-1.5 min-h-[44px] w-full rounded-md border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none transition-colors duration-state ease-press';
+  'mt-1.5 min-h-[44px] w-full rounded-md border border-line bg-canvas px-3 py-2 text-base text-ink focus:border-accent focus:outline-none transition-colors duration-state ease-press';
 const labelClass = 'block text-xs font-medium text-muted';
 const primaryBtnClass =
   'min-h-[46px] min-w-[44px] rounded-md bg-accent px-5 py-2.5 text-xs font-semibold text-accent-ink hover:bg-accent-hover active:translate-y-[1px] active:scale-[0.98] transition-[background-color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60 disabled:cursor-not-allowed';

@@ -51,14 +51,9 @@ function WireNodes({
 }) {
   return (
     <div className="flex flex-1 items-center" aria-hidden={onSelect ? undefined : true}>
-      {connections.map((connection, index) => (
-        <Fragment key={connection.name}>
-          <button
-            type="button"
-            onClick={onSelect}
-            disabled={!onSelect}
-            className="inline-flex min-h-[44px] items-center gap-2 pr-1 cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
-          >
+      {connections.map((connection, index) => {
+        const nodeContent = (
+          <>
             <span
               className={`h-3 w-3 shrink-0 rounded-full border-2 ${
                 connection.connected
@@ -73,18 +68,41 @@ function WireNodes({
             >
               {connection.name}
             </span>
-          </button>
-          {index < connections.length - 1 && (
-            <span
-              className={`mx-1 h-[2px] min-w-3 flex-1 ${
-                connection.connected && connections[index + 1].connected
-                  ? 'bg-brand-blue'
-                  : 'bg-line'
-              }`}
-            />
-          )}
-        </Fragment>
-      ))}
+          </>
+        );
+        return (
+          <Fragment key={connection.name}>
+            {/* GT-284: with no onSelect (the WireStrip usage) the node
+                renders as a span, so a disabled button never nests
+                inside the strip's own button; with onSelect it stays a
+                button and now carries a 44px minimum width, since the
+                label hides under 420px and the target collapsed to the
+                width of the dot. */}
+            {onSelect ? (
+              <button
+                type="button"
+                onClick={onSelect}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 pr-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+              >
+                {nodeContent}
+              </button>
+            ) : (
+              <span className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 pr-1">
+                {nodeContent}
+              </span>
+            )}
+            {index < connections.length - 1 && (
+              <span
+                className={`mx-1 h-[2px] min-w-3 flex-1 ${
+                  connection.connected && connections[index + 1].connected
+                    ? 'bg-brand-blue'
+                    : 'bg-line'
+                }`}
+              />
+            )}
+          </Fragment>
+        );
+      })}
     </div>
   );
 }
