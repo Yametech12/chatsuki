@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EN_COPY, TL_COPY } from '../i18n/copy';
+import { EN_COPY } from '../i18n/copy';
 
 /*
   GT-289 Phase 2 pins. Each test pins one Design Auditor item (L1 to
@@ -149,7 +149,7 @@ test('P2R1 and P2R2: the orphaned components and hero image are deleted', () => 
 });
 
 test('P2R1: the copy sections with no remaining readers are removed, the rest stay', () => {
-  for (const copy of [EN_COPY, TL_COPY]) {
+  for (const copy of [EN_COPY]) {
     assert.ok(!('problems' in copy), 'the problems section is still in the dictionary');
     assert.ok(!('howItWorks' in copy), 'the howItWorks section is still in the dictionary');
     assert.ok(!('pricing' in copy), 'the pricing section is still in the dictionary');
@@ -231,9 +231,3 @@ test('P2I5 and P2I6: back labels and the trust list use the tightened copy', () 
   assert.equal(EN_COPY.hero.trustItems[2], 'Disconnect anytime');
 });
 
-test('TL dictionary parity for the new Phase 2 keys', () => {
-  assert.ok(TL_COPY.login.valueLine.length > 0);
-  assert.ok(TL_COPY.login.errorOAuth.includes('epimetheus.support@gmail.com'));
-  assert.ok(TL_COPY.login.signInCancelled.includes('epimetheus.support@gmail.com'));
-  assert.equal(TL_COPY.dashboard.regularBadge, '₱12,000 regular na setup');
-});

@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { NO_SHEET_PRICE_BLOCK, type FetchLike } from './chat';
-import { createDeskHandler, loadBusinessIdentity } from './desk';
+import {
+  createDeskHandler,
+  loadBusinessIdentity,
+  pruneThrottleForTest,
+  throttleEntryCountForTest,
+} from './desk';
 
 /*
   GT-264: the per-business web desk endpoint. The desk must answer as
@@ -367,5 +372,80 @@ describe('GT-264 owner addition: Tagalog mode is Taglish', () => {
     const reply = (res.body as { reply?: string }).reply ?? '';
     assert.ok(reply.includes('I-refresh'));
     assert.ok(reply.includes('bagong conversation'));
+  });
+});
+
+describe('GT-290 B1: GET name lookup throttle', () => {
+  it('throttles the eleventh GET in a minute from one IP without calling Supabase again', async () => {
+    const geminiCalls: GeminiCall[] = [];
+    const baseFetch = makeFetch(geminiCalls);
+    let businessLookups = 0;
+    const countingFetch: FetchLike = async (url, init) => {
+      if (url.includes('/rest/v1/businesses')) businessLookups += 1;
+      return baseFetch(url, init);
+    };
+    const handler = createDeskHandler({ env: ENV, fetchFn: countingFetch });
+    let last: MockRes | undefined;
+    for (let i = 0; i < 11; i += 1) {
+      const res = makeRes();
+      await handler(
+        {
+          method: 'GET',
+          headers: { 'x-forwarded-for': '10.0.9.1' },
+          query: { business: BUSINESS_A },
+        },
+        res,
+      );
+      if (i < 10) {
+        assert.equal(res.code, 200);
+        assert.equal((res.body as { name?: string }).name, 'Kapehan A');
+      }
+      last = res;
+    }
+    assert.equal(last?.code, 429);
+    assert.deepEqual(last?.body, { error: 'rate_limited' });
+    assert.equal(businessLookups, 10);
+  });
+
+  it('GET throttling does not consume the POST chat budget for the same IP', async () => {
+    const handler = makeHandler([]);
+    for (let i = 0; i < 11; i += 1) {
+      const res = makeRes();
+      await handler(
+        {
+          method: 'GET',
+          headers: { 'x-forwarded-for': '10.0.9.2' },
+          query: { business: BUSINESS_A },
+        },
+        res,
+      );
+      if (i === 10) assert.equal(res.code, 429);
+    }
+    const postRes = await postDesk(handler, '10.0.9.2', {
+      business: BUSINESS_A,
+      messages: [{ role: 'user', text: 'Hello?' }],
+    });
+    assert.equal(postRes.code, 200);
+  });
+});
+
+describe('GT-290 B1: throttle map pruning', () => {
+  it('pruning deletes entries whose timestamps have all expired and keeps throttle semantics', async () => {
+    const handler = makeHandler([]);
+    for (const ip of ['10.0.10.1', '10.0.10.2']) {
+      const res = await postDesk(handler, ip, {
+        business: BUSINESS_A,
+        messages: [{ role: 'user', text: 'Hi' }],
+      });
+      assert.equal(res.code, 200);
+    }
+    assert.ok(throttleEntryCountForTest() >= 2);
+    pruneThrottleForTest(Date.now() + 120_000);
+    assert.equal(throttleEntryCountForTest(), 0);
+    const res = await postDesk(handler, '10.0.10.1', {
+      business: BUSINESS_A,
+      messages: [{ role: 'user', text: 'Hi again' }],
+    });
+    assert.equal(res.code, 200);
   });
 });

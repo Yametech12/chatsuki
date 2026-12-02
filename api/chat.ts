@@ -103,7 +103,42 @@ export async function fetchWithTimeout(
 
 const hits = new Map<string, number[]>();
 
+/*
+  GT-290 B1: prune expired throttle entries. Before this pass the map
+  only ever filtered the calling IP entry, so an entry for an IP that
+  never came back stayed in the map for the life of the instance and
+  the map grew with the number of distinct IPs ever seen. Pruning
+  removes only timestamps the throttle filter already ignores (older
+  than the window) and deletes entries left empty by that removal, so
+  throttle semantics are unchanged. The sweep runs opportunistically
+  once the map passes PRUNE_THRESHOLD entries, which bounds stale
+  growth without paying a full sweep on every request.
+*/
+const PRUNE_THRESHOLD = 256;
+
+export function pruneThrottleHits(map: Map<string, number[]>, now: number): void {
+  for (const [ip, times] of map) {
+    const recent = times.filter((t) => now - t < THROTTLE_WINDOW_MS);
+    if (recent.length === 0) {
+      map.delete(ip);
+    } else if (recent.length !== times.length) {
+      map.set(ip, recent);
+    }
+  }
+}
+
+export function throttleEntryCountForTest(): number {
+  return hits.size;
+}
+
+export function pruneThrottleForTest(now: number): void {
+  pruneThrottleHits(hits, now);
+}
+
 function isThrottled(ip: string, now: number): boolean {
+  if (hits.size > PRUNE_THRESHOLD) {
+    pruneThrottleHits(hits, now);
+  }
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < THROTTLE_WINDOW_MS);
   recent.push(now);
   hits.set(ip, recent);

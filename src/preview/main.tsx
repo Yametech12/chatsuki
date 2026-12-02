@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import '../index.css';
-import { EN_COPY, TL_COPY } from '../i18n/copy';
+import { EN_COPY } from '../i18n/copy';
 import { RealDashboard } from '../components/dashboard/RealDashboard';
 
 /*
@@ -202,7 +202,7 @@ function fixtures(variant: string): Record<string, Row[]> {
 
 const params = new URLSearchParams(window.location.search);
 const variant = params.get('variant') ?? 'default';
-const copy = params.get('lang') === 'tl' ? TL_COPY : EN_COPY;
+const copy = EN_COPY;
 const client = makeFakeClient(fixtures(variant));
 
 createRoot(document.getElementById('root')!).render(

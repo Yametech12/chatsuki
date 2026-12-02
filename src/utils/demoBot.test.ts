@@ -11,7 +11,7 @@ import {
   parsePriceInput,
   sanitizePriceInput,
 } from './demoBot';
-import { EN_COPY, TL_COPY } from '../i18n/copy';
+import { EN_COPY } from '../i18n/copy';
 
 function collectStrings(value: unknown): string[] {
   if (typeof value === 'string') return [value];
@@ -129,24 +129,20 @@ test('dashboard connection counting requires all three accounts before confirmin
   assert.equal(canConfirmPilot({ facebook: true, google: true, telegram: true }), true);
 });
 
-test('hero showcase copy labels sample data clearly in both languages', () => {
+test('hero showcase copy labels sample data clearly in English', () => {
   assert.ok(EN_COPY.hero.showcase.sampleMeta.toLowerCase().includes('sample booking'));
-  assert.ok(TL_COPY.hero.showcase.sampleMeta.toLowerCase().includes('halimbawang booking'));
   assert.ok(EN_COPY.hero.showcase.confirmedMeta.toLowerCase().includes('sample booking'));
-  assert.ok(TL_COPY.hero.showcase.confirmedMeta.toLowerCase().includes('halimbawang booking'));
 });
 
-test('English and Tagalog copy dictionaries contain zero em dashes', () => {
-  const allStrings = [...collectStrings(EN_COPY), ...collectStrings(TL_COPY)];
+test('English copy dictionary contains zero em dashes', () => {
+  const allStrings = collectStrings(EN_COPY);
   assert.ok(allStrings.length > 80);
   for (const text of allStrings) {
     assert.equal(text.includes('\u2014'), false, `Found em dash in: ${text}`);
   }
 });
 
-test('GT-258: EN hero localLine is English, TL keeps the Tagalog line', () => {
-  assert.notEqual(EN_COPY.hero.localLine, TL_COPY.hero.localLine);
-  assert.equal(TL_COPY.hero.localLine, 'Kahit sarado na ang store, may sumasagot sa customer.');
+test('GT-258: EN hero localLine is English', () => {
   assert.ok(!EN_COPY.hero.localLine.includes('Kahit sarado'));
   assert.ok(EN_COPY.hero.localLine.toLowerCase().includes('closed'));
 });
@@ -172,23 +168,7 @@ test('GT-258: TL demo confirmation artifacts use Tagalog day names and status', 
   assert.ok(en.messages.at(-1)?.text.includes('Saturday, 3:00 PM'));
 });
 
-test('GT-258: TL dictionary leftovers from the GT-255/GT-256 lists are cleared', () => {
-  assert.notEqual(TL_COPY.dashboard.cards.telegram.inputLabel, 'Telegram username');
-  assert.notEqual(TL_COPY.demo.customerLabel, 'Customer');
-  assert.notEqual(TL_COPY.hero.showcase.customerLabel, 'Customer');
-  assert.equal(TL_COPY.demo.stepLabels[0], '1. Pangalan');
-  assert.ok(!TL_COPY.demo.stepLabels[1].endsWith('Mobile'));
-  assert.ok(!TL_COPY.demo.stepLabels[2].includes('Schedule'));
-  assert.ok(!TL_COPY.demo.sheetTag.includes('Sample'));
-  assert.ok(!TL_COPY.demo.previewSubtitle.includes('Messenger preview'));
-  assert.ok(!TL_COPY.login.eyebrow.startsWith('Access'));
-  assert.ok(TL_COPY.demo.confirmedStatus.includes('Kumpirmado'));
-  assert.ok(TL_COPY.hero.showcase.confirmedMeta.includes('Kumpirmado'));
-});
-
-test('GT-258: demo identity is labeled sample data in both languages', () => {
+test('GT-258: demo identity is labeled sample data in English', () => {
   assert.ok(EN_COPY.demoIdentity.businessName.toLowerCase().includes('sample'));
-  assert.ok(TL_COPY.demoIdentity.businessName.toLowerCase().includes('halimbawa'));
   assert.ok(EN_COPY.demoIdentity.email.startsWith('sample@'));
-  assert.equal(TL_COPY.demoIdentity.email, EN_COPY.demoIdentity.email);
 });

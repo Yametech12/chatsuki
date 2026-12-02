@@ -28,7 +28,7 @@ import '../still-space.css';
   - The preview palette switcher is removed; Indigo Evening only.
 */
 
-const strings: Record<SiteLanguage, Record<string, string>> = {
+const strings: Record<'en', Record<string, string>> = {
   en: {
     navHow: 'How it works', navDemo: 'Demo', navPricing: 'Pricing', navCta: 'Try the demo',
     heroStatement: 'For cafés, salons, clinics, and shops on Messenger.',
@@ -82,59 +82,6 @@ const strings: Record<SiteLanguage, Record<string, string>> = {
     faqQ6: 'How do I get support?',
     faqA6: 'Email epimetheus.support@gmail.com for support.',
   },
-  tl: {
-    navHow: 'Paano ito gumagana', navDemo: 'Demo', navPricing: 'Presyo', navCta: 'Subukan ang demo',
-    heroStatement: 'Para sa café, salon, klinika, at tindahan sa Messenger.',
-    heroEyebrow: 'Front desk sa Messenger para sa mga lokal na negosyo sa Pilipinas',
-    heroGloss: 'Sumasagot agad, nagbu-book ng mesa, nagse-save ng lead.',
-    heroNoteA: 'Pilot:', heroNoteB: 'isang beses lang. Walang buwanang bayad.',
-    secLabel1: 'Tatlong hakbang', secLabel2: 'Live demo', secLabel3: 'Isang beses lang', secLabel4: 'Questions',
-    footSignoff: 'Simulan na ang pilot. Isang Page, isang setup, bayad nang isang beses.',
-    footProduct: 'Produkto', footLegal: 'Legal',
-    footBrand: 'Front desk sa Messenger para sa mga lokal na negosyo sa Pilipinas.',
-    heroH1: 'Bawat mensahe sa Messenger, sinasagot.',
-    heroSub: 'Sinasagot ni Chatsuki ang mga customer mo sa Messenger sa English o Tagalog, nagbu-book ng mesa o order nila, at sine-save ang pangalan at detalye nila sa dashboard mo, habang pinapatakbo mo ang negosyo mo.',
-    heroCta1: 'Subukan ang demo', heroCta2: 'Tingnan ang presyo',
-    demoCta: 'Kunin na si Chatsuki',
-    howHead: 'Paano ito gumagana',
-    howSub: 'Mananatili ang customer mo sa Messenger. Walang bagong app na i-install, walang bagong aaralin.',
-    step1Title: 'I-connect', step1b: 'I-link ang Page mo. Magsisimulang sumagot si Chatsuki sa Messenger sa araw ding iyon.',
-    step2Title: 'Sumagot', step2b: 'Oras, presyo, at booking, sa English o Tagalog. Hihingin niya ang pangalan ng customer, bilang ng tao, at oras ng booking.',
-    step3Title: 'I-save ang lead', step3b: 'Pangalan, order, at booking, handa nang i-follow up sa araw ding iyon.',
-    demoHead: 'Subukan ang demo',
-    demoSub: 'Scripted demo chat ito kay Chatsuki, gamit ang fictional demo café naming Kape Kalma. Nagtanong ang customer ng oras, nag-book ng mesa, at sine-save ni Chatsuki ang lead.',
-    chatHead: 'Kape Kalma · Messenger',
-    demoTag: 'Demo',
-    whoCustomer: 'Customer', whoChatsuki: 'Chatsuki',
-    bubble1: 'Hi! Anong oras kayo nagbubukas?',
-    bubble2: 'Hello! Nagbubukas ang Kape Kalma ng 8 ng umaga at nagsasara ng 9 ng gabi. Gusto mo bang mag-book ng mesa?',
-    bubble3: 'Oo, para sa dalawa, bukas ng 6.',
-    bubble4: 'Noted. Maaari ko bang makuha ang pangalan mo?',
-    bubble5: 'Ana Santos.',
-    bubble6: 'Salamat, Ana. Naka-book na ang mesa mo para sa dalawa bukas ng 6. Kita-kits.',
-    chatCaption: 'Demo conversation ito. Fictional café si Kape Kalma sa loob ng demo na ito.',
-    leadNote: 'Lead na nakuha: Ana Santos, mesa para sa dalawa, bukas 6pm. Nasa dashboard mo na.',
-    pricingHead: 'Presyo',
-    pricingSub: 'Bayad nang isang beses. Walang buwanang bayad. Piliin kung saan magsisimula.',
-    priceDesc1: 'Naka-connect ang Page, naka-load ang oras, presyo, at booking, handa ang dashboard, sa presyong pilot.',
-    priceDesc2: 'Bayaran ang deposit ngayon para ma-hold ang pilot slot mo. Ang natitirang ₱2,750 ay babayaran lang sa live walkthrough, kapag nakita mo nang sumasagot ang bot sa Page mo.',
-    priceDesc3: 'Parehong setup tulad ng pilot, sa regular na presyo: naka-connect ang Page, naka-load ang oras, presyo, at booking, handa ang dashboard, bayad nang isang beses nang buo.',
-    priceCta1: 'Simulan sa pilot', priceCta2: 'I-reserve ang slot ko', priceCta3: 'Mag-book ng regular setup',
-    faqHead: 'Frequently asked questions',
-    faqSub: 'Short answers on what Chatsuki is, what it costs, and how to start.',
-    faqQ1: 'What is Chatsuki?',
-    faqA1: 'Chatsuki is a website chat assistant service for businesses. It answers customers, quotes prices from your own price sheet, and helps collect bookings.',
-    faqQ2: 'How much does it cost?',
-    faqA2: 'The Pilot is ₱5,500 one-time. You can hold a pilot slot with a ₱2,750 deposit. The Regular setup is ₱12,000 one-time.',
-    faqQ3: 'How do I start?',
-    faqA3: 'Use the pilot buttons on this page or the Log in button at the top. Those buttons take you to the login and pilot signup already on this page.',
-    faqQ4: 'What is the free web desk?',
-    faqA4: 'Each business also gets a free web desk at /desk/<business-uuid>, where customers can chat with the business front desk in a browser.',
-    faqQ5: 'How do payments and refunds work?',
-    faqA5: 'For payment or refund questions, email epimetheus.support@gmail.com and the support team will help you directly.',
-    faqQ6: 'How do I get support?',
-    faqA6: 'Email epimetheus.support@gmail.com for support.',
-  },
 };
 
 {/*
@@ -166,7 +113,7 @@ export function StillSpaceLanding({
   onOpenLegal,
   brandIconSrc,
 }: StillSpaceLandingProps) {
-  const t = strings[language];
+  const t = strings.en;
   const rootRef = useRef<HTMLDivElement>(null);
   /* GT-277: the Motion toggle is removed by owner order and the
      presentation is pinned to Calm. The calm class drives the

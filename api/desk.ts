@@ -29,6 +29,7 @@
 
 import {
   generateGroundedReply,
+  pruneThrottleHits,
   sanitizeMessages,
   fetchWithTimeout,
   SHEET_TIMEOUT_MS,
@@ -56,11 +57,50 @@ const IDENTIFIER_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 
 const hits = new Map<string, number[]>();
 
-function isThrottled(ip: string, now: number): boolean {
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < THROTTLE_WINDOW_MS);
+/*
+  GT-290 B1: same expired entry pruning as api/chat.ts (see
+  pruneThrottleHits there). Entries for IPs that never return are
+  deleted once their timestamps are all outside the window, instead
+  of staying in the map for the life of the instance. Throttle
+  semantics are unchanged.
+*/
+const PRUNE_THRESHOLD = 256;
+
+export function throttleEntryCountForTest(): number {
+  return hits.size + getHits.size;
+}
+
+export function pruneThrottleForTest(now: number): void {
+  pruneThrottleHits(hits, now);
+  pruneThrottleHits(getHits, now);
+}
+
+function checkThrottle(map: Map<string, number[]>, ip: string, now: number): boolean {
+  if (map.size > PRUNE_THRESHOLD) {
+    pruneThrottleHits(map, now);
+  }
+  const recent = (map.get(ip) ?? []).filter((t) => now - t < THROTTLE_WINDOW_MS);
   recent.push(now);
-  hits.set(ip, recent);
+  map.set(ip, recent);
   return recent.length > THROTTLE_MAX;
+}
+
+function isThrottled(ip: string, now: number): boolean {
+  return checkThrottle(hits, ip, now);
+}
+
+/*
+  GT-290 B1: the GET name lookup gets its own throttle map. It was
+  the one unthrottled path in this file and costs one Supabase REST
+  call per request, so an unauthenticated loop could burn function
+  and database quota with nothing but repeated requests. It uses a
+  separate map so a page load never consumes the chat budget for the
+  same IP, and chat traffic never blocks the page heading lookup.
+*/
+const getHits = new Map<string, number[]>();
+
+function isGetThrottled(ip: string, now: number): boolean {
+  return checkThrottle(getHits, ip, now);
 }
 
 /*
@@ -136,6 +176,15 @@ export function createDeskHandler(deps: DeskHandlerDeps = {}) {
 
   return async function handler(req: DeskRequest, res: DeskResponse) {
     if (req.method === 'GET') {
+      const forwardedGet = req.headers['x-forwarded-for'];
+      const getIp =
+        (Array.isArray(forwardedGet) ? forwardedGet[0] : forwardedGet)
+          ?.split(',')[0]
+          ?.trim() || 'unknown';
+      if (isGetThrottled(getIp, now())) {
+        res.status(429).json({ error: 'rate_limited' });
+        return;
+      }
       const raw = req.query?.business;
       const identifier = (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? '';
       if (!IDENTIFIER_PATTERN.test(identifier)) {

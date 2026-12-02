@@ -10,7 +10,10 @@ import {
   formatSheetPriceBlock,
   loadLivePriceBlock,
   maxDuration,
+  pruneThrottleForTest,
   replyLanguageLine,
+  sanitizeMessages,
+  throttleEntryCountForTest,
   type SheetFetch,
 } from './chat';
 
@@ -393,5 +396,202 @@ describe('GT-264: Tagalog mode is Taglish (owner order, Nov 30, 2026)', () => {
     assert.ok(reply.includes('Busy lang'));
     assert.ok(reply.includes('Wait lang'));
     assert.ok(reply.includes('magtanong'));
+  });
+});
+
+describe('GT-290 B1: chat guard parity (caps, history, method, throttle shape)', () => {
+  function capturingHandler(captured: { contents: Array<{ role: string; parts: Array<{ text: string }> }> }) {
+    const mockFetch = async (url: string, init?: { body?: string }) => {
+      assert.ok(url.includes('generativelanguage.googleapis.com'));
+      const parsed = JSON.parse(init?.body ?? '{}') as {
+        contents?: Array<{ role: string; parts: Array<{ text: string }> }>;
+      };
+      captured.contents = parsed.contents ?? [];
+      return {
+        ok: true,
+        json: async () => ({
+          candidates: [{ content: { parts: [{ text: 'Mocked reply' }] } }],
+        }),
+      };
+    };
+    return createChatHandler({
+      fetchFn: mockFetch,
+      env: { GEMINI_API_KEY: 'test-key' },
+    });
+  }
+
+  function makeResBox() {
+    const box = { code: 0, payload: null as unknown };
+    const res = {
+      status(code: number) {
+        box.code = code;
+        return res;
+      },
+      json(body: unknown) {
+        box.payload = body;
+      },
+    };
+    return { box, res };
+  }
+
+  it('caps each message at 500 characters on the handler path', async () => {
+    const captured = { contents: [] as Array<{ role: string; parts: Array<{ text: string }> }> };
+    const handler = capturingHandler(captured);
+    const { box, res } = makeResBox();
+    await handler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '203.0.113.301' },
+        body: { messages: [{ role: 'user', text: 'x'.repeat(600) }], lang: 'en' },
+      },
+      res,
+    );
+    assert.equal(box.code, 200);
+    assert.equal(captured.contents.length, 1);
+    assert.equal(captured.contents[0].parts[0].text.length, 500);
+  });
+
+  it('sanitizeMessages caps at 500 chars and keeps only the last 12 messages', () => {
+    assert.equal(
+      sanitizeMessages([{ role: 'user', text: 'y'.repeat(700) }])[0].text.length,
+      500,
+    );
+    const many = Array.from({ length: 20 }, (_, i) => ({
+      role: i % 2 === 0 ? 'user' : 'model',
+      text: `m${i}`,
+    }));
+    const kept = sanitizeMessages(many);
+    assert.equal(kept.length, 12);
+    assert.equal(kept[0].text, 'm8');
+    assert.equal(kept[kept.length - 1].text, 'm19');
+  });
+
+  it('keeps only the last 12 messages of history on the handler path', async () => {
+    const captured = { contents: [] as Array<{ role: string; parts: Array<{ text: string }> }> };
+    const handler = capturingHandler(captured);
+    const { box, res } = makeResBox();
+    const messages = Array.from({ length: 20 }, (_, i) => ({
+      role: i % 2 === 0 ? 'user' : 'model',
+      text: `m${i}`,
+    }));
+    await handler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '203.0.113.302' },
+        body: { messages, lang: 'en' },
+      },
+      res,
+    );
+    assert.equal(box.code, 200);
+    assert.equal(captured.contents.length, 12);
+    assert.equal(captured.contents[0].parts[0].text, 'm8');
+  });
+
+  it('rejects non-POST methods with 405 and an empty message list with 400', async () => {
+    const captured = { contents: [] as Array<{ role: string; parts: Array<{ text: string }> }> };
+    const handler = capturingHandler(captured);
+    const put = makeResBox();
+    await handler(
+      {
+        method: 'PUT',
+        headers: { 'x-forwarded-for': '203.0.113.303' },
+        body: { messages: [{ role: 'user', text: 'Hi' }], lang: 'en' },
+      },
+      put.res,
+    );
+    assert.equal(put.box.code, 405);
+    assert.deepEqual(put.box.payload, { error: 'method_not_allowed' });
+
+    const empty = makeResBox();
+    await handler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '203.0.113.304' },
+        body: { messages: [], lang: 'en' },
+      },
+      empty.res,
+    );
+    assert.equal(empty.box.code, 400);
+    assert.deepEqual(empty.box.payload, { error: 'no_messages' });
+  });
+
+  it('the eleventh request in a minute returns a clean 429 JSON reply in English', async () => {
+    const captured = { contents: [] as Array<{ role: string; parts: Array<{ text: string }> }> };
+    const handler = capturingHandler(captured);
+    let last = { code: 0, payload: null as unknown };
+    for (let i = 0; i < 11; i += 1) {
+      const { box, res } = makeResBox();
+      await handler(
+        {
+          method: 'POST',
+          headers: { 'x-forwarded-for': '203.0.113.305' },
+          body: { messages: [{ role: 'user', text: `Ping ${i}` }], lang: 'en' },
+        },
+        res,
+      );
+      if (i < 10) assert.equal(box.code, 200);
+      last = box;
+    }
+    assert.equal(last.code, 429);
+    const payload = last.payload as { reply?: string; error?: string };
+    assert.ok(payload.reply);
+    assert.ok(payload.reply.includes('epimetheus.support@gmail.com'));
+    assert.equal(payload.error, undefined);
+  });
+});
+
+describe('GT-290 B1: throttle map pruning', () => {
+  it('pruning deletes entries whose timestamps have all expired and keeps throttle semantics', async () => {
+    const mockFetch = async () => ({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: 'Mocked reply' }] } }],
+      }),
+    });
+    const handler = createChatHandler({
+      fetchFn: mockFetch,
+      env: { GEMINI_API_KEY: 'test-key' },
+    });
+    function makeResBox() {
+      const box = { code: 0, payload: null as unknown };
+      const res = {
+        status(code: number) {
+          box.code = code;
+          return res;
+        },
+        json(body: unknown) {
+          box.payload = body;
+        },
+      };
+      return { box, res };
+    }
+    for (const ip of ['198.51.100.201', '198.51.100.202']) {
+      const { box, res } = makeResBox();
+      await handler(
+        {
+          method: 'POST',
+          headers: { 'x-forwarded-for': ip },
+          body: { messages: [{ role: 'user', text: 'Hi' }], lang: 'en' },
+        },
+        res,
+      );
+      assert.equal(box.code, 200);
+    }
+    assert.ok(throttleEntryCountForTest() >= 2);
+    // Every entry in the map was created seconds ago at most, so a
+    // prune two windows in the future must reclaim all of them.
+    pruneThrottleForTest(Date.now() + 120_000);
+    assert.equal(throttleEntryCountForTest(), 0);
+    // Semantics after pruning: a pruned IP is a fresh IP, not throttled.
+    const { box, res } = makeResBox();
+    await handler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '198.51.100.201' },
+        body: { messages: [{ role: 'user', text: 'Hi again' }], lang: 'en' },
+      },
+      res,
+    );
+    assert.equal(box.code, 200);
   });
 });
