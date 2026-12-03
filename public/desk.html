@@ -18,26 +18,83 @@
     <link rel="icon" type="image/jpeg" sizes="512x512" href="/brand/icon-512.jpg?v=3" />
     <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png?v=3" />
     <style>
+      /* GT-304: the desk loads the same self-hosted typefaces as the
+         rest of the product (the @font-face instances from
+         src/index.css, served from /fonts) and carries the GT-293
+         warm palette as named tokens with the same values the
+         landing and dashboard use, so all three surfaces read as
+         one product. Every behavior on this page is unchanged. */
+      @font-face {
+        font-family: "Fraunces";
+        src: url("/fonts/fraunces-500.woff2") format("woff2");
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Fraunces";
+        src: url("/fonts/fraunces-600.woff2") format("woff2");
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Plus Jakarta Sans";
+        src: url("/fonts/jakarta-400.woff2") format("woff2");
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Plus Jakarta Sans";
+        src: url("/fonts/jakarta-500.woff2") format("woff2");
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Plus Jakarta Sans";
+        src: url("/fonts/jakarta-600.woff2") format("woff2");
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+      }
+      :root {
+        --paper: #F8F6F1;
+        --card: #FAF8F5;
+        --sand: #EDEAE2;
+        --ink: #1C1B18;
+        --line: #E2DDD2;
+        --muted: #635B50;
+        --seal: #B83A2D;
+        --seal-deep: #983021;
+      }
       * { box-sizing: border-box; }
       /* GT-275: the desk neutrals are unified with the Still Space
          family (paper ground, ink, sand hairlines, ink-muted text),
          the same tokens the landing and dashboard now share. */
       body {
         margin: 0;
-        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-        background: #F8F6F1;
-        color: #1C1B18;
+        font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+        background: var(--paper);
+        color: var(--ink);
         display: flex;
         flex-direction: column;
         min-height: 100vh;
       }
       header {
         padding: 16px 0 10px;
-        border-bottom: 1px solid #E2DDD2;
-        background: #FAF8F5;
+        border-bottom: 1px solid var(--line);
+        background: var(--card);
       }
-      header h1 { margin: 0; font-size: 22px; line-height: 1.25; }
-      header p { margin: 4px 0 0; font-size: 14px; color: #635B50; }
+      header h1 {
+        margin: 0;
+        font-family: "Fraunces", Georgia, "Times New Roman", serif;
+        font-size: 22px;
+        font-weight: 600;
+        line-height: 1.25;
+      }
+      header p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
       .brand-bar {
         display: flex;
         align-items: center;
@@ -47,7 +104,7 @@
         font-weight: 600;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        color: #635B50;
+        color: var(--muted);
       }
       .brand-bar img { border-radius: 7px; display: block; object-fit: contain; }
       /* GT-275 (F4): header content sits in the same 640px centered
@@ -82,9 +139,9 @@
         white-space: pre-wrap;
         word-wrap: break-word;
       }
-      .msg.user { align-self: flex-end; background: #1C1B18; color: #fff; }
-      .msg.model { align-self: flex-start; background: #FAF8F5; border: 1px solid #E2DDD2; }
-      .msg.note { align-self: center; background: none; color: #635B50; font-size: 13px; text-align: center; }
+      .msg.user { align-self: flex-end; background: var(--ink); color: #fff; }
+      .msg.model { align-self: flex-start; background: var(--card); border: 1px solid var(--line); }
+      .msg.note { align-self: center; background: none; color: var(--muted); font-size: 13px; text-align: center; }
       form { display: flex; gap: 8px; margin-top: auto; }
       /* GT-275 (F5): composer controls meet the product's 44px
          control standard (were 43px). */
@@ -99,36 +156,48 @@
         min-height: 44px;
         padding: 12px;
         font-size: 16px;
-        border: 1px solid #E2DDD2;
+        border: 1px solid var(--line);
         border-radius: 10px;
-        background: #FAF8F5;
+        background: var(--card);
       }
+      /* GT-304: the primary actions take the product's seal accent
+         (the landing's .btn-solid pairing: seal at rest, seal-deep
+         on hover), and the controls carry the same focus treatment
+         as the app surfaces. */
       button {
         min-height: 44px;
         padding: 12px 18px;
         font-size: 15px;
+        font-weight: 600;
         border: 0;
         border-radius: 10px;
-        background: #1C1B18;
+        background: var(--seal);
         color: #fff;
         cursor: pointer;
       }
+      button:hover:not(:disabled) { background: var(--seal-deep); }
       button:disabled, input:disabled { opacity: 0.5; cursor: default; }
       /* GT-291: the booking card shares the chat column's tokens
          (white surface, sand border, 12px radius, ink button). Its
          border is the card's own functional outline, the same kind
          the message bubbles already use. */
       .booking {
-        background: #FAF8F5;
-        border: 1px solid #E2DDD2;
+        background: var(--card);
+        border: 1px solid var(--line);
         border-radius: 12px;
         padding: 16px;
         display: flex;
         flex-direction: column;
         gap: 10px;
       }
-      .booking h2 { margin: 0; font-size: 17px; line-height: 1.3; }
-      .booking > p { margin: 0; font-size: 14px; line-height: 1.45; color: #635B50; }
+      .booking h2 {
+        margin: 0;
+        font-family: "Fraunces", Georgia, "Times New Roman", serif;
+        font-size: 17px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .booking > p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
       #booking-form { flex-direction: column; margin-top: 0; }
       #booking-form label {
         display: flex;
@@ -146,15 +215,25 @@
         padding: 12px;
         font-size: 16px;
         font-family: inherit;
-        border: 1px solid #E2DDD2;
+        border: 1px solid var(--line);
         border-radius: 10px;
-        background: #FAF8F5;
+        background: var(--card);
       }
       #booking-form textarea { min-height: 72px; resize: vertical; }
       #booking-form textarea:disabled { opacity: 0.5; cursor: default; }
       #booking-form button { align-self: flex-start; }
       .booking-status { margin: 0; font-size: 14px; line-height: 1.45; }
       .booking-status:empty { display: none; }
+      /* GT-304: focus treatment, placed last so it wins over the
+         field rules above: the seal outline the app surfaces use,
+         and a seal border while a field is being edited. */
+      button:focus-visible, input:focus-visible, textarea:focus-visible {
+        outline: 2px solid var(--seal);
+        outline-offset: 2px;
+      }
+      input[type="text"]:focus,
+      #booking-form input:focus,
+      #booking-form textarea:focus { border-color: var(--seal); }
     </style>
   </head>
   <body>

@@ -110,13 +110,113 @@ test('B5: header wordmark tap area is at least 44px wide', () => {
   );
 });
 
-test('R1: hero CTA column reserves the launcher lane at phone widths', () => {
+test('R1 (superseded by GT-304): hero CTAs sit in a row at phone widths, no launcher-lane indent', () => {
   const css = readRepoFile('src/still-space.css');
   const blockStart = css.indexOf('@media (max-width: 640px)');
   assert.ok(blockStart >= 0, 'the max-width 640px phone block is missing');
   const phoneBlock = css.slice(blockStart);
   assert.ok(
-    phoneBlock.includes('.ss .hero-cta { padding-right: 72px; }'),
-    'the hero CTA column does not reserve the launcher lane inside the phone block',
+    !phoneBlock.includes('padding-right: 72px'),
+    'the GT-289 launcher-lane indent is back in the phone block',
+  );
+  assert.ok(
+    !phoneBlock.includes('.ss .hero-cta { flex-direction: column;'),
+    'the phone hero CTA column is back (GT-304 keeps the row layout)',
+  );
+  assert.ok(
+    phoneBlock.includes('.ss .hero-cta .btn { text-align: center; padding: 13px 18px; }'),
+    'the phone hero CTA buttons lost their fitted row padding',
+  );
+});
+
+test('GT-304: the phone header keeps the Chatsuki wordmark visible', () => {
+  const css = readRepoFile('src/still-space.css');
+  const blockStart = css.indexOf('@media (max-width: 640px)');
+  assert.ok(blockStart >= 0, 'the max-width 640px phone block is missing');
+  const phoneBlock = css.slice(blockStart);
+  assert.ok(
+    !phoneBlock.includes('.wordmark-text { display: none; }'),
+    'the phone header hides the wordmark text again',
+  );
+});
+
+test('GT-304: heading and demo-row reveal states are gated behind .reveal-armed', () => {
+  const css = readRepoFile('src/still-space.css');
+  assert.ok(
+    css.includes('.ss.reveal-armed section .secnum'),
+    'the clipped heading state is not gated behind .reveal-armed',
+  );
+  assert.ok(
+    css.includes('.ss.reveal-armed .chat-frame .chat-row {'),
+    'the hidden demo-row state is not gated behind .reveal-armed',
+  );
+  assert.ok(
+    css.includes('.ss.reveal-armed section .secnum, .ss.reveal-armed section h2, .ss.reveal-armed section .sec-sub { clip-path: inset(0 0 100% 0);'),
+    'the armed clipped heading state is missing',
+  );
+  assert.equal(
+    (css.match(/inset\(0 0 100% 0\)/g) ?? []).length,
+    1,
+    'the hidden clip value appears somewhere besides the armed heading rule',
+  );
+  const landing = readRepoFile('src/components/StillSpaceLanding.tsx');
+  assert.ok(
+    landing.includes("root.classList.add('reveal-armed')"),
+    'the landing never arms the reveal',
+  );
+  assert.ok(
+    landing.includes("typeof IntersectionObserver === 'undefined'"),
+    'the landing does not guard the reveal arming on the observer existing',
+  );
+});
+
+test('GT-304: retired-theme classes are gone from index.css', () => {
+  const css = readRepoFile('src/index.css');
+  for (const dead of [
+    '.btn-secondary',
+    '.link-nav',
+    '.card-interactive',
+    '.card-lift',
+    '.chip-toggle',
+    '.focus-ring-brand',
+    '.hero-photo-duotone',
+    '.hero-glow-blue',
+    '.hero-glow-purple',
+    '.dot-grid',
+    '.stage-card',
+    '.bubble-num',
+    '.link-underline',
+    '.accent-ground',
+    '.type-caret',
+    '.hero-glow-breathe',
+    '.chip-pop',
+    '--shadow-stage',
+    '@keyframes chatsuki-caret',
+    '@keyframes chatsuki-breathe',
+    '@keyframes chatsuki-chip-pop',
+  ]) {
+    assert.ok(!css.includes(dead), `index.css still carries the retired rule: ${dead}`);
+  }
+});
+
+test('GT-304: desk.html loads the self-hosted fonts and the warm palette tokens', () => {
+  const desk = readRepoFile('public/desk.html');
+  assert.ok(desk.includes('@font-face'), 'desk.html declares no self-hosted fonts');
+  assert.ok(
+    desk.includes('url("/fonts/fraunces-600.woff2")'),
+    'desk.html does not load the Fraunces display voice',
+  );
+  assert.ok(
+    desk.includes('url("/fonts/jakarta-400.woff2")'),
+    'desk.html does not load the Plus Jakarta Sans text voice',
+  );
+  assert.ok(desk.includes('--paper: #F8F6F1;'), 'desk.html lost the base canvas token');
+  assert.ok(desk.includes('--card: #FAF8F5;'), 'desk.html lost the raised paper token');
+  assert.ok(desk.includes('--ink: #1C1B18;'), 'desk.html lost the ink token');
+  assert.ok(desk.includes('--line: #E2DDD2;'), 'desk.html lost the hairline token');
+  assert.ok(desk.includes('--seal: #B83A2D;'), 'desk.html lost the accent token');
+  assert.ok(
+    desk.includes('font-family: "Plus Jakarta Sans"'),
+    'desk.html body text is not on the product text voice',
   );
 });

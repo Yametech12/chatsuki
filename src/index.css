@@ -202,14 +202,8 @@
      buttons in the hero and demo. */
   --shadow-press: 0 2px 0 0 #983021, 0 14px 28px -12px rgba(28, 27, 24, 0.38);
   --shadow-press-active: 0 0 0 0 #983021, 0 4px 10px -6px rgba(28, 27, 24, 0.3);
-  /* GT-243 stage shadow: the demo's two white instruments sit on the
-     flat accent ground, where a same-hue shadow disappears. The stage
-     shadow is cast in the ink tone instead, so the instruments read
-     as lit objects on a stage rather than panels pasted on a band. */
-  --shadow-stage:
-    0 1px 2px rgba(28, 27, 24, 0.28),
-    0 24px 48px -16px rgba(28, 27, 24, 0.52),
-    0 56px 104px -40px rgba(28, 27, 24, 0.38);
+  /* GT-304: the GT-243 stage shadow token is removed with the
+     stage-card class, its only consumer. */
 
   /* Motion: easing by job */
   --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
@@ -316,20 +310,12 @@
     letter-spacing: var(--tracking-heading);
   }
 
-  /* GT-238 micro-detail: brand selection. White on the deep purple
-     accent fill measures 11.16:1, so selected text stays well past AA. */
+  /* GT-238 micro-detail: brand selection, white on the accent fill.
+     GT-304: the accent-ground selection inversion that used to sit
+     below is removed; no element carries that class. */
   ::selection {
     background-color: var(--color-accent);
     color: var(--color-accent-ink);
-  }
-
-  /* GT-243: on the flat accent grounds (the demo stage, the lead
-     business tile) the default selection would paint accent on accent
-     and vanish. There the selection inverts: deep purple text on a
-     white fill, the same 11.16:1 pairing read the other way. */
-  .accent-ground ::selection {
-    background-color: #FFFFFF;
-    color: var(--color-accent);
   }
 
   /* GT-238 micro-detail: one focus-visible treatment for anything that
@@ -383,86 +369,11 @@
     box-shadow: none;
   }
 
-  .btn-secondary {
-    min-height: var(--spacing-tap-primary);
-    min-width: var(--spacing-tap-min);
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--color-line);
-    background-color: var(--color-card);
-    color: var(--color-ink);
-    font-weight: 500;
-    cursor: pointer;
-    transition-property: border-color, background-color, transform;
-    transition-duration: var(--motion-duration-state);
-    transition-timing-function: var(--ease-press);
-  }
-  .btn-secondary:hover {
-    border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
-    background-color: var(--color-surface);
-  }
-  .btn-secondary:active {
-    transform: translateY(1px) scale(0.98);
-  }
-  .btn-secondary:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--color-canvas), 0 0 0 4px var(--color-accent);
-  }
-  .btn-secondary:disabled {
-    color: var(--color-muted);
-    cursor: not-allowed;
-    transform: none;
-  }
-
-  .link-nav {
-    min-height: var(--spacing-tap-min);
-    min-width: var(--spacing-tap-min);
-    display: inline-flex;
-    align-items: center;
-    border-radius: var(--radius-control);
-    color: var(--color-muted);
-    cursor: pointer;
-    transition-property: color, transform;
-    transition-duration: var(--motion-duration-state);
-    transition-timing-function: var(--ease-press);
-  }
-  .link-nav:hover {
-    color: var(--color-accent);
-  }
-  .link-nav:active {
-    transform: scale(0.98);
-  }
-  .link-nav:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--color-accent);
-  }
-
-  .card-interactive {
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-card);
-    background-color: var(--color-card);
-    box-shadow: var(--shadow-card);
-    transition-property: border-color;
-    transition-duration: var(--motion-duration-state);
-    transition-timing-function: var(--ease-press);
-  }
-  .card-interactive:hover {
-    border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
-  }
-
-  /* GT-233: physical hover lift for cards, desktop pointers only. Touch and
-     keyboard users get the resting state; nothing here moves layout. */
-  .card-lift {
-    transition-property: transform, box-shadow, border-color;
-    transition-duration: var(--motion-duration-state);
-    transition-timing-function: var(--ease-press);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .card-lift:hover {
-      transform: translateY(-3px);
-      box-shadow: var(--shadow-card-raised);
-      border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
-    }
-  }
+  /* GT-304: the retired recipe classes that used to sit here
+     (btn-secondary, link-nav, card-interactive, card-lift) are
+     removed: a grep across src, index.html, and public found zero
+     references to each. The live recipes (btn-primary, field-input,
+     chip and panel classes below) are untouched. */
 
   .field-input {
     min-height: var(--spacing-tap-min);
@@ -483,38 +394,8 @@
     outline: none;
   }
 
-  .chip-toggle {
-    min-height: var(--spacing-tap-min);
-    min-width: var(--spacing-tap-min);
-    border-radius: var(--radius-pill);
-    border: 1px solid transparent;
-    color: var(--color-muted);
-    font-weight: 600;
-    cursor: pointer;
-    transition-property: background-color, border-color, color, transform;
-    transition-duration: var(--motion-duration-state);
-    transition-timing-function: var(--ease-press);
-  }
-  .chip-toggle:hover {
-    color: var(--color-ink);
-  }
-  .chip-toggle:active {
-    transform: scale(0.98);
-  }
-  .chip-toggle:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--color-accent);
-  }
-  .chip-toggle[aria-pressed="true"] {
-    border-color: color-mix(in srgb, var(--color-accent) 65%, transparent);
-    background-color: var(--color-card);
-    color: var(--color-accent);
-  }
-
-  .focus-ring-brand:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--color-accent);
-  }
+  /* GT-304: chip-toggle and focus-ring-brand removed (zero
+     references, same grep as above). */
 
   /* GT-293 Phase C: view-switch mount animation. Animates transform
      and opacity only, so there is zero layout shift. The fill mode
@@ -547,105 +428,17 @@
       color-mix(in srgb, var(--color-brand-deep) 42%, var(--color-line));
   }
 
-  /* GT-242 hero grade: the cafe photo is art-directed into the palette.
-     The filter chain pulls it halfway to grayscale and lifts it for the
-     white field; the flat deep purple layer above it in the hero stack
-     (mix-blend-mode: color) then re-hues what is left, so the photograph
-     reads as a deliberate flat-purple duotone plate instead of a stock
-     photo under a wash. Zero added first-load weight; the JPG is
-     unchanged. */
-  .hero-photo-duotone {
-    filter: grayscale(0.5) contrast(1.05) brightness(1.09) saturate(0.95);
-  }
+  /* GT-304: the retired hero treatment classes that used to sit
+     here (hero-photo-duotone, hero-glow-blue, hero-glow-purple)
+     are removed: zero references anywhere in src, index.html, or
+     public. The Still Space hero carries no photo plate or glow
+     discs, so nothing renders differently. */
 
-  /* GT-238 hero glows, GT-239 flattened: flat brand tint discs softened
-     by a blur filter instead of a radial gradient, one in the mascot's
-     blue and one in its deep purple. Purely decorative; the scrims
-     above them keep text contrast. */
-  .hero-glow-blue {
-    background-color: color-mix(
-      in srgb,
-      var(--color-brand-blue) 16%,
-      transparent
-    );
-    filter: blur(48px);
-  }
-  .hero-glow-purple {
-    background-color: color-mix(
-      in srgb,
-      var(--color-brand-deep) 13%,
-      transparent
-    );
-    filter: blur(48px);
-  }
-
-  /* GT-239 dot grid: a field of small deep purple dots, used masked in
-     section corners as quiet flat geometry from the mascot's palette.
-     Each dot is a solid disc; the pattern is flat. Decorative only;
-     pair with a radial mask so the field dissolves at its edge. */
-  .dot-grid {
-    background-image: radial-gradient(
-      circle,
-      color-mix(in srgb, var(--color-brand-deep) 26%, transparent) 1.5px,
-      transparent 1.6px
-    );
-    background-size: 22px 22px;
-  }
-
-  /* GT-242: the same dot geometry in white, for the demo's purple stage.
-     Decorative only; pair with a radial mask so the field dissolves. */
-  .dot-grid-light {
-    background-image: radial-gradient(
-      circle,
-      rgba(255, 255, 255, 0.22) 1.5px,
-      transparent 1.6px
-    );
-    background-size: 22px 22px;
-  }
-
-  /* GT-243: the demo stage's instrument shadow (see --shadow-stage).
-     The hover rule keeps the stage shadow under the card-lift hover,
-     whose own raised shadow is mixed for white grounds and would wash
-     out on the purple stage. */
-  .stage-card {
-    box-shadow: var(--shadow-stage);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .card-lift.stage-card:hover {
-      box-shadow: var(--shadow-stage);
-    }
-  }
-
-  /* GT-242 bubble numeral: the section and ledger marker drawn from the
-     product's own shape. A filled speech bubble (three generous corners,
-     one tight tail corner, the same tail language as the chat bubbles)
-     carrying a white mono numeral on the flat accent. The marker system
-     for the whole page: sections, ledger rows, and step rails all read
-     their numbers from this one device. */
-  .bubble-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    border-radius: 9px 9px 9px 3px;
-    background-color: var(--color-accent);
-    color: #FFFFFF;
-    font-family: var(--font-mono);
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* GT-242 nav underline: a rule that grows from the left under the
-     label on hover, drawn as an inset shadow so it never shifts layout.
-     Pairs with the hover color change the nav links already carry. */
-  .link-underline {
-    transition-property: color, box-shadow, transform;
-    transition-duration: var(--motion-duration-state);
-    transition-timing-function: var(--ease-press);
-  }
-  .link-underline:hover {
-    box-shadow: inset 0 -2px 0 0 var(--color-accent);
-  }
+  /* GT-304: the retired pattern and marker classes that used to
+     sit here (dot-grid, dot-grid-light, stage-card, bubble-num,
+     link-underline) are removed: zero references anywhere in src,
+     index.html, or public. The stage shadow token went with
+     stage-card, its only consumer. */
 }
 
 .tabular-nums {
@@ -717,27 +510,9 @@
   }
 }
 
-/* Caret while the customer message types in */
-@keyframes chatsuki-caret {
-  0% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.1;
-  }
-}
-
-/* Slow violet breathing behind the hero composition */
-@keyframes chatsuki-breathe {
-  0% {
-    opacity: 0.55;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1.05);
-  }
-}
+/* GT-304: the chatsuki-caret and chatsuki-breathe keyframes are
+   removed with the type-caret and hero-glow-breathe classes, their
+   only consumers. */
 
 /* Sync rows on the confirmation card light up one by one */
 @keyframes chatsuki-row-pop {
@@ -752,18 +527,8 @@
   }
 }
 
-/* Demo step chips pop when they become the current step */
-@keyframes chatsuki-chip-pop {
-  0% {
-    transform: scale(0.88);
-  }
-  55% {
-    transform: scale(1.05);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
+/* GT-304: the chatsuki-chip-pop keyframes are removed with the
+   chip-pop class, their only consumer. */
 
 /* GT-251: idle bob for the floating chat button mark */
 @keyframes chatsuki-mark-bob {
@@ -858,24 +623,8 @@
     animation: chatsuki-typing-dot 450ms var(--ease-editorial) infinite alternate;
   }
 
-  .type-caret {
-    display: inline-block;
-    width: 2px;
-    height: 1em;
-    margin-left: 2px;
-    vertical-align: -0.15em;
-    background-color: var(--color-accent);
-    animation: chatsuki-caret 450ms var(--ease-editorial) infinite alternate;
-  }
-
-  .hero-glow-breathe {
-    transform-origin: 55% 45%;
-    animation: chatsuki-breathe 7000ms var(--ease-breathe) infinite alternate;
-  }
-
-  .chip-pop {
-    animation: chatsuki-chip-pop 260ms var(--ease-editorial) both;
-  }
+  /* GT-304: the type-caret, hero-glow-breathe, and chip-pop rules
+     are removed (zero references; their keyframes went with them). */
 
   .mark-bob {
     animation: chatsuki-mark-bob 3000ms ease-in-out infinite;

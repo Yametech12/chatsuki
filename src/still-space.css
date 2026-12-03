@@ -521,11 +521,16 @@
 .ss .foot-signoff p { font-family: var(--font-display); font-weight: 500; font-size: 22px; }
 @keyframes riseIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 /* Section headers reveal as a curtain: a named reveal system, not a
-   fade-up. The clip opens downward while the header settles 10px. */
-.ss section .secnum, .ss section h2, .ss section .sec-sub { clip-path: inset(0 0 100% 0); transform: translateY(10px); transition: clip-path 0.7s var(--ease-out), transform 0.7s var(--ease-out); }
+   fade-up. The clip opens downward while the header settles 10px.
+   GT-304: the reveal is progressive enhancement. The clipped initial
+   state applies only under .reveal-armed, a class the landing adds
+   from its effect only when IntersectionObserver exists. Without JS
+   or without the observer, no class is added and the headings stand
+   visible; the curtain only enhances a page that can run it. */
+.ss.reveal-armed section .secnum, .ss.reveal-armed section h2, .ss.reveal-armed section .sec-sub { clip-path: inset(0 0 100% 0); transform: translateY(10px); transition: clip-path 0.7s var(--ease-out), transform 0.7s var(--ease-out); }
 .ss section h2 { transition-delay: 70ms; }
 .ss section .sec-sub { transition-delay: 150ms; }
-.ss section.in-view .secnum, .ss section.in-view h2, .ss section.in-view .sec-sub { clip-path: inset(0 0 0% 0); transform: translateY(0); }
+.ss.reveal-armed section.in-view .secnum, .ss.reveal-armed section.in-view h2, .ss.reveal-armed section.in-view .sec-sub { clip-path: inset(0 0 0% 0); transform: translateY(0); }
 .ss, .ss .bubble, .ss .chat-frame { transition: background-color 0.4s var(--ease-soft), color 0.4s var(--ease-soft), border-color 0.4s var(--ease-soft); }
 .ss .card { transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-soft), background-color 0.4s var(--ease-soft), color 0.4s var(--ease-soft), border-color 0.4s var(--ease-soft); }
 .ss .chat-head { font-family: var(--font-label); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--indigo); margin-bottom: 28px; padding-bottom: 16px; border-bottom: 1px solid var(--hairline); }
@@ -533,16 +538,19 @@
 /* GT-301: the privacy line under the demo's Lead captured note,
    muted like the demo's own caption. */
 .ss .privacy-line { max-width: 680px; margin: 8px 0 0; font-size: 13px; color: var(--ink); opacity: 0.70; }
-.ss .chat-frame .chat-row { opacity: 0; transform: translateY(12px); transition: opacity 0.5s var(--ease-soft), transform 0.5s var(--ease-out); }
-.ss .chat-frame.in-view .chat-row { opacity: 1; transform: translateY(0); }
-.ss .chat-frame.in-view .chat-row:nth-child(2) { transition-delay: 120ms; }
-.ss .chat-frame.in-view .chat-row:nth-child(3) { transition-delay: 240ms; }
-.ss .chat-frame.in-view .chat-row:nth-child(4) { transition-delay: 360ms; }
-.ss .chat-frame.in-view .chat-row:nth-child(5) { transition-delay: 480ms; }
-.ss .chat-frame.in-view .chat-row:nth-child(6) { transition-delay: 600ms; }
-.ss .chat-frame.in-view .chat-row:nth-child(7) { transition-delay: 720ms; }
-.ss .chat-frame .chat-row:last-of-type .bubble { opacity: 0; transition: opacity 0.4s var(--ease-soft); }
-.ss .chat-frame .chat-row:last-of-type.typed .bubble { opacity: 1; }
+/* GT-304: the demo rows share the headings' fail-safe. Their hidden
+   initial state also applies only under .reveal-armed, so a page
+   without the observer shows the full conversation at rest. */
+.ss.reveal-armed .chat-frame .chat-row { opacity: 0; transform: translateY(12px); transition: opacity 0.5s var(--ease-soft), transform 0.5s var(--ease-out); }
+.ss.reveal-armed .chat-frame.in-view .chat-row { opacity: 1; transform: translateY(0); }
+.ss.reveal-armed .chat-frame.in-view .chat-row:nth-child(2) { transition-delay: 120ms; }
+.ss.reveal-armed .chat-frame.in-view .chat-row:nth-child(3) { transition-delay: 240ms; }
+.ss.reveal-armed .chat-frame.in-view .chat-row:nth-child(4) { transition-delay: 360ms; }
+.ss.reveal-armed .chat-frame.in-view .chat-row:nth-child(5) { transition-delay: 480ms; }
+.ss.reveal-armed .chat-frame.in-view .chat-row:nth-child(6) { transition-delay: 600ms; }
+.ss.reveal-armed .chat-frame.in-view .chat-row:nth-child(7) { transition-delay: 720ms; }
+.ss.reveal-armed .chat-frame .chat-row:last-of-type .bubble { opacity: 0; transition: opacity 0.4s var(--ease-soft); }
+.ss.reveal-armed .chat-frame .chat-row:last-of-type.typed .bubble { opacity: 1; }
 .ss .chat-row.typed .typing { display: none; }
 .ss .typing { margin-bottom: 6px; }
 .ss .typing span { background: var(--seal); opacity: 0.35; border-radius: 50%; display: inline-block; width: 6px; height: 6px; margin-right: 4px; animation: typingDot 0.9s var(--ease-loop) infinite; }
@@ -625,7 +633,12 @@
      wordmark plus the TL labels would overrun the 375px rail,
      while the tile alone keeps both languages clean. */
   .ss header .wordmark { font-size: 18px; gap: 6px; }
-  .ss header .wordmark .wordmark-text { display: none; }
+  /* GT-304: the wordmark text stays visible on phones. The GT-277
+     step-out answered the two-language pill labels crowding the
+     rail; the language toggle is gone and the site is English
+     only, so the row fits with the name in. Measured at 360px and
+     390px: tile, wordmark, Log in, and the demo CTA hold the 65px
+     bar with no horizontal overflow (GT-304 report). */
   .ss .nav-toggles { margin-left: auto; gap: 4px; flex-wrap: nowrap; }
   .ss .toggle-btn.utility-pill { min-height: 44px; padding: 0 8px; font-size: 12px; }
   .ss .nav-divider { display: none; }
@@ -636,8 +649,15 @@
   .ss .foot-signoff { margin-top: 40px; }
   .ss .nav-toggles .nav-cta-btn { height: 44px; padding: 0 10px; font-size: 12px; }
   .ss .nav-cta-btn .nav-cta-arrow { display: none; }
-  .ss .hero-cta { flex-direction: column; align-items: stretch; }
-  .ss .hero-cta .btn { text-align: center; }
+  /* GT-304: the phone hero CTAs sit in a row, the same layout as
+     every wider width, instead of the GT-289 stretched column.
+     The buttons keep their centered labels and take a tighter
+     horizontal padding so the row fits the 360px rail: measured,
+     the row ends at x=274 on a 360px viewport, clear of the chat
+     launcher's left edge (x=288) at any viewport height, and the
+     row's bottom clears the launcher band at the 740px reference
+     height. This retires the 72px launcher-lane indent below. */
+  .ss .hero-cta .btn { text-align: center; padding: 13px 18px; }
   /* GT-289 (B4): at 360px the fixed chat launcher (bottom 20px,
      56px box) covered 48 x 52.8px of the hero primary CTA, whose
      bottom sat at 722.4px in a 740px viewport. The launcher stays
@@ -649,20 +669,13 @@
   .ss #hero { padding-top: 20px; }
   .ss .hero .eyebrow { margin-bottom: 14px; }
   .ss .hero-sub { margin-bottom: 18px; }
-  /* GT-289 (R1): the B4 trim moved both hero CTAs up 68px, which
-     cleared the primary CTA at 360px but put the secondary See
-     pricing CTA (top 670.4, bottom 725.6) inside the launcher band
-     (top 664, bottom 720): a 48 x 49.6px cover. No vertical move
-     answers it: the CTA gap holds only 16px of the 61.6px needed,
-     a further 42px of sane trim still leaves a 19.6px cover, and
-     every raised launcher offset covers the primary CTA or the
-     hero-sub instead. So the CTA column reserves the launcher
-     lane on phones: 72px of right padding (the launcher's 56px
-     box plus its 16px right offset) ends both buttons 24px clear
-     of the launcher's left edge at every phone width, whatever
-     the viewport height. Stack order, spacing rhythm, type, and
-     the launcher itself are untouched. */
-  .ss .hero-cta { padding-right: 72px; }
+  /* GT-289 (R1) retired by GT-304: the 72px launcher-lane indent
+     that sat here is gone. In the column layout it was the only
+     answer to the launcher covering the secondary CTA; in the
+     GT-304 row layout above, the buttons end 14px clear of the
+     launcher's left edge at 360px, so no lane needs reserving and
+     the buttons keep their designed width. The B4 spacing trims
+     above stay exactly as they were. */
   .ss .chat-frame { padding: 28px 20px 24px; }
   .ss .mascot-wrap { width: 48px; height: 64px; }
   .ss .mascot { width: 48px; height: 48px; }

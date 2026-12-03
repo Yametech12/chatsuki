@@ -135,6 +135,13 @@ export function StillSpaceLanding({
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
+    /* GT-304: the reveal is progressive enhancement. The clipped and
+       hidden initial states in still-space.css apply only under
+       .reveal-armed, added here, and only when the observer exists.
+       Without IntersectionObserver nothing is armed and every heading
+       and chat row simply stands visible. */
+    if (typeof IntersectionObserver === 'undefined') return;
+    root.classList.add('reveal-armed');
     const revealObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -173,6 +180,7 @@ export function StillSpaceLanding({
     return () => {
       revealObserver.disconnect();
       if (mascotObserver) mascotObserver.disconnect();
+      root.classList.remove('reveal-armed');
     };
   }, []);
 
