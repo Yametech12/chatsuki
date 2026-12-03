@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import * as serverFacts from './businessFacts';
-import * as canonicalFacts from '../src/lib/businessFacts';
+import * as canonicalFacts from './businessFacts';
+import * as serverFacts from '../../api/_businessFacts';
 
 /*
   GT-306: the sync guarantee for the shared business facts. The
   serverless bundle under api/ cannot import from src/, so
-  api/businessFacts.ts mirrors src/lib/businessFacts.ts. This test
+  api/_businessFacts.ts mirrors src/lib/businessFacts.ts. This test
   fails loudly if the two ever drift, and pins the published values
   themselves so an accidental edit to a price is a red suite, not a
-  silent copy change.
+  silent copy change. The test lives on the src side so the api/
+  directory gains no extra file (the plan caps serverless functions
+  per deployment).
 */
 
 describe('GT-306: business facts mirror stays in sync', () => {

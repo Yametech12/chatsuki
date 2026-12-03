@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test api/chat.test.ts api/desk.test.ts api/messenger.test.ts api/messenger-phase2.test.ts api/pilot.test.ts api/businessFacts.test.ts src/utils/demoBot.test.ts src/utils/siteBot.test.ts src/utils/chatClient.test.ts src/lib/supabaseClient.test.ts src/lib/authGuard.test.ts src/lib/data.test.ts src/lib/dashboardModel.test.ts src/lib/deskSlug.test.ts src/lib/leadDelivery.test.ts src/lib/orderDelivery.test.ts src/lib/brandAssets.test.ts src/lib/responsiveFixes.test.ts src/lib/phase2.test.ts src/lib/interactions.test.ts"
+    "test": "tsx --test api/chat.test.ts api/desk.test.ts api/messenger.test.ts api/messenger-phase2.test.ts api/pilot.test.ts src/lib/businessFacts.test.ts src/utils/demoBot.test.ts src/utils/siteBot.test.ts src/utils/chatClient.test.ts src/lib/supabaseClient.test.ts src/lib/authGuard.test.ts src/lib/data.test.ts src/lib/dashboardModel.test.ts src/lib/deskSlug.test.ts src/lib/leadDelivery.test.ts src/lib/orderDelivery.test.ts src/lib/brandAssets.test.ts src/lib/responsiveFixes.test.ts src/lib/phase2.test.ts src/lib/interactions.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

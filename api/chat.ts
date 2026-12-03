@@ -42,7 +42,7 @@ import {
   SUPPORT_EMAIL,
   formatPeso,
   formatPesoNumber,
-} from './businessFacts.js';
+} from './_businessFacts.js';
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -290,7 +290,7 @@ export async function checkDurableThrottle(
 }
 
 /*
-  GT-306: the figures come from api/businessFacts.ts, the server
+  GT-306: the figures come from api/_businessFacts.ts, the server
   mirror of the canonical src/lib/businessFacts.ts, so this block
   and every other surface quote the same numbers.
 */

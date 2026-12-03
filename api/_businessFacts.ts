@@ -4,8 +4,11 @@
   The canonical file is src/lib/businessFacts.ts. The Vercel
   serverless bundle under api/ cannot import from src/, so the values
   are mirrored here for api/chat.ts and friends. A test
-  (api/businessFacts.test.ts) asserts both modules export identical
-  values, so editing one without the other fails the suite loudly.
+  (src/lib/businessFacts.test.ts) asserts both modules export
+  identical values, so editing one without the other fails the suite
+  loudly. The underscore prefix keeps this module from being counted
+  as a serverless function (the Hobby plan caps a deployment at 12);
+  it is a library file, never an endpoint.
 
   These values must also match the CHECK values in
   database/008_orders.sql and database/013_orders_spam_hardening.sql

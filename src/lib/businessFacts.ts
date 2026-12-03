@@ -6,10 +6,11 @@
   landing page, the site bot, the widget order flow, and the API.
 
   SYNC CONTRACT: these values must match
-  - api/businessFacts.ts, the mirrored server copy (the Vercel
-    serverless bundle cannot import from src/). A test asserts the
-    two modules export identical values; editing one without the
-    other fails the suite loudly.
+  - api/_businessFacts.ts, the mirrored server copy (the Vercel
+    serverless bundle cannot import from src/; the underscore prefix
+    keeps the mirror from counting against the plan's serverless
+    function cap). A test asserts the two modules export identical
+    values; editing one without the other fails the suite loudly.
   - The CHECK values written into the orders policies in
     database/008_orders.sql and database/013_orders_spam_hardening.sql
     (pilot plan_price 5500 with deposit_due 2750; regular plan_price
