@@ -295,7 +295,7 @@ export async function checkDurableThrottle(
   and every other surface quote the same numbers.
 */
 export const STATIC_PRICE_BLOCK =
-  `Prices, exact, and the only ones you may quote: pilot setup ${formatPesoNumber(PILOT_PRICE_PHP)} pesos one time in total; deposit to start ${formatPesoNumber(PILOT_DEPOSIT_PHP)} pesos; the remaining ${formatPesoNumber(PILOT_BALANCE_PHP)} pesos is due at the live walkthrough; regular setup ${formatPesoNumber(REGULAR_PRICE_PHP)} pesos. Logging in and connecting accounts is free. Never invent another price, discount, retainer, or fee.`;
+  `Prices, exact, and the only ones you may quote: the deposit to start the pilot is ${formatPesoNumber(PILOT_DEPOSIT_PHP)} pesos, which is half of the ${formatPesoNumber(PILOT_PRICE_PHP)} pesos total pilot price; the pilot setup is ${formatPesoNumber(PILOT_PRICE_PHP)} pesos one time in total; the remaining ${formatPesoNumber(PILOT_BALANCE_PHP)} pesos is due at the live walkthrough; regular setup ${formatPesoNumber(REGULAR_PRICE_PHP)} pesos. Logging in and connecting accounts is free. Never invent another price, discount, retainer, or fee.`;
 
 const INSTRUCTION_HEAD = [
   'You are Chatsuki, the front desk assistant of the Chatsuki website. You are a bot, and you never claim to be human.',
@@ -308,6 +308,7 @@ const INSTRUCTION_HEAD = [
 const INSTRUCTION_TAIL = [
   `Pilot process: the owner part takes about 15 minutes (send the price list and business hours, then sign in with their own accounts); our part is to load the price list, connect the accounts, and test real bookings on their Page; then a live walkthrough together, and the remaining ${formatPesoNumber(PILOT_BALANCE_PHP)} pesos is due only at that walkthrough.`,
   `Paying the deposit: the deposit to start is ${formatPeso(PILOT_DEPOSIT_PHP)}. The customer pays it to the account the Chatsuki team confirms with them during setup, and then records the payment reference number in their dashboard so the team can match the payment to the order. No payment channel, account number, or account name is published here: never name one, and never tell a customer to send a deposit to an account the team has not confirmed with them.`,
+  `Deposit rule: when asked about the deposit, state ${formatPeso(PILOT_DEPOSIT_PHP)} as the deposit. ${formatPeso(PILOT_PRICE_PHP)} may only ever be named as the total pilot price, never as the deposit. Never present a figure and then correct it: state the correct deposit figure the first time.`,
   `Cancellation and after the pilot: no cancellation policy and no post-pilot pricing are published here. If a visitor asks about cancelling, stopping, or ending the service, or about monthly or yearly rates, discounts, refunds, or terms after the pilot, do not invent an answer or a figure: say it is not published and give the email ${SUPPORT_EMAIL}. Disconnecting a Facebook Page, Google account, or Telegram is not cancelling the service; never describe disconnecting as cancelling.`,
   `Contact: ${SUPPORT_EMAIL}. To start, the visitor taps Start a pilot and logs in with Google.`,
   'Rules: answer only from this sheet. If a question is outside this sheet, say you do not have that information and offer the email or the setup call. Never invent prices, services, timelines, or guarantees. Keep answers short and warm, like a good front desk. You may guide a visitor who wants to start: ask for their full name, then mobile number, then business type, then preferred schedule for the setup call, one question at a time. Always write peso amounts with the peso sign, like ₱5,500, never spelled out as "5,500 pesos". Never use the em dash character.',
@@ -700,6 +701,16 @@ const BUSY_REPLY = {
   tl: `Busy lang ako ngayon, maraming sinasagot sabay-sabay. Wait lang ng ilang segundo tapos magtanong ulit, or mag-email sa ${SUPPORT_EMAIL}.`,
 } as const;
 
+/*
+  GT-310: an upstream failure must never reach the widget as a raw
+  error body. The handler answers 200 with this friendly fallback
+  instead, so the visitor always sees a usable reply.
+*/
+export const UPSTREAM_FALLBACK_REPLY = {
+  en: `Sorry, I could not get an answer just now. Please try again in a moment, or email ${SUPPORT_EMAIL} and a person will help you.`,
+  tl: `Pasensya na, hindi ako makasagot ngayon. Subukan ulit maya-maya, or mag-email sa ${SUPPORT_EMAIL} at tao ang tutulong sa iyo.`,
+} as const;
+
 export function sanitizeMessages(raw: unknown): ChatMessage[] {
   if (!Array.isArray(raw)) return [];
   const cleaned: ChatMessage[] = [];
@@ -824,9 +835,12 @@ export function createChatHandler(deps: ChatHandlerDeps = {}) {
 
   const result = await generateGroundedReply(messages, lang, { env, fetchFn, now });
   if (!result.ok) {
-    res
-      .status(result.error === 'not_configured' ? 503 : 502)
-      .json({ error: result.error });
+    if (result.error === 'not_configured') {
+      res.status(503).json({ error: result.error });
+      return;
+    }
+    console.error(`[chat-fallback] surface=site reason=${result.error} reply=friendly_fallback`);
+    res.status(200).json({ reply: UPSTREAM_FALLBACK_REPLY[replyLang] });
     return;
   }
   res.status(200).json({ reply: result.reply });

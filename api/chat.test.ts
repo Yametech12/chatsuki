@@ -98,6 +98,26 @@ describe('GT-257 Phase 1: pricing clarity and grounding in the Gemini instructio
     assert.ok(STATIC_PRICE_BLOCK.includes('regular setup 12,000 pesos'));
   });
 
+  it('GT-310: static block states the deposit first, as half of the total pilot price', () => {
+    assert.ok(
+      STATIC_PRICE_BLOCK.includes(
+        'the deposit to start the pilot is 2,750 pesos, which is half of the 5,500 pesos total pilot price',
+      ),
+    );
+    assert.ok(
+      STATIC_PRICE_BLOCK.indexOf('the deposit to start the pilot is 2,750 pesos') <
+        STATIC_PRICE_BLOCK.indexOf('5,500 pesos one time in total'),
+      'the deposit figure must be stated before the total is named as a one-time price',
+    );
+  });
+
+  it('GT-310: instruction pins the deposit rule, 5,500 is only ever the total', () => {
+    const instruction = buildSystemInstruction(STATIC_PRICE_BLOCK);
+    assert.ok(instruction.includes('Deposit rule: when asked about the deposit, state ₱2,750 as the deposit'));
+    assert.ok(instruction.includes('₱5,500 may only ever be named as the total pilot price, never as the deposit'));
+    assert.ok(instruction.includes('Never present a figure and then correct it'));
+  });
+
   it('instruction routes cancellation and post-pilot pricing to the email, unpublished', () => {
     const instruction = buildSystemInstruction(STATIC_PRICE_BLOCK);
     assert.ok(instruction.includes('no post-pilot pricing are published'));
@@ -146,7 +166,7 @@ describe('GT-257 Phase 1: upstream deadlines', () => {
     assert.ok(elapsed < 3000, `expected a fast cut, took ${elapsed}ms`);
   });
 
-  it('the handler cuts a hung Gemini call at the upstream deadline and answers 502', async () => {
+  it('the handler cuts a hung Gemini call at the upstream deadline and answers a friendly fallback', async () => {
     let aborted = false;
     const hanging = (_url: string, init?: { signal?: AbortSignal }) =>
       new Promise<never>((_resolve, reject) => {
@@ -181,8 +201,11 @@ describe('GT-257 Phase 1: upstream deadlines', () => {
     );
     const elapsed = Date.now() - started;
     assert.equal(aborted, true);
-    assert.equal(statusCode, 502);
-    assert.deepEqual(payload, { error: 'upstream' });
+    assert.equal(statusCode, 200);
+    assert.deepEqual(payload, {
+      reply:
+        'Sorry, I could not get an answer just now. Please try again in a moment, or email epimetheus.support@gmail.com and a person will help you.',
+    });
     assert.ok(
       elapsed >= UPSTREAM_TIMEOUT_MS - 500 && elapsed < UPSTREAM_TIMEOUT_MS + 5000,
       `expected the cut near ${UPSTREAM_TIMEOUT_MS}ms, took ${elapsed}ms`,
@@ -391,7 +414,7 @@ describe('GT-294: website handler grounding regression (live incident 2026-12-02
       res,
     );
     assert.equal(statusCode, 200);
-    assert.ok(sentInstruction.includes('pilot setup 5,500 pesos one time in total'));
+    assert.ok(sentInstruction.includes('pilot setup is 5,500 pesos one time in total'));
     assert.ok(sentInstruction.includes('regular setup 12,000 pesos'));
     assert.equal(sentInstruction.includes('Ball'), false);
   });
@@ -1240,7 +1263,13 @@ describe('GT-306: structured failure logging', () => {
         },
         res,
       );
-      assert.equal(box.code, 502);
+      assert.equal(box.code, 200);
+      const payload = box.payload as { reply?: unknown; error?: unknown };
+      assert.equal(payload.error, undefined, 'no raw error body may reach the widget');
+      assert.equal(typeof payload.reply, 'string');
+      assert.ok((payload.reply as string).includes('epimetheus.support@gmail.com'));
+      const fallbackLine = cap.lines.find((l) => l.startsWith('[chat-fallback]'));
+      assert.ok(fallbackLine, `expected a [chat-fallback] line, got: ${cap.lines.join(' | ')}`);
       const line = cap.lines.find((l) => l.startsWith('[chat-upstream]'));
       assert.ok(line, `expected a [chat-upstream] line, got: ${cap.lines.join(' | ')}`);
       assert.ok(line.includes('model=test-model'));
@@ -1276,6 +1305,36 @@ describe('GT-306: structured failure logging', () => {
     } finally {
       cap.restore();
     }
+  });
+
+  it('GT-310: a mocked empty upstream reply yields the friendly fallback with no raw error body', async () => {
+    const fetchFn = async (url: string) => {
+      if (url.includes('generativelanguage.googleapis.com')) {
+        return { ok: true, status: 200, json: async () => ({ candidates: [] }) };
+      }
+      return { ok: false, status: 404, json: async () => null };
+    };
+    const handler = createChatHandler({
+      fetchFn: fetchFn as never,
+      env: { GEMINI_API_KEY: 'test-key' },
+    });
+    const { box, res } = makeRes();
+    await handler(
+      {
+        method: 'POST',
+        headers: {},
+        body: {
+          messages: [{ role: 'user', text: 'How much is the deposit?' }],
+          lang: 'tl',
+        },
+      },
+      res,
+    );
+    assert.equal(box.code, 200);
+    const payload = box.payload as { reply?: unknown; error?: unknown };
+    assert.equal(payload.error, undefined);
+    assert.equal(typeof payload.reply, 'string');
+    assert.ok((payload.reply as string).includes('epimetheus.support@gmail.com'));
   });
 
   it('the system instruction carries the grounded deposit payment answer', () => {
