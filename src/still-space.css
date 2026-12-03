@@ -465,6 +465,11 @@
 .ss .card .price-figure { font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; font-size: clamp(2rem, 1.5rem + 1.6vw, 2.5rem); line-height: 1.1; margin: 16px 0 4px; }
 .ss .card .price-kind { font-family: var(--font-label); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--indigo); margin-bottom: 20px; }
 .ss .card p { margin-bottom: 28px; }
+/* GT-301: the Pilot card's What you get list, a plain list in the
+   card's own type scale; spacing only, no rules or markers added. */
+.ss .card .price-list { margin: 0 0 28px; padding-left: 20px; font-size: 15px; line-height: 1.55; }
+.ss .card .price-list li { margin-bottom: 8px; }
+.ss .card .price-list li:last-child { margin-bottom: 0; }
 .ss .card .btn { width: 100%; text-align: center; margin-top: auto; }
 /* GT-287: FAQ section, same Still Space language as the steps and
    cards above (spacing separates items; no divider hairlines). */
@@ -525,6 +530,9 @@
 .ss .card { transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-soft), background-color 0.4s var(--ease-soft), color 0.4s var(--ease-soft), border-color 0.4s var(--ease-soft); }
 .ss .chat-head { font-family: var(--font-label); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--indigo); margin-bottom: 28px; padding-bottom: 16px; border-bottom: 1px solid var(--hairline); }
 .ss .lead-note { max-width: 680px; margin: 20px 0 0; font-size: 14px; color: var(--indigo); }
+/* GT-301: the privacy line under the demo's Lead captured note,
+   muted like the demo's own caption. */
+.ss .privacy-line { max-width: 680px; margin: 8px 0 0; font-size: 13px; color: var(--ink); opacity: 0.70; }
 .ss .chat-frame .chat-row { opacity: 0; transform: translateY(12px); transition: opacity 0.5s var(--ease-soft), transform 0.5s var(--ease-out); }
 .ss .chat-frame.in-view .chat-row { opacity: 1; transform: translateY(0); }
 .ss .chat-frame.in-view .chat-row:nth-child(2) { transition-delay: 120ms; }

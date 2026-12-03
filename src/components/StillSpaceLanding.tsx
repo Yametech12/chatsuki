@@ -62,12 +62,18 @@ const strings: Record<'en', Record<string, string>> = {
     bubble6: 'Thank you, Ana. Your table for two tomorrow at 6 is booked. See you then.',
     chatCaption: 'Demo conversation. Kape Kalma is a fictional café inside this demo.',
     leadNote: 'Lead captured: Ana Santos, table for two, tomorrow 6pm. Ready in your dashboard.',
+    privacyLine: 'Names, contact details, and booking details are saved to the business dashboard for follow-up.',
     pricingHead: 'Pricing',
     pricingSub: 'Pay once. No monthly fee. Pick where to start.',
     priceDesc1: 'Page connected, hours, prices, and bookings loaded, dashboard ready, at the pilot price.',
+    pilotGet1: 'Facebook Page connected for you',
+    pilotGet2: 'Your hours, prices, and bookings loaded',
+    pilotGet3: 'Answering on Messenger the same day',
+    pilotGet4: 'Dashboard ready for your leads and bookings',
+    pilotGet5: 'Live walkthrough included, once it is replying on your Page',
     priceDesc2: 'Pay the deposit now to hold your pilot slot. The remaining ₱2,750 is due only at the live walkthrough, once you have seen the bot replying on your Page.',
     priceDesc3: 'The same setup as the pilot, at the regular price: Page connected, hours, prices, and bookings loaded, dashboard ready, paid once in full.',
-    priceCta1: 'Start with the pilot', priceCta2: 'Reserve my slot', priceCta3: 'Book regular setup',
+    priceCta1: 'Start the ₱5,500 pilot', priceCta2: 'Reserve my slot', priceCta3: 'Book regular setup',
     faqHead: 'Frequently asked questions',
     faqSub: 'Short answers on what Chatsuki is, what it costs, and how to start.',
     faqQ1: 'What is Chatsuki?',
@@ -75,7 +81,7 @@ const strings: Record<'en', Record<string, string>> = {
     faqQ2: 'How much does it cost?',
     faqA2: 'The Pilot is ₱5,500 one-time. You can hold a pilot slot with a ₱2,750 deposit. The Regular setup is ₱12,000 one-time.',
     faqQ3: 'How do I start?',
-    faqA3: 'Use the pilot buttons on this page or the Log in button at the top. Those buttons take you to the login and pilot signup already on this page.',
+    faqA3: 'Use the Start the ₱5,500 pilot button in Pricing, or the Log in button at the top. Both open the sign-in and pilot signup.',
     faqQ4: 'What is the free web desk?',
     faqA4: 'Each business also gets a free web desk: a page in the browser where customers can chat with the business front desk, alongside Messenger.',
     faqQ5: 'How do payments and refunds work?',
@@ -378,6 +384,7 @@ export function StillSpaceLanding({
               <p className="chat-caption">{t.chatCaption}</p>
             </div>
             <p className="lead-note">{t.leadNote}</p>
+            <p className="privacy-line">{t.privacyLine}</p>
             <div className="demo-cta">
               <a className="btn btn-solid" href="#pricing">
                 {t.demoCta}
@@ -399,6 +406,13 @@ export function StillSpaceLanding({
                 <p className="price-figure">₱5,500</p>
                 <p className="price-kind">one-time</p>
                 <p>{t.priceDesc1}</p>
+                <ul className="price-list">
+                  <li>{t.pilotGet1}</li>
+                  <li>{t.pilotGet2}</li>
+                  <li>{t.pilotGet3}</li>
+                  <li>{t.pilotGet4}</li>
+                  <li>{t.pilotGet5}</li>
+                </ul>
                 <button className="btn btn-solid" type="button" onClick={() => onStartPilot('pilot')}>
                   {t.priceCta1}
                 </button>
