@@ -27,6 +27,7 @@ import {
 } from '../utils/chatClient';
 import { deliverLead, canOfferOrder } from '../lib/leadDelivery';
 import { deliverOrder } from '../lib/orderDelivery';
+import { supabaseClient } from '../lib/supabaseClient';
 
 interface ChatWidgetProps {
   copy: SiteCopy['widget'];
@@ -357,7 +358,23 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
   };
 
   const confirmOrder = async (order: OrderData) => {
-    const delivery = await deliverOrder(leadData, order);
+    /*
+      GT-308: when a Supabase session exists, the order carries
+      the signed-in user's id (the insert then runs under the
+      authenticated role and the 017 owner policy), so the order
+      shows up in that owner's own deposit panel. Signed out, the
+      flow is exactly as before and no owner_id is sent.
+    */
+    let ownerId: string | null = null;
+    if (supabaseClient) {
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        ownerId = data.session?.user.id ?? null;
+      } catch {
+        ownerId = null;
+      }
+    }
+    const delivery = await deliverOrder(leadData, order, undefined, ownerId);
     pushBot(buildOrderOutcome(copy.order, delivery));
     setOrderStep(null);
     setLeadDone(true);

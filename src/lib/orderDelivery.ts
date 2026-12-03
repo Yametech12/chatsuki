@@ -41,6 +41,16 @@ export interface OrderRow {
   deposit_due: number | null;
   status: string;
   source: string;
+  /*
+    GT-308: present only when the order is placed with a signed-in
+    session. The key stays absent (not null) on the signed-out
+    flow, so the anonymous insert keeps exactly the shape it has
+    always sent and the 017 anon policy (owner_id must be NULL)
+    is satisfied either way. A signed-in insert runs under the
+    authenticated role, whose 017 policy requires owner_id to
+    equal the caller's own user id.
+  */
+  owner_id?: string;
 }
 
 export const PLAN_PRICING: Record<OrderPlan, { planPrice: number; depositDue: number | null }> = {
@@ -89,10 +99,14 @@ function cleanMobile(value: string | undefined): string | null {
   return cleaned.length < MOBILE_MIN ? null : cleaned;
 }
 
-export function buildOrderRow(lead: LeadData, order: OrderData): OrderRow {
+export function buildOrderRow(
+  lead: LeadData,
+  order: OrderData,
+  ownerId?: string | null,
+): OrderRow {
   const plan: OrderPlan = order.plan ?? 'pilot';
   const pricing = PLAN_PRICING[plan];
-  return {
+  const row: OrderRow = {
     contact_name: capText(lead.name, CONTACT_NAME_MAX),
     mobile: cleanMobile(lead.mobile),
     business_name: capText(order.businessName, BUSINESS_NAME_MAX),
@@ -103,18 +117,25 @@ export function buildOrderRow(lead: LeadData, order: OrderData): OrderRow {
     status: 'new',
     source: 'site-order-intake',
   };
+  if (ownerId) {
+    row.owner_id = ownerId;
+  }
+  return row;
 }
 
 export async function deliverOrder(
   lead: LeadData,
   order: OrderData,
   client: OrderInsertClient | null = supabaseClient,
+  ownerId?: string | null,
 ): Promise<OrderDeliveryOutcome> {
   if (!client) {
     return 'not-sent';
   }
   try {
-    const { error } = await client.from('orders').insert(buildOrderRow(lead, order));
+    const { error } = await client
+      .from('orders')
+      .insert(buildOrderRow(lead, order, ownerId));
     return error ? 'not-sent' : 'sent';
   } catch {
     return 'not-sent';

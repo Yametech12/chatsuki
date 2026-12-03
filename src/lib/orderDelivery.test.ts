@@ -81,6 +81,27 @@ test('deliverOrder reports sent when the insert succeeds, with the full row', as
   assert.deepEqual(calls[0]?.row, buildOrderRow(LEAD, PILOT));
 });
 
+test('GT-308: buildOrderRow carries owner_id only when a session owner is given', () => {
+  const signedOut = buildOrderRow(LEAD, PILOT);
+  assert.equal('owner_id' in signedOut, false);
+  const signedIn = buildOrderRow(LEAD, PILOT, 'user-42');
+  assert.equal(signedIn.owner_id, 'user-42');
+  /* The rest of the row is identical, so the 017 policies see the
+     same validated shape on both paths. */
+  assert.equal(signedIn.plan_price, 5500);
+  assert.equal(signedIn.deposit_due, 2750);
+  assert.equal(signedIn.status, 'new');
+  assert.equal(signedIn.source, 'site-order-intake');
+});
+
+test('GT-308: deliverOrder passes the session owner id into the inserted row', async () => {
+  const { client, calls } = fakeClient(null);
+  const outcome = await deliverOrder(LEAD, PILOT, client, 'user-42');
+  assert.equal(outcome, 'sent');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0]?.row.owner_id, 'user-42');
+});
+
 test('deliverOrder reports not-sent when the insert returns an error', async () => {
   const { client } = fakeClient({ code: '42501', message: 'permission denied' });
   assert.equal(await deliverOrder(LEAD, REGULAR, client), 'not-sent');

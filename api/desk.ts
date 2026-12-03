@@ -213,7 +213,21 @@ const MONTH_NAME_PATTERN =
   colon, or a month name), and Date.parse must succeed. Plain free
   text such as "tomorrow 6pm" or "Friday evening" returns null, so
   no slot is ever invented from words a human still has to confirm.
+
+  GT-308: a timezone-less value is the visitor's wall-clock time at
+  the business, and businesses run on Asia/Manila (UTC+8, no DST;
+  database/000, businesses.timezone default). Date.parse resolves a
+  naive value in the runtime zone, which is UTC on Vercel, so a
+  naive "2026-12-25 18:30" used to land at 18:30 UTC, 02:30 the
+  next day in Manila. Naive values are now shifted by the Manila
+  offset after parsing, which reinterprets the same wall-clock
+  fields as Manila time. A value carrying an explicit zone (a
+  trailing Z, a numeric offset, or a GMT/UTC marker) keeps its own
+  offset untouched.
 */
+const MANILA_OFFSET_MS = 8 * 60 * 60 * 1000;
+const EXPLICIT_ZONE_PATTERN = /(?:\bGMT\b|\bUTC\b|z$|[+-]\d{2}:?\d{2}$)/i;
+
 export function parsePreferredSchedule(
   preferred: string | undefined | null,
 ): string | null {
@@ -231,7 +245,10 @@ export function parsePreferredSchedule(
   }
   const parsed = Date.parse(trimmed);
   if (Number.isNaN(parsed)) return null;
-  return new Date(parsed).toISOString();
+  const zoned = EXPLICIT_ZONE_PATTERN.test(trimmed)
+    ? parsed
+    : parsed - MANILA_OFFSET_MS;
+  return new Date(zoned).toISOString();
 }
 
 /*

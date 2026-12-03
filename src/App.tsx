@@ -382,22 +382,43 @@ export default function App() {
 
   if (view === 'dashboard') {
     return (
-      <Suspense fallback={<ViewFallback />}>
-        <div className="animate-view-enter">
-        <DashboardPage
-        copy={copy.dashboard}
-        navCopy={copy.nav}
-        brand={copy.nav.brand}
-        language={language}
-        onLanguageChange={handleLanguageChange}
-        userEmail={userEmail}
-        businessName={businessName}
-        plan={dashboardPlan ?? loginPlan}
-        onBackToSite={() => setView('landing')}
-        onLogout={handleSignOut}
-        />
-        </div>
-      </Suspense>
+      <>
+        <Suspense fallback={<ViewFallback />}>
+          <div className="animate-view-enter">
+          <DashboardPage
+          copy={copy.dashboard}
+          navCopy={copy.nav}
+          brand={copy.nav.brand}
+          language={language}
+          onLanguageChange={handleLanguageChange}
+          userEmail={userEmail}
+          businessName={businessName}
+          plan={dashboardPlan ?? loginPlan}
+          onBackToSite={() => setView('landing')}
+          onLogout={handleSignOut}
+          />
+          </div>
+        </Suspense>
+        {/*
+          GT-308: the Chatsuki support cat lives on the dashboard
+          too, exactly as on the landing: same widget, same
+          published Chatsuki grounding, no business sheet (the
+          GT-302 removal stands; a client's own bot is tested only
+          in the dashboard's Test Your Bot tab). It renders as a
+          sibling of the animated wrapper, never inside it, so the
+          fixed launcher never sits under a transformed ancestor.
+          A signed-in owner's Start a pilot tap needs no route
+          change (they are already in the dashboard); a demo
+          visitor still goes to the login flow.
+        */}
+        <Suspense fallback={null}>
+          <ChatWidget
+            copy={copy.widget}
+            language={language}
+            onStartPilot={signedIn ? () => setView('dashboard') : openLogin}
+          />
+        </Suspense>
+      </>
     );
   }
   /* GT-292: post-auth landing flash fix. The initial view is the

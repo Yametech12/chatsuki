@@ -69,7 +69,12 @@ export function withTimeout<T>(promise: Promise<T>, ms: number = DEFAULT_LOAD_TI
   });
 }
 
-export type ConnectionCardStatus = 'connected' | 'disconnected' | 'error' | 'missing';
+export type ConnectionCardStatus =
+  | 'connected'
+  | 'disconnected'
+  | 'error'
+  | 'pending'
+  | 'missing';
 
 export interface ConnectionCardState {
   type: ConnectionType;
@@ -132,14 +137,23 @@ export function countConnectedCards(
   - any other stored row status ('disconnected', 'error') ->
     'pending-walkthrough', because the connection was started but is
     not replying live yet and finishes in the walkthrough.
+  GT-308: a stored row with status 'pending' (a saved Telegram
+  handle the team has not verified yet) -> 'pending-verification'.
+  It is never 'live': isConnected stays false for it, so it never
+  counts toward the connected counter either.
 */
-export type ConnectionPillState = 'not-connected' | 'pending-walkthrough' | 'live';
+export type ConnectionPillState =
+  | 'not-connected'
+  | 'pending-walkthrough'
+  | 'pending-verification'
+  | 'live';
 
 export function connectionPillState(
   cardState: Pick<ConnectionCardState, 'status'>,
 ): ConnectionPillState {
   if (cardState.status === 'connected') return 'live';
   if (cardState.status === 'missing') return 'not-connected';
+  if (cardState.status === 'pending') return 'pending-verification';
   return 'pending-walkthrough';
 }
 
@@ -163,7 +177,11 @@ export function walkthroughStep(input: {
   if (!cards) return input.hasPriceItems ? 2 : 1;
   const pills = CONNECTION_TYPES.map((type) => connectionPillState(cards[type]));
   if (pills.some((pill) => pill === 'live')) return 3;
-  if (input.hasPriceItems || pills.some((pill) => pill === 'pending-walkthrough')) return 2;
+  if (
+    input.hasPriceItems ||
+    pills.some((pill) => pill === 'pending-walkthrough' || pill === 'pending-verification')
+  )
+    return 2;
   return 1;
 }
 

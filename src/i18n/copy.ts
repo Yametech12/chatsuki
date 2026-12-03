@@ -158,6 +158,7 @@ export interface SiteCopy {
         inputLabel: string;
         connectBtn: string;
         disconnectBtn: string;
+        savedNote: string;
       };
     };
     shareHeading: string;
@@ -178,6 +179,7 @@ export interface SiteCopy {
     setupInProgressTitle: string;
     setupInProgressBody: string;
     setupDeskLinkLabel: string;
+    confirmPendingBody: string;
     profileReadyNote: string;
     confirmErrorNote: string;
     real: {
@@ -248,6 +250,7 @@ export interface SiteCopy {
       connections: {
         pillNotConnected: string;
         pillPendingWalkthrough: string;
+        pillPendingVerification: string;
         pillLive: string;
         stepsHeading: string;
         stepSheetReady: string;
@@ -397,7 +400,7 @@ export const EN_COPY: SiteCopy = {
     eyebrow: 'CONNECT ONCE, REPLY FOREVER',
     headline: 'Reply to every customer in seconds. Never lose a booking again.',
     subtext:
-      "Chatsuki answers your business's Messenger for you. It quotes the prices from your own price sheet, collects the booking, and sends it to your calendar, your booking sheet, and your phone. Every confirmed booking also reaches your phone by Telegram.",
+      "Chatsuki answers your business's Messenger for you. It quotes the prices from your own price sheet, collects the booking, and records it in your business dashboard, where every booking and lead lands in one place.",
     localLine: 'Even when the store is closed, someone still answers your customers.',
     audienceLine: 'Built for cafes, restaurants, salons, spas, shops, and clinics.',
     primaryCta: 'Start a pilot',
@@ -417,18 +420,18 @@ export const EN_COPY: SiteCopy = {
       botQuote:
         'It is ₱1,500 for 2 pax from our sheet. Share your name, mobile number, and preferred schedule to book.',
       customerBooking: 'Marco Santos · 0917 555 0148 · Sat 3:00 PM',
-      botConfirmed: 'Confirmed for Saturday, 3:00 PM. Added to our calendar and reminder list.',
+      botConfirmed: 'Confirmed for Saturday, 3:00 PM. It is in your dashboard bookings.',
       customerLabel: 'Customer',
       botLabel: 'Chatsuki Bot',
       confirmedTitle: 'Marco Santos · Sat 3:00 PM',
       confirmedMeta: 'Sample booking · Confirmed',
-      calendarLabel: 'Google Calendar',
+      calendarLabel: 'Dashboard booking',
       calendarValue: 'Sat 3:00 PM · Barista Tasting Set (₱1,500)',
-      sheetLabel: 'Booking Sheet',
-      sheetValue: 'Row added · 0917 555 0148',
-      telegramChip: 'Telegram alert',
-      telegramValue: 'Sent to owner phone',
-      reminderLine: 'Reminder goes out before the slot',
+      sheetLabel: 'Booking record',
+      sheetValue: 'Saved · 0917 555 0148',
+      telegramChip: 'Bookings register',
+      telegramValue: 'See it in your dashboard',
+      reminderLine: 'Bookings and leads land in your dashboard',
     },
   },
   demo: {
@@ -453,12 +456,12 @@ export const EN_COPY: SiteCopy = {
     collectingStatus: 'Asking for full name first. Nothing is booked yet.',
     needMobileStatus: 'Name saved. Waiting for mobile number and schedule.',
     needScheduleStatus: 'Name and mobile saved. Waiting for preferred schedule.',
-    confirmedStatus: 'All three given. Booking confirmed and reminder scheduled.',
-    syncHeading: 'Sent automatically on confirmation',
-    sheetSyncLabel: 'Booking sheet:',
-    calendarSyncLabel: 'Calendar event:',
-    telegramSyncLabel: 'Telegram alert:',
-    reminderSyncLabel: 'Reminder card:',
+    confirmedStatus: 'All three given. Booking confirmed and saved to the dashboard.',
+    syncHeading: 'Saved to your dashboard on confirmation',
+    sheetSyncLabel: 'Booking record:',
+    calendarSyncLabel: 'Dashboard booking:',
+    telegramSyncLabel: 'Bookings register:',
+    reminderSyncLabel: 'Dashboard note:',
     belowPrimary:
       'Built for independent local businesses (cafes, restaurants, salons, spas, shops, and clinics), from a single spot to a few branches. It runs on the Facebook Page, Google account, and phone you already have. No new equipment, no software to install.',
     belowSecondary:
@@ -483,25 +486,25 @@ export const EN_COPY: SiteCopy = {
     eyebrow: 'Pilot dashboard access',
     heading: 'Log in with Google',
     subtitle:
-      `Sign in to connect your Facebook Page, Google Calendar & Sheet, and Telegram alerts. Logging in is free, and you pay only when you confirm your ${formatPeso(PILOT_PRICE_PHP)} pilot.`,
+      `Sign in to open your business dashboard: your price sheet, your bookings, and your leads in one place. Logging in is free, and you pay only when you confirm your ${formatPeso(PILOT_PRICE_PHP)} pilot.`,
     plans: {
       pilot: {
         eyebrow: 'Pilot dashboard access',
         heading: 'Log in with Google',
         subtitle:
-          `Sign in to connect your Facebook Page, Google Calendar & Sheet, and Telegram alerts. Logging in is free, and you pay only when you confirm your ${formatPeso(PILOT_PRICE_PHP)} pilot.`,
+          `Sign in to open your business dashboard: your price sheet, your bookings, and your leads in one place. Logging in is free, and you pay only when you confirm your ${formatPeso(PILOT_PRICE_PHP)} pilot.`,
       },
       deposit: {
         eyebrow: 'Reserve your pilot slot',
         heading: 'Log in with Google',
         subtitle:
-          `Sign in to connect your Facebook Page, Google Calendar & Sheet, and Telegram alerts. Logging in is free. You picked the deposit: ${formatPeso(PILOT_DEPOSIT_PHP)} now to hold your pilot slot, and the remaining ${formatPeso(PILOT_BALANCE_PHP)} only at the live walkthrough, once you have seen the bot replying on your Page.`,
+          `Sign in to open your business dashboard: your price sheet, your bookings, and your leads in one place. Logging in is free. You picked the deposit: ${formatPeso(PILOT_DEPOSIT_PHP)} now to hold your pilot slot, and the remaining ${formatPeso(PILOT_BALANCE_PHP)} only at the live walkthrough, once you have seen the bot replying on your Page.`,
       },
       regular: {
         eyebrow: 'Regular setup access',
         heading: 'Log in with Google',
         subtitle:
-          `Sign in to connect your Facebook Page, Google Calendar & Sheet, and Telegram alerts. Logging in is free, and you pay only when you confirm your ${formatPeso(REGULAR_PRICE_PHP)} regular setup.`,
+          `Sign in to open your business dashboard: your price sheet, your bookings, and your leads in one place. Logging in is free, and you pay only when you confirm your ${formatPeso(REGULAR_PRICE_PHP)} regular setup.`,
       },
     },
     businessLabel: 'Business name',
@@ -547,16 +550,17 @@ export const EN_COPY: SiteCopy = {
       },
       google: {
         title: '2. Google Calendar & Sheet',
-        body: 'Reads your price sheet and writes every confirmed booking to your calendar and sheet.',
+        body: 'Completed together with the Chatsuki team during your setup. Your bookings and leads land in your dashboard.',
         connectBtn: 'Connect Google',
         disconnectBtn: 'Disconnect Google',
       },
       telegram: {
         title: '3. Telegram Alerts',
-        body: 'Sends instant booking alerts and reminder updates straight to your phone.',
+        body: 'Save your Telegram username and the Chatsuki team verifies it with you during setup. Bookings and leads appear in your dashboard.',
         inputLabel: 'Telegram username',
         connectBtn: 'Connect Telegram',
         disconnectBtn: 'Disconnect Telegram',
+        savedNote: 'Saved. The Chatsuki team verifies this with you during setup.',
       },
     },
     shareHeading: 'Share your price list & hours',
@@ -580,6 +584,8 @@ export const EN_COPY: SiteCopy = {
     setupInProgressBody:
       'Your pilot is confirmed, and the Chatsuki team is setting up your front desk now. Your web desk is live and usable today, so customers can already chat and send booking requests there while Messenger setup is pending.',
     setupDeskLinkLabel: 'Open your web desk',
+    confirmPendingBody:
+      'We saved your confirmation on your business profile, and the Chatsuki team completes the recording with you during setup. Your web desk is live and usable now while Messenger setup is pending.',
     profileReadyNote:
       'Your business profile is in place. Confirm to start your setup. Connections are finished together with the Chatsuki team during your walkthrough.',
     confirmErrorNote: 'We could not record your confirmation just now. Please try again.',
@@ -656,6 +662,7 @@ export const EN_COPY: SiteCopy = {
       connections: {
         pillNotConnected: 'Not Connected',
         pillPendingWalkthrough: 'Pending Walkthrough',
+        pillPendingVerification: 'Pending verification',
         pillLive: 'Live',
         stepsHeading: 'Getting your bot live',
         stepSheetReady: 'Price sheet ready',

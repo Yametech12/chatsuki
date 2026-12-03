@@ -33,10 +33,30 @@
   Configuration (Vercel project env, never committed):
     SUPABASE_URL or VITE_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
 
+  GT-308: prices come from api/_businessFacts.ts (no literals in
+  this file), the handler carries the same throttle pattern as
+  /api/chat (in-memory per IP plus the durable 011 layer, fail
+  open), a missing server configuration is a 503 rather than a
+  401, and the confirm is idempotent: when an open order (status
+  "new") already exists for this owner and plan from this
+  endpoint, it is returned instead of inserting a duplicate.
+
   No em dash characters in this file.
 */
 
-import { fetchWithTimeout, SHEET_TIMEOUT_MS, type FetchLike } from './chat.js';
+import {
+  checkDurableThrottle,
+  extractClientIp,
+  fetchWithTimeout,
+  pruneThrottleHits,
+  SHEET_TIMEOUT_MS,
+  type FetchLike,
+} from './chat.js';
+import {
+  PILOT_DEPOSIT_PHP,
+  PILOT_PRICE_PHP,
+  REGULAR_PRICE_PHP,
+} from './_businessFacts.js';
 import { isPlainRecord } from './validate-core.js';
 
 declare const process: { env: Record<string, string | undefined> };
@@ -86,6 +106,31 @@ function readStringField(
   return typeof value === 'string' ? value : undefined;
 }
 
+/*
+  GT-308: the /api/chat throttle pattern (see api/desk.ts for the
+  same local mirror): 10 requests per minute per client IP in
+  memory, with the durable shared layer behind it. Header-less
+  requests get a unique per-request key, so they never share one
+  bucket.
+*/
+const THROTTLE_WINDOW_MS = 60_000;
+const THROTTLE_MAX = 10;
+const PRUNE_THRESHOLD = 256;
+
+const hits = new Map<string, number[]>();
+
+let noIpCounter = 0;
+
+function isThrottled(ip: string, now: number): boolean {
+  if (hits.size > PRUNE_THRESHOLD) {
+    pruneThrottleHits(hits, now);
+  }
+  const recent = (hits.get(ip) ?? []).filter((t) => now - t < THROTTLE_WINDOW_MS);
+  recent.push(now);
+  hits.set(ip, recent);
+  return recent.length > THROTTLE_MAX;
+}
+
 function bearerToken(headers: PilotRequest['headers']): string | null {
   const raw = headerValue(headers, 'authorization');
   if (!raw) return null;
@@ -122,6 +167,23 @@ export function createPilotHandler(deps: PilotHandlerDeps = {}) {
       return;
     }
 
+    /*
+      GT-308: throttle first, exactly as /api/chat does, so a
+      throttled caller gets a 429 before any auth or write work.
+      The durable layer fails open (011 not applied yet, or any
+      error), leaving the in-memory decision as the only gate.
+    */
+    const clientIp = extractClientIp(req.headers);
+    const throttleKey = clientIp ?? `no-ip:${now()}:${++noIpCounter}`;
+    if (isThrottled(throttleKey, now())) {
+      res.status(429).json({ error: 'rate_limited' });
+      return;
+    }
+    if ((await checkDurableThrottle(env, fetchFn, 'pilot', clientIp ?? 'unknown')) === true) {
+      res.status(429).json({ error: 'rate_limited' });
+      return;
+    }
+
     const token = bearerToken(req.headers);
     if (!token) {
       res.status(401).json({ error: 'unauthorized' });
@@ -131,7 +193,9 @@ export function createPilotHandler(deps: PilotHandlerDeps = {}) {
     const base = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
     const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || '';
     if (!base || !serviceKey) {
-      res.status(401).json({ error: 'unauthorized' });
+      /* GT-308 (GT-307 nit n3): a missing server configuration is
+         a server failure, not an authentication failure. */
+      res.status(503).json({ error: 'server_not_configured' });
       return;
     }
     const serviceHeaders = {
@@ -211,7 +275,7 @@ export function createPilotHandler(deps: PilotHandlerDeps = {}) {
       return;
     }
 
-    const setupFee = plan === 'pilot' ? 5500 : 12000;
+    const setupFee = plan === 'pilot' ? PILOT_PRICE_PHP : REGULAR_PRICE_PHP;
 
     /* Upsert the subscription on business_id. */
     let subscription: Record<string, unknown> | null = null;
@@ -265,8 +329,38 @@ export function createPilotHandler(deps: PilotHandlerDeps = {}) {
       return;
     }
 
+    /*
+      GT-308: idempotency. Orders carry no business_id column
+      (database/008), so the open-order check keys on the fields
+      this endpoint itself writes: the owner, source "api-pilot",
+      the plan, and status "new". A repeat confirm (a double tap,
+      a retried request) finds the existing open order and returns
+      it instead of inserting a duplicate pipeline row.
+    */
+    let existingOrder: Record<string, unknown> | null = null;
+    try {
+      const existingRes = await fetchWithTimeout(
+        `${base}/rest/v1/orders?select=id,owner_id,plan,status,source` +
+          `&owner_id=eq.${encodeURIComponent(userId)}` +
+          `&source=eq.api-pilot&plan=eq.${plan}&status=eq.new&limit=1`,
+        { headers: serviceHeaders },
+        SHEET_TIMEOUT_MS,
+        fetchFn,
+      );
+      if (existingRes.ok) {
+        existingOrder = firstRow(await readJsonSafe(existingRes));
+      }
+    } catch {
+      existingOrder = null;
+    }
+    if (existingOrder) {
+      res.status(200).json({ ok: true, subscription, order: existingOrder });
+      return;
+    }
+
     /* Insert the linked order row (database/008_orders.sql shape). */
     let orderOk = false;
+    let order: Record<string, unknown> | null = null;
     try {
       const orderRes = await fetchWithTimeout(
         `${base}/rest/v1/orders`,
@@ -285,7 +379,7 @@ export function createPilotHandler(deps: PilotHandlerDeps = {}) {
             business_type: null,
             plan,
             plan_price: setupFee,
-            deposit_due: plan === 'pilot' ? 2750 : null,
+            deposit_due: plan === 'pilot' ? PILOT_DEPOSIT_PHP : null,
             status: 'new',
             source: 'api-pilot',
           }),
@@ -294,6 +388,7 @@ export function createPilotHandler(deps: PilotHandlerDeps = {}) {
         fetchFn,
       );
       orderOk = orderRes.ok;
+      if (orderOk) order = firstRow(await readJsonSafe(orderRes));
     } catch {
       orderOk = false;
     }
@@ -311,7 +406,7 @@ export function createPilotHandler(deps: PilotHandlerDeps = {}) {
       never fails the request.
     */
 
-    res.status(200).json({ ok: true, subscription });
+    res.status(200).json({ ok: true, subscription, order });
   };
 }
 

@@ -424,6 +424,17 @@ function RealWorkbench({
   */
   const [confirmBusy, setConfirmBusy] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
+  /*
+    GT-308: the confirmation-pending state. It is set when the
+    business row carries a pilot_confirmed_at (014) but no
+    subscription row backs it, which is what happens when
+    /api/pilot could not record the confirmation (for example its
+    503 before migration 000 is applied). The panel then shows the
+    setup-in-progress status with confirmation-pending wording,
+    never the confirmed state: confirmed requires the API success
+    or a hydrated subscription row.
+  */
+  const [confirmPending, setConfirmPending] = useState(false);
 
   const handleConfirmPilot = async () => {
     if (confirmBusy) return;
@@ -448,6 +459,7 @@ function RealWorkbench({
         apiOk = false;
       }
       if (apiOk) {
+        setConfirmPending(false);
         onPilotConfirmed();
         // GT-303: keep the 014 business-row write as the fallback
         // record even when the API path recorded the subscription.
@@ -458,12 +470,16 @@ function RealWorkbench({
         });
         return;
       }
-      // GT-302 fallback: the direct business-row write is the record.
+      /*
+        GT-308: the API did not record the confirmation, so the
+        014 business-row write is kept only as the pending record.
+        It no longer drives the confirmed UI on its own.
+      */
       try {
         await withTimeout(
           updateBusinessPilotConfirmed(client, business.id, new Date().toISOString()),
         );
-        onPilotConfirmed();
+        setConfirmPending(true);
       } catch {
         setConfirmError(copy.confirmErrorNote);
       }
@@ -478,6 +494,9 @@ function RealWorkbench({
     is the primary source; the business row's own
     pilot_confirmed_at from GT-302 is the fallback. There is no
     connection-count condition anymore.
+    GT-308: the fallback no longer confirms on its own; a 014
+    timestamp without a subscription row hydrates the pending
+    state instead (see the confirmPending note above).
   */
   const restoredPilotRef = useRef<string | null>(null);
   useEffect(() => {
@@ -487,8 +506,13 @@ function RealWorkbench({
     void (async () => {
       const subscription = await getSubscription(client, business.id);
       if (cancelled) return;
-      if (subscription?.pilot_confirmed_at || business.pilot_confirmed_at) {
+      if (subscription?.pilot_confirmed_at) {
+        setConfirmPending(false);
         onPilotConfirmed();
+      } else if (business.pilot_confirmed_at) {
+        /* GT-308: a 014 timestamp alone is a pending record, not
+           a confirmation; see the confirmPending note above. */
+        setConfirmPending(true);
       }
     })();
     return () => {
@@ -510,6 +534,14 @@ function RealWorkbench({
     }
   };
 
+  /*
+    GT-308: saving a Telegram handle no longer claims a verified
+    connection. Nothing checks the handle today (the verification
+    code flow is GT-305), so the row is stored as 'pending': the
+    card shows Pending verification, the saved note explains the
+    team verifies it during setup, and the status never counts as
+    connected anywhere (isConnected is true only for 'connected').
+  */
   const handleTelegramConnect = async () => {
     const handle = telegramHandle.trim();
     if (!handle || connBusy) return;
@@ -520,7 +552,7 @@ function RealWorkbench({
         upsertConnection(client, {
           business_id: business.id,
           type: 'telegram',
-          status: 'connected',
+          status: 'pending',
           external_id: handle,
           external_label: handle,
         }),
@@ -561,7 +593,8 @@ function RealWorkbench({
       busy={confirmBusy}
       readyNoteText={copy.profileReadyNote}
       errorNote={confirmError}
-      setupDeskUrl={pilotConfirmed ? deskUrlFor(business) : null}
+      pendingConfirmation={confirmPending}
+      setupDeskUrl={pilotConfirmed || confirmPending ? deskUrlFor(business) : null}
     />
   );
   /* GT-306: the deposit instructions and payment reference entry,
@@ -720,14 +753,16 @@ function ConnectionsWire({
       ? connCopy.pillLive
       : pill === 'pending-walkthrough'
         ? connCopy.pillPendingWalkthrough
-        : connCopy.pillNotConnected;
+        : pill === 'pending-verification'
+          ? connCopy.pillPendingVerification
+          : connCopy.pillNotConnected;
   const pill = (card: ConnectionCardState | undefined) => {
     if (!card) return null;
     const stateForCard = connectionPillState(card);
     const classes =
       stateForCard === 'live'
         ? 'border-accent text-accent'
-        : stateForCard === 'pending-walkthrough'
+        : stateForCard === 'pending-walkthrough' || stateForCard === 'pending-verification'
           ? 'border-line text-ink'
           : 'border-line text-muted';
     return (
@@ -744,6 +779,15 @@ function ConnectionsWire({
     if (!card) return null;
     if (card.status === 'error') {
       return <span className="text-xs font-semibold text-ink">· {copy.real.errorBadge}</span>;
+    }
+    if (card.status === 'pending') {
+      /* GT-308: a saved but unverified connection reads as pending
+         verification, never as connected or as plain not connected. */
+      return (
+        <span className="text-xs font-semibold text-muted">
+          · {connCopy.pillPendingVerification}
+        </span>
+      );
     }
     return (
       <span className={`text-xs font-semibold ${card.isConnected ? 'text-accent' : 'text-muted'}`}>
@@ -913,7 +957,9 @@ function ConnectionsWire({
                   className={inputClass}
                 />
               </div>
-              {telegramCard?.isConnected || telegramCard?.status === 'error' ? (
+              {telegramCard?.isConnected ||
+              telegramCard?.status === 'error' ||
+              telegramCard?.status === 'pending' ? (
                 <button
                   type="button"
                   onClick={() => onDisconnect('telegram')}
@@ -933,6 +979,9 @@ function ConnectionsWire({
                 </button>
               )}
             </div>
+            {telegramCard?.status === 'pending' && (
+              <p className="mt-2 text-xs text-muted">{copy.cards.telegram.savedNote}</p>
+            )}
           </div>
         </div>
       )}

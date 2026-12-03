@@ -42,9 +42,9 @@ export interface SiteBotAnswer {
 
 const ANSWERS: Record<SiteLanguage, Record<SiteBotTopic | 'fallback', string>> = {
   en: {
-    what: 'Chatsuki is a Messenger front desk for Philippine local businesses. It answers customer messages on your Facebook Page in seconds, quotes only the prices written in your own price sheet, collects bookings, and sends each confirmed booking to your calendar, your booking sheet, and your phone.',
+    what: 'Chatsuki is a Messenger front desk for Philippine local businesses. It answers customer messages on your Facebook Page in seconds, quotes only the prices written in your own price sheet, collects bookings, and records each confirmed booking in your business dashboard.',
     who: 'Chatsuki is built for cafes, restaurants, salons and barbershops, spas, laundry shops, car wash and detailing, clinics, fitness studios, pet services, and pickleball and sports courts.',
-    how: 'Three steps. 1) Customers ask on Messenger: prices, hours, services, and the bot quotes only what is written in your price sheet. 2) The bot collects the booking: full name, mobile number, and preferred date and time. 3) You see it instantly: a row in your booking sheet, an event on your calendar, and a Telegram alert on your phone.',
+    how: 'Three steps. 1) Customers ask on Messenger: prices, hours, services, and the bot quotes only what is written in your price sheet. 2) The bot collects the booking: full name, mobile number, and preferred date and time. 3) You see it in your business dashboard: bookings and leads land in your bookings register and sales pipeline. Telegram alerts, calendar events, and reminders are not part of the current setup.',
     prices:
       `The pilot setup is ${formatPeso(PILOT_PRICE_PHP)} one time in total: a ${formatPeso(PILOT_DEPOSIT_PHP)} deposit to start, and the remaining ${formatPeso(PILOT_BALANCE_PHP)} is due at the live walkthrough. Regular setup is ${formatPeso(REGULAR_PRICE_PHP)}. Logging in and connecting your accounts is free; you pay only when you confirm your pilot.`,
     deposit:
@@ -63,9 +63,9 @@ const ANSWERS: Record<SiteLanguage, Record<SiteBotTopic | 'fallback', string>> =
       `I do not have that in my sheet yet. I can answer about prices, how Chatsuki works, who it is for, and the pilot process. For anything else, email ${SUPPORT_EMAIL} and a person will reply.`,
   },
   tl: {
-    what: 'Si Chatsuki ay isang Messenger front desk para sa mga local business sa Pilipinas. Sumasagot ito sa mga message ng customer sa Facebook Page mo sa ilang segundo, kung ano lang ang nakasulat sa sarili mong price sheet ang binabanggit niya, kumokolekta ng booking, at ipinapadala ang bawat confirmed booking sa calendar, booking sheet, at phone mo.',
+    what: 'Si Chatsuki ay isang Messenger front desk para sa mga local business sa Pilipinas. Sumasagot ito sa mga message ng customer sa Facebook Page mo sa ilang segundo, kung ano lang ang nakasulat sa sarili mong price sheet ang binabanggit niya, kumokolekta ng booking, at nire-record ang bawat confirmed booking sa business dashboard mo.',
     who: 'Ginawa si Chatsuki para sa mga cafe, restaurant, salon at barbershop, spa, laundry shop, car wash at detailing, clinic, fitness studio, pet services, at pickleball at sports courts.',
-    how: 'Tatlong hakbang. 1) Magtatanong ang customer sa Messenger: presyo, oras, serbisyo, at kung ano lang ang nasa price sheet mo ang sasabihin ng bot. 2) Kokolektahin ng bot ang booking: buong pangalan, mobile number, at gustong petsa at oras. 3) Makikita mo agad: bagong row sa booking sheet mo, event sa calendar mo, at Telegram alert sa phone mo.',
+    how: 'Tatlong hakbang. 1) Magtatanong ang customer sa Messenger: presyo, oras, serbisyo, at kung ano lang ang nasa price sheet mo ang sasabihin ng bot. 2) Kokolektahin ng bot ang booking: buong pangalan, mobile number, at gustong petsa at oras. 3) Makikita mo ito sa business dashboard mo: ang mga booking at lead ay napupunta sa bookings register at sales pipeline mo. Ang Telegram alerts, calendar events, at reminders ay hindi bahagi ng kasalukuyang setup.',
     prices:
       `${formatPeso(PILOT_PRICE_PHP)} isang beses ang kabuuang pilot setup: ${formatPeso(PILOT_DEPOSIT_PHP)} na deposit para magsimula, at ang natitirang ${formatPeso(PILOT_BALANCE_PHP)} ay babayaran sa live walkthrough. ${formatPeso(REGULAR_PRICE_PHP)} ang regular setup. Libre ang mag-log in at mag-connect ng mga account; magbabayad ka lang kapag kinumpirma mo ang pilot mo.`,
     deposit:
@@ -137,10 +137,20 @@ const KEYWORDS: Array<{ topic: SiteBotTopic; words: string[] }> = [
     ],
   },
   {
+    /*
+      GT-308: notification questions (Telegram alerts, calendar
+      events, reminders, sync) land on the how answer, which now
+      states plainly that those channels are not part of the current
+      setup and that bookings appear in the dashboard. The words sit
+      in the how entry, after prices and deposit, so a question that
+      names a price or a payment still lands on its own topic first.
+    */
     topic: 'how',
     words: [
       'how it works', 'how does', 'how do', 'paano gumagana', 'paano ito',
       'steps', 'hakbang',
+      'telegram', 'alert', 'alerts', 'notification', 'notifications',
+      'reminder', 'reminders', 'calendar', 'sync',
     ],
   },
   {
@@ -294,9 +304,9 @@ export function buildLeadSummary(
     return `All set, ${name}: your setup call request for your ${businessType}, preferred schedule ${schedule}, has been sent to the Chatsuki team. We will message your mobile number to confirm the exact time. If you want to ask anything else in the meantime, just type it here.`;
   }
   if (language === 'tl') {
-    return `Naka-book sa sample na ito, ${name}: setup call para sa iyong ${businessType}, gustong schedule ${schedule}. Sa totoong produkto, dito magkakaroon ng calendar event, bagong row sa booking sheet, at alert sa phone. Sa demo na ito, dito lang sa device mo mananatili ang mga sagot mo; walang naipadala sa amin. Para makausap ang tao, mag-email sa ${SUPPORT_EMAIL}.`;
+    return `Naka-book sa sample na ito, ${name}: setup call para sa iyong ${businessType}, gustong schedule ${schedule}. Sa totoong produkto, ang booking na ito ay napupunta sa business dashboard. Sa demo na ito, dito lang sa device mo mananatili ang mga sagot mo; walang naipadala sa amin. Para makausap ang tao, mag-email sa ${SUPPORT_EMAIL}.`;
   }
-  return `Booked in this sample, ${name}: setup call for your ${businessType}, preferred schedule ${schedule}. In the real product, this is where a calendar event, a booking sheet row, and a phone alert would fire. This demo keeps your answers on this device only; nothing was sent to us. To reach a person, email ${SUPPORT_EMAIL}.`;
+  return `Booked in this sample, ${name}: setup call for your ${businessType}, preferred schedule ${schedule}. In the real product, this booking lands in the business dashboard. This demo keeps your answers on this device only; nothing was sent to us. To reach a person, email ${SUPPORT_EMAIL}.`;
 }
 
 /*

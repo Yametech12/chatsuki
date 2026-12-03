@@ -1003,16 +1003,39 @@ describe('GT-303: desk scheduled_for from a parseable preferred schedule', () =>
       parsePreferredSchedule('2026-12-24T18:00:00+08:00'),
       new Date(Date.parse('2026-12-24T18:00:00+08:00')).toISOString(),
     );
-    assert.equal(
-      parsePreferredSchedule('2026-12-24 18:00'),
-      new Date(Date.parse('2026-12-24 18:00')).toISOString(),
-    );
+    /* GT-308: a naive value is the visitor's Asia/Manila wall
+       clock, so 18:00 naive lands at 10:00 UTC, not 18:00 UTC. */
+    assert.equal(parsePreferredSchedule('2026-12-24 18:00'), '2026-12-24T10:00:00.000Z');
     assert.equal(parsePreferredSchedule('tomorrow 6pm'), null);
     assert.equal(parsePreferredSchedule('Friday evening'), null);
     assert.equal(parsePreferredSchedule('Saturday around 10 in the morning'), null);
     assert.equal(parsePreferredSchedule(''), null);
     assert.equal(parsePreferredSchedule(undefined), null);
     assert.equal(parsePreferredSchedule(null), null);
+  });
+
+  it('GT-308: parsePreferredSchedule keeps explicit zones and reads naive as Manila', () => {
+    /* An explicit offset keeps its own meaning. */
+    assert.equal(
+      parsePreferredSchedule('2026-12-24T18:00:00+08:00'),
+      '2026-12-24T10:00:00.000Z',
+    );
+    /* A trailing Z is already UTC and stays put. */
+    assert.equal(
+      parsePreferredSchedule('2026-12-24T18:00:00Z'),
+      '2026-12-24T18:00:00.000Z',
+    );
+    /* A naive ISO value is Manila wall clock: 18:00 there is
+       10:00 UTC. */
+    assert.equal(
+      parsePreferredSchedule('2026-12-24T18:00:00'),
+      '2026-12-24T10:00:00.000Z',
+    );
+    /* A naive month-name value follows the same rule. */
+    assert.equal(
+      parsePreferredSchedule('Dec 24, 2026 6:00 PM'),
+      '2026-12-24T10:00:00.000Z',
+    );
   });
 
   it('an ISO-like preferred lands in the inserted booking row scheduled_for', async () => {

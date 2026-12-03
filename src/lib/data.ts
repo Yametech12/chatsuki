@@ -4,7 +4,12 @@ import type { PriceSheetItem } from '../utils/demoBot';
 export type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'no_show' | 'completed';
 export type PipelineStatus = 'new' | 'confirmed' | 'follow_up' | 'no_show' | 'closed';
 export type ConnectionType = 'facebook_page' | 'google_calendar' | 'telegram';
-export type ConnectionStatus = 'connected' | 'disconnected' | 'error';
+/*
+  GT-308: 'pending' is the honest state for a connection the owner
+  has saved but the Chatsuki team has not verified yet (the Telegram
+  handle flow). It is never counted as connected anywhere.
+*/
+export type ConnectionStatus = 'connected' | 'disconnected' | 'error' | 'pending';
 export type SubscriptionPlan = 'pilot' | 'regular';
 export type SubscriptionStatus = 'pilot_pending' | 'active' | 'past_due' | 'cancelled';
 
@@ -366,9 +371,21 @@ export async function disconnectConnection(
     throwIfError(error);
     return data as ConnectionPublicRow;
   }
+  /*
+    GT-308: the fallback also nulls access_token_ref, so the row
+    never keeps a live Vault reference after a disconnect. The
+    orphaned Vault secret itself can only be deleted by the RPC
+    above (or by hand); on a pre-015 database it stays orphaned in
+    Vault with no row pointing at it, which is inert.
+  */
   const { data, error } = await client
     .from('connections')
-    .update({ status: 'disconnected', access_token: null, token_expires_at: null })
+    .update({
+      status: 'disconnected',
+      access_token: null,
+      access_token_ref: null,
+      token_expires_at: null,
+    })
     .eq('business_id', businessId)
     .eq('type', type)
     .select(CONNECTION_PUBLIC_COLUMNS)

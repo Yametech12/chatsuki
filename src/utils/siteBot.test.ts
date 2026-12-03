@@ -32,6 +32,27 @@ test('keyword matching works in English and Tagalog regardless of toggle', () =>
   assert.equal(matchTopic('I want to book a setup call'), 'start');
 });
 
+test('GT-308: notification questions get the honest dashboard answer', () => {
+  for (const lang of ['en', 'tl'] as const) {
+    const answer = answerQuestion(
+      'Will I get a Telegram alert and a calendar event when someone books?',
+      lang,
+    );
+    assert.equal(answer.topic, 'how');
+    assert.ok(answer.text.includes('dashboard'));
+    assert.ok(
+      answer.text.includes('not part of the current setup') ||
+        answer.text.includes('hindi bahagi ng kasalukuyang setup'),
+    );
+    assert.equal(answer.text.includes('Telegram alert on your phone'), false);
+    assert.equal(answer.text.includes('event on your calendar'), false);
+  }
+  const what = answerQuestion('What is Chatsuki?', 'en');
+  assert.equal(what.topic, 'what');
+  assert.ok(what.text.includes('business dashboard'));
+  assert.equal(what.text.includes('your calendar, your booking sheet'), false);
+});
+
 test('who answer names all ten business types', () => {
   const answer = answerQuestion('Who is it for?', 'en');
   assert.equal(answer.topic, 'who');
@@ -87,7 +108,7 @@ test('lead summary is honest: sample framing, what happens next, on-device only'
     'en',
   );
   assert.ok(summary.includes('Marco Santos'));
-  assert.ok(summary.includes('calendar event'));
+  assert.ok(summary.includes('business dashboard'));
   assert.ok(summary.includes('on this device only'));
   assert.ok(summary.includes('nothing was sent'));
 });

@@ -285,6 +285,20 @@ test('connectionPillState maps every card status to its pill', () => {
   assert.equal(connectionPillState({ status: 'connected' }), 'live');
   assert.equal(connectionPillState({ status: 'disconnected' }), 'pending-walkthrough');
   assert.equal(connectionPillState({ status: 'error' }), 'pending-walkthrough');
+  /* GT-308: a saved but unverified connection is its own pill. */
+  assert.equal(connectionPillState({ status: 'pending' }), 'pending-verification');
+});
+
+test('GT-308: a pending connection never counts as connected', () => {
+  const states = connectionsToCardStates([
+    connectionRow({ type: 'telegram', status: 'pending' }),
+  ]);
+  assert.equal(states.telegram.status, 'pending');
+  assert.equal(states.telegram.isConnected, false);
+  assert.equal(countConnectedCards(states), 0);
+  assert.equal(connectionPillState(states.telegram), 'pending-verification');
+  /* A pending connection still means setup has started: step 2. */
+  assert.equal(walkthroughStep({ hasPriceItems: false, cards: states }), 2);
 });
 
 test('connectionPillState agrees with connectionsToCardStates rows', () => {

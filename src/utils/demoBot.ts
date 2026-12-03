@@ -237,13 +237,13 @@ export function buildBookingStepConversation(
     ? {
         id: 'b-confirmed',
         sender: 'bot',
-        text: `Kumpirmado na, Marco! Naka-book ang Barista Tasting Set (${formatted}) mo sa Sabado, 3:00 PM. Nai-save na ito sa calendar at booking sheet, at magpapadala kami ng reminder bago ang slot mo.`,
+        text: `Kumpirmado na, Marco! Naka-book ang Barista Tasting Set (${formatted}) mo sa Sabado, 3:00 PM. Nai-save na ito sa bookings ng business dashboard.`,
         timestamp: '8:15 PM',
       }
     : {
         id: 'b-confirmed',
         sender: 'bot',
-        text: `Confirmed, Marco! Your Barista Tasting Set (${formatted}) is booked for Saturday, 3:00 PM. It is saved to the calendar and booking sheet, and we will send a reminder before your slot.`,
+        text: `Confirmed, Marco! Your Barista Tasting Set (${formatted}) is booked for Saturday, 3:00 PM. It is saved to the business dashboard bookings.`,
         timestamp: '8:15 PM',
       };
 

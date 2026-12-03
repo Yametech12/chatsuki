@@ -311,6 +311,7 @@ export function ConfirmPilotPanel({
   readyNoteText,
   errorNote,
   setupDeskUrl,
+  pendingConfirmation,
 }: {
   copy: DashCopy;
   connectedCount: number;
@@ -331,6 +332,11 @@ export function ConfirmPilotPanel({
   readyNoteText?: string;
   errorNote?: string | null;
   setupDeskUrl?: string | null;
+  /* GT-308: real-mode only. The confirmation was saved on the
+     business profile but /api/pilot did not record it, so the
+     panel shows setup in progress with confirmation pending
+     instead of the confirmed banner. */
+  pendingConfirmation?: boolean;
 }) {
   const ready = forceReady ?? (connectedCount >= 3);
   const isRegular = plan === 'regular';
@@ -365,6 +371,36 @@ export function ConfirmPilotPanel({
               {copy.setupDeskLinkLabel}
             </a>
           </div>
+        )}
+      </section>
+    );
+  }
+  if (pendingConfirmation) {
+    /*
+      GT-308: setup in progress, confirmation pending. Same desk
+      link as the confirmed banner (the web desk is live either
+      way), but no confirmed title and no recorded-request copy:
+      /api/pilot has not recorded this confirmation yet.
+    */
+    return (
+      <section
+        aria-label={badge}
+        className="border border-line bg-surface p-5"
+        data-testid="pilot-confirm-pending"
+      >
+        <h3 className="text-sm font-semibold text-ink">{copy.setupInProgressTitle}</h3>
+        <p className="mt-1 text-xs leading-relaxed text-muted">
+          {copy.confirmPendingBody}
+        </p>
+        {setupDeskUrl && (
+          <a
+            href={setupDeskUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-2 inline-flex min-h-[44px] items-center text-sm font-semibold text-accent underline decoration-accent/40 underline-offset-2 hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+          >
+            {copy.setupDeskLinkLabel}
+          </a>
         )}
       </section>
     );

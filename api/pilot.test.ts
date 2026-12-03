@@ -51,12 +51,17 @@ function makeRes(): MockRes {
 
 function makeFetch(
   calls: RecordedCall[],
-  opts: { ownerId?: string; subscriptionsError?: { status: number; body: unknown } } = {},
+  opts: {
+    ownerId?: string;
+    subscriptionsError?: { status: number; body: unknown };
+    existingOrder?: Record<string, unknown> | null;
+  } = {},
 ): FetchLike {
   return async (url, init) => {
+    const method = init?.method ?? 'GET';
     calls.push({
       url,
-      method: init?.method ?? 'GET',
+      method,
       headers: init?.headers ?? {},
       body: init?.body ? (JSON.parse(init.body) as Record<string, unknown>) : null,
     });
@@ -88,6 +93,14 @@ function makeFetch(
       };
     }
     if (url.includes('/rest/v1/orders')) {
+      /* GT-308: the idempotency check is a GET; inserts are POSTs. */
+      if (method === 'GET') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => (opts.existingOrder ? [opts.existingOrder] : []),
+        };
+      }
       return { ok: true, status: 201, json: async () => [{ id: 'order-1' }] };
     }
     return { ok: false, status: 404, json: async () => null };
@@ -97,7 +110,8 @@ function makeFetch(
 function writeCalls(calls: RecordedCall[]): RecordedCall[] {
   return calls.filter(
     (call) =>
-      call.url.includes('/rest/v1/subscriptions') || call.url.includes('/rest/v1/orders'),
+      call.method === 'POST' &&
+      (call.url.includes('/rest/v1/subscriptions') || call.url.includes('/rest/v1/orders')),
   );
 }
 
@@ -119,7 +133,10 @@ describe('createPilotHandler', () => {
     const handler = createPilotHandler({ env: ENV, fetchFn: makeFetch(calls) });
     const res = await postPilot(handler, {}, { businessId: BUSINESS_ID, plan: 'pilot' });
     assert.equal(res.code, 401);
-    assert.equal(calls.length, 0);
+    /* GT-308: the throttle runs first, so the only call allowed
+       before the 401 is the durable rate-limit probe; the Auth
+       user check must not run and nothing may be written. */
+    assert.equal(calls.some((call) => call.url.includes('/auth/v1/user')), false);
     assert.equal(writeCalls(calls).length, 0);
 
     const malformed = await postPilot(
@@ -128,7 +145,8 @@ describe('createPilotHandler', () => {
       { businessId: BUSINESS_ID, plan: 'pilot' },
     );
     assert.equal(malformed.code, 401);
-    assert.equal(calls.length, 0);
+    assert.equal(calls.some((call) => call.url.includes('/auth/v1/user')), false);
+    assert.equal(writeCalls(calls).length, 0);
   });
 
   it('returns 403 when the business is owned by someone else and performs no writes', async () => {
@@ -167,7 +185,9 @@ describe('createPilotHandler', () => {
     assert.equal(typeof upsert.body?.pilot_confirmed_at, 'string');
     assert.ok(String(upsert.body?.pilot_confirmed_at).length > 0);
 
-    const order = calls.find((call) => call.url.includes('/rest/v1/orders'));
+    const order = calls.find(
+      (call) => call.url.includes('/rest/v1/orders') && call.method === 'POST',
+    );
     assert.ok(order);
     assert.equal(order.body?.owner_id, USER_ID);
     assert.equal(order.body?.plan, 'pilot');
@@ -198,6 +218,51 @@ describe('createPilotHandler', () => {
     assert.ok(payload.message && payload.message.length > 0);
     // The order insert must not run when the subscription failed.
     assert.equal(calls.some((call) => call.url.includes('/rest/v1/orders')), false);
+  });
+
+  it('GT-308: a repeat confirm returns the existing open order without inserting', async () => {
+    const calls: RecordedCall[] = [];
+    const handler = createPilotHandler({
+      env: ENV,
+      fetchFn: makeFetch(calls, {
+        existingOrder: {
+          id: 'order-9',
+          owner_id: USER_ID,
+          plan: 'pilot',
+          status: 'new',
+          source: 'api-pilot',
+        },
+      }),
+    });
+    const res = await postPilot(handler, AUTH, { businessId: BUSINESS_ID, plan: 'pilot' });
+    assert.equal(res.code, 200);
+    const payload = res.body as { ok?: boolean; order?: { id?: string } };
+    assert.equal(payload.ok, true);
+    assert.equal(payload.order?.id, 'order-9');
+    /* The subscription upsert still runs (it is idempotent on
+       business_id); the order insert must not. */
+    assert.equal(
+      calls.some(
+        (call) => call.url.includes('/rest/v1/orders') && call.method === 'POST',
+      ),
+      false,
+    );
+  });
+
+  it('GT-308: the eleventh request from one IP inside a minute is a 429', async () => {
+    const calls: RecordedCall[] = [];
+    const handler = createPilotHandler({ env: ENV, fetchFn: makeFetch(calls) });
+    const headers = { ...AUTH, 'x-vercel-forwarded-for': '198.51.100.23' };
+    let lastCode = 0;
+    for (let i = 0; i < 11; i += 1) {
+      const res = await postPilot(handler, headers, {
+        businessId: BUSINESS_ID,
+        plan: 'pilot',
+      });
+      lastCode = res.code;
+      if (i < 10) assert.equal(res.code, 200);
+    }
+    assert.equal(lastCode, 429);
   });
 
   it('rejects non-POST methods with 405 and invalid plans with 400', async () => {

@@ -274,6 +274,7 @@ test('disconnectConnection sets disconnected and clears token fields', async () 
         external_id: 'chat-1',
         external_label: 'Alerts',
         access_token: 'secret-token',
+        access_token_ref: 'vault-ref-1',
         token_expires_at: '2026-12-01T00:00:00.000Z',
         metadata: {},
         connected_at: '2026-11-29T00:00:00.000Z',
@@ -289,6 +290,8 @@ test('disconnectConnection sets disconnected and clears token fields', async () 
   const stored = (store.get('connections') as Row[])[0];
   assert.equal(stored.status, 'disconnected');
   assert.equal(stored.access_token, null);
+  /* GT-308: the fallback path nulls the Vault reference too. */
+  assert.equal(stored.access_token_ref, null);
   assert.equal(stored.token_expires_at, null);
 });
 

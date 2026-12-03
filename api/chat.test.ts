@@ -112,6 +112,15 @@ describe('GT-257 Phase 1: pricing clarity and grounding in the Gemini instructio
     assert.equal(instruction.includes('3-day'), false);
     assert.equal(instruction.includes('\u2014'), false);
   });
+
+  it('GT-308: instruction states notifications are not part of the setup', () => {
+    const instruction = buildSystemInstruction(STATIC_PRICE_BLOCK);
+    assert.ok(instruction.includes('not part of the current setup'));
+    assert.ok(instruction.includes('bookings register and the sales pipeline'));
+    assert.equal(instruction.includes('Telegram alert and a reminder'), false);
+    assert.equal(instruction.includes('sends each confirmed booking'), false);
+    assert.equal(instruction.includes('owner calendar, booking sheet'), false);
+  });
 });
 
 describe('GT-257 Phase 1: upstream deadlines', () => {
