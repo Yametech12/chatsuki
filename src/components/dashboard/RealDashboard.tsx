@@ -7,6 +7,8 @@ import {
   createPriceItem,
   disconnectConnection,
   getOwnBusiness,
+  getSubscription,
+  resolveOperatorAccess,
   listAllPriceItems,
   listBookings,
   listConnections,
@@ -51,6 +53,7 @@ import {
   type GenerationGuard,
 } from '../../lib/dashboardModel';
 import { formatPhpPrice } from '../../utils/demoBot';
+import { confirmPilotViaApi } from '../../lib/pilotConfirm';
 import {
   ConfirmPilotPanel,
   ConnectionsSkeleton,
@@ -177,6 +180,23 @@ export function RealDashboard({
   const [createError, setCreateError] = useState(false);
   const [view, setView] = useState<DashboardView>('bookings');
   const [pilotConfirmed, setPilotConfirmed] = useState(false);
+  /* GT-303: operator gate for the sales pipeline section. Best
+     effort alongside the business load; defaults to false. */
+  const [isOperator, setIsOperator] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    resolveOperatorAccess(client, userId)
+      .then((value) => {
+        if (!cancelled) setIsOperator(value);
+      })
+      .catch(() => {
+        if (!cancelled) setIsOperator(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [client, userId]);
   const desktop = useDesktopWorkbench();
   const profileGuardRef = useRef<GenerationGuard | null>(null);
   if (!profileGuardRef.current) profileGuardRef.current = createGenerationGuard();
@@ -286,6 +306,7 @@ export function RealDashboard({
       onViewChange={setView}
       desktop={desktop}
       pilotConfirmed={pilotConfirmed}
+      isOperator={isOperator}
       onPilotConfirmed={() => setPilotConfirmed(true)}
       onPilotReset={() => setPilotConfirmed(false)}
       onConnectedCount={onConnectedCount}
@@ -305,6 +326,7 @@ function RealWorkbench({
   onViewChange,
   desktop,
   pilotConfirmed,
+  isOperator,
   onPilotConfirmed,
   onPilotReset,
   onConnectedCount,
@@ -320,6 +342,7 @@ function RealWorkbench({
   onViewChange: (view: DashboardView) => void;
   desktop: boolean;
   pilotConfirmed: boolean;
+  isOperator: boolean;
   onPilotConfirmed: () => void;
   onPilotReset: () => void;
   onConnectedCount: (count: number) => void;
@@ -384,46 +407,86 @@ function RealWorkbench({
 
   const connectedCount = cards ? countConnectedCards(cards) : 0;
 
-  useEffect(() => {
-    if (connectedCount < 3) onPilotReset();
-  }, [connectedCount, onPilotReset]);
-
   /*
-    GT-302: the confirmation now persists on the business row
-    (pilot_confirmed_at, database/014). Confirming writes the
-    timestamp; the write is best-effort in the session, the local
-    confirmed state stands either way, and a failed write simply
-    means the banner will not restore on the next load.
+    GT-303: confirmation no longer depends on the connection count.
+    GT-302 required all 3 accounts connected before the panel was
+    ready and reset the local state below that bar; GT-303 confirms
+    against the business profile alone, because the connections are
+    finished together with the Chatsuki team during the walkthrough.
   */
-  const handleConfirmPilot = () => {
-    onPilotConfirmed();
-    void withTimeout(
-      updateBusinessPilotConfirmed(client, business.id, new Date().toISOString()),
-    ).catch(() => {
-      // See the note above: local state stands for this session.
-    });
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+
+  const handleConfirmPilot = async () => {
+    if (confirmBusy) return;
+    setConfirmBusy(true);
+    setConfirmError(null);
+    const planValue: 'pilot' | 'regular' = plan === 'regular' ? 'regular' : 'pilot';
+    try {
+      let apiOk = false;
+      try {
+        const { data } = await client.auth.getSession();
+        const token = data.session?.access_token ?? null;
+        if (token) {
+          const result = await confirmPilotViaApi(
+            { fetchFn: (input, init) => fetch(input, init) },
+            token,
+            business.id,
+            planValue,
+          );
+          apiOk = result.ok;
+        }
+      } catch {
+        apiOk = false;
+      }
+      if (apiOk) {
+        onPilotConfirmed();
+        // GT-303: keep the 014 business-row write as the fallback
+        // record even when the API path recorded the subscription.
+        void withTimeout(
+          updateBusinessPilotConfirmed(client, business.id, new Date().toISOString()),
+        ).catch(() => {
+          // Best effort only; the API already recorded the confirm.
+        });
+        return;
+      }
+      // GT-302 fallback: the direct business-row write is the record.
+      try {
+        await withTimeout(
+          updateBusinessPilotConfirmed(client, business.id, new Date().toISOString()),
+        );
+        onPilotConfirmed();
+      } catch {
+        setConfirmError(copy.confirmErrorNote);
+      }
+    } finally {
+      setConfirmBusy(false);
+    }
   };
 
   /*
-    GT-302: read the stored confirmation back on load. The reset
-    effect above clears the local state whenever fewer than 3
-    accounts are connected, including during the initial load before
-    the connections arrive, so the stored value is re-applied once
-    the connections are known and the ready rule is met. The ready
-    rule itself is unchanged: the confirmed banner only stands while
-    all 3 accounts are connected, exactly as before.
+    GT-303: hydrate the confirmed state when the business loads,
+    once per business. The subscriptions row (via getSubscription)
+    is the primary source; the business row's own
+    pilot_confirmed_at from GT-302 is the fallback. There is no
+    connection-count condition anymore.
   */
   const restoredPilotRef = useRef<string | null>(null);
   useEffect(() => {
-    if (connState !== 'ready' || connectedCount < 3) {
-      restoredPilotRef.current = null;
-      return;
-    }
-    if (!business.pilot_confirmed_at) return;
     if (restoredPilotRef.current === business.id) return;
     restoredPilotRef.current = business.id;
-    onPilotConfirmed();
-  }, [connState, connectedCount, business, onPilotConfirmed]);
+    let cancelled = false;
+    void (async () => {
+      const subscription = await getSubscription(client, business.id);
+      if (cancelled) return;
+      if (subscription?.pilot_confirmed_at || business.pilot_confirmed_at) {
+        onPilotConfirmed();
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [client, business, onPilotConfirmed]);
 
   const handleDisconnect = async (type: ConnectionType) => {
     if (connBusy) return;
@@ -483,9 +546,16 @@ function RealWorkbench({
       connectedCount={connectedCount}
       missingName={missingName}
       confirmed={pilotConfirmed}
-      onConfirm={handleConfirmPilot}
+      onConfirm={() => void handleConfirmPilot()}
       userEmail={userEmail}
       plan={plan}
+      forceReady
+      busy={confirmBusy}
+      readyNoteText={copy.profileReadyNote}
+      errorNote={confirmError}
+      setupDeskUrl={
+        pilotConfirmed ? `https://chatsuki.vercel.app/desk/${business.id}` : null
+      }
     />
   );
   const connectionsView = (
@@ -509,14 +579,21 @@ function RealWorkbench({
   /* GT-296: the sandbox lives on its own tab now, always open; it no
      longer rides at the foot of the bookings and sheet views. */
   const testbotView = (
-    <SandboxWithItems copy={copy} client={client} businessId={business.id} alwaysOpen />
+    <SandboxWithItems
+      copy={copy}
+      client={client}
+      businessId={business.id}
+      language={language}
+      alwaysOpen
+    />
   );
 
   const bookingsView = (
     <div className="space-y-10">
       <DeskLinkPanel copy={copy} businessId={business.id} />
       <BookingsRegister copy={copy} language={language} client={client} businessId={business.id} />
-      <PipelineSection copy={copy} client={client} />
+      {/* GT-303: the sales pipeline is operator-only. */}
+      {isOperator && <PipelineSection copy={copy} client={client} />}
     </div>
   );
 
@@ -716,9 +793,13 @@ function ConnectionsWire({
               {disconnectLabel}
             </button>
           ) : (
-            <button type="button" disabled className={ghostBtnClass}>
-              {connectLabel}
-            </button>
+            /* GT-303: OAuth connections are set up with the Chatsuki
+               team, so the not-connected state shows a status badge
+               instead of a permanently disabled connect button. The
+               connectLabel prop stays for signature compatibility. */
+            <span className="inline-flex min-h-[44px] items-center rounded-md border border-line bg-card px-3 py-2 text-xs font-semibold text-muted">
+              {copy.real.assistedSetupBadge}
+            </span>
           )}
         </div>
         {!card?.isConnected && card?.status !== 'error' && (
@@ -862,11 +943,14 @@ function TestBotSandbox({
   copy,
   businessId,
   items,
+  language,
   alwaysOpen = false,
 }: {
   copy: DashCopy;
   businessId: string;
   items: PriceSheetItemRow[];
+  /* GT-303: the dashboard language, sent as the desk request lang. */
+  language: SiteLanguage;
   /* GT-296: on its own tab the panel starts open and the toggle is
      gone; the tab itself is the open and close control. */
   alwaysOpen?: boolean;
@@ -893,7 +977,7 @@ function TestBotSandbox({
         body: JSON.stringify({
           business: businessId,
           messages: history.slice(-12),
-          lang: 'en',
+          lang: language,
         }),
         signal: controller.signal,
       });
@@ -1021,11 +1105,13 @@ function SandboxWithItems({
   copy,
   client,
   businessId,
+  language,
   alwaysOpen = false,
 }: {
   copy: DashCopy;
   client: SupabaseClient;
   businessId: string;
+  language: SiteLanguage;
   alwaysOpen?: boolean;
 }) {
   const [state, setState] = useState<LoadState>('loading');
@@ -1065,7 +1151,15 @@ function SandboxWithItems({
       </section>
     );
   }
-  return <TestBotSandbox copy={copy} businessId={businessId} items={items} alwaysOpen={alwaysOpen} />;
+  return (
+    <TestBotSandbox
+      copy={copy}
+      businessId={businessId}
+      items={items}
+      language={language}
+      alwaysOpen={alwaysOpen}
+    />
+  );
 }
 
 interface ItemDraft {

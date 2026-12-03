@@ -5,7 +5,7 @@
 
   The Gemini API key lives only in the Vercel project environment
   (GEMINI_API_KEY). It is never hardcoded and never committed. The model
-  can be overridden with GEMINI_MODEL and defaults to gemini-3.8-flash.
+  can be overridden with GEMINI_MODEL and defaults to gemini-2.5-flash.
   No runtime dependencies: plain fetch against the Gemini REST endpoint.
 
   Guards: POST only, 500 characters per message, last 12 messages of
@@ -113,6 +113,33 @@ export async function fetchWithTimeout(
 }
 
 const hits = new Map<string, number[]>();
+
+/*
+  GT-303: trusted client IP extraction. Vercel sets
+  x-vercel-forwarded-for for the real client, so it wins over the
+  generic forwarding headers, which a client can spoof more easily
+  and which may carry proxy hops. For a comma-separated value the
+  first entry is the original client. Empty values are skipped, and
+  when no header carries a usable value the result is null so the
+  caller can decide its own fallback instead of sharing a bucket.
+*/
+export function extractClientIp(
+  headers: Record<string, string | string[] | undefined>,
+): string | null {
+  const order = ['x-vercel-forwarded-for', 'x-real-ip', 'x-forwarded-for'];
+  for (const name of order) {
+    const raw = headers[name];
+    const values = Array.isArray(raw) ? raw : [raw];
+    for (const value of values) {
+      if (typeof value !== 'string') continue;
+      const first = value.split(',')[0]?.trim();
+      if (first) return first;
+    }
+  }
+  return null;
+}
+
+let noIpCounter = 0;
 
 /*
   GT-290 B1: prune expired throttle entries. Before this pass the map
@@ -524,7 +551,7 @@ export async function generateGroundedReply(
   if (!apiKey) {
     return { ok: false, error: 'not_configured' };
   }
-  const model = env.GEMINI_MODEL || 'gemini-3.8-flash';
+  const model = env.GEMINI_MODEL || 'gemini-2.5-flash';
   const priceBlock = deps.businessId
     ? await getBusinessPriceBlock(now(), env, fetchFn, deps.businessId)
     : await getPriceBlock(now(), env, fetchFn);
@@ -668,11 +695,15 @@ export function createChatHandler(deps: ChatHandlerDeps = {}) {
   const rawLang = isPlainRecord(body) ? body.lang : undefined;
   const replyLang = langForReply(rawLang);
 
-  const forwarded = req.headers['x-forwarded-for'];
-  const ip =
-    (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim() ||
-    'unknown';
-  if (isThrottled(ip, now())) {
+  const clientIp = extractClientIp(req.headers);
+  /*
+    GT-303: header-less requests get a unique per-request in-memory
+    key, so unrelated requests without IP headers never share one
+    throttle bucket. The durable layer keeps the literal 'unknown'
+    key it has always used for this case.
+  */
+  const throttleKey = clientIp ?? `no-ip:${now()}:${++noIpCounter}`;
+  if (isThrottled(throttleKey, now())) {
     res.status(429).json({ reply: BUSY_REPLY[replyLang] });
     return;
   }
@@ -681,7 +712,7 @@ export function createChatHandler(deps: ChatHandlerDeps = {}) {
     A null result (011 not applied, any error or timeout) leaves the
     in-memory decision above as the only gate.
   */
-  if ((await checkDurableThrottle(env, fetchFn, 'chat', ip)) === true) {
+  if ((await checkDurableThrottle(env, fetchFn, 'chat', clientIp ?? 'unknown')) === true) {
     res.status(429).json({ reply: BUSY_REPLY[replyLang] });
     return;
   }

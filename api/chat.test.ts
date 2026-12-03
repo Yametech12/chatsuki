@@ -15,6 +15,7 @@ import {
   buildSystemInstruction,
   checkDurableThrottle,
   createChatHandler,
+  extractClientIp,
   fetchWithTimeout,
   formatSheetPriceBlock,
   loadBusinessPriceBlock,
@@ -1050,5 +1051,124 @@ describe('GT-292 Phase A: every outbound call is timeout bounded', () => {
       elapsed >= SHEET_TIMEOUT_MS - 500 && elapsed < SHEET_TIMEOUT_MS + 5000,
       `expected the cut near ${SHEET_TIMEOUT_MS}ms, took ${elapsed}ms`,
     );
+  });
+});
+
+describe('GT-303: trusted IP extraction and model default', () => {
+  function makeResBox() {
+    const box = { code: 0, payload: null as unknown };
+    const res = {
+      status(code: number) {
+        box.code = code;
+        return res;
+      },
+      json(body: unknown) {
+        box.payload = body;
+      },
+    };
+    return { box, res };
+  }
+
+  const okFetch = async () => ({
+    ok: true,
+    json: async () => ({
+      candidates: [{ content: { parts: [{ text: 'Mocked reply' }] } }],
+    }),
+  });
+
+  it('extractClientIp prefers x-vercel-forwarded-for, then x-real-ip, then x-forwarded-for', () => {
+    assert.equal(
+      extractClientIp({
+        'x-vercel-forwarded-for': '198.51.100.1, 10.0.0.1',
+        'x-real-ip': '198.51.100.2',
+        'x-forwarded-for': '198.51.100.3',
+      }),
+      '198.51.100.1',
+    );
+    assert.equal(
+      extractClientIp({
+        'x-real-ip': ' 198.51.100.2 ',
+        'x-forwarded-for': '198.51.100.3',
+      }),
+      '198.51.100.2',
+    );
+    assert.equal(
+      extractClientIp({ 'x-forwarded-for': '198.51.100.3, 10.0.0.9' }),
+      '198.51.100.3',
+    );
+    assert.equal(
+      extractClientIp({ 'x-vercel-forwarded-for': ' , ', 'x-forwarded-for': '' }),
+      null,
+    );
+    assert.equal(extractClientIp({}), null);
+  });
+
+  it('x-vercel-forwarded-for wins over x-forwarded-for for throttling', async () => {
+    const handler = createChatHandler({
+      fetchFn: okFetch as never,
+      env: { GEMINI_API_KEY: 'test-key' },
+    });
+    let lastCode = 0;
+    for (let i = 0; i < 11; i += 1) {
+      const { box, res } = makeResBox();
+      await handler(
+        {
+          method: 'POST',
+          headers: {
+            'x-vercel-forwarded-for': '198.51.100.60',
+            'x-forwarded-for': '198.51.100.61',
+          },
+          body: { messages: [{ role: 'user', text: `Ping ${i}` }], lang: 'en' },
+        },
+        res,
+      );
+      if (i < 10) assert.equal(box.code, 200);
+      lastCode = box.code;
+    }
+    assert.equal(lastCode, 429);
+    // The forwarded-for IP was never the throttle key, so a request
+    // carrying only that header still gets through.
+    const forwardedOnly = makeResBox();
+    await handler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '198.51.100.61' },
+        body: { messages: [{ role: 'user', text: 'Still here' }], lang: 'en' },
+      },
+      forwardedOnly.res,
+    );
+    assert.equal(forwardedOnly.box.code, 200);
+    // And the vercel IP stays throttled on its own.
+    const vercelOnly = makeResBox();
+    await handler(
+      {
+        method: 'POST',
+        headers: { 'x-vercel-forwarded-for': '198.51.100.60' },
+        body: { messages: [{ role: 'user', text: 'Still blocked' }], lang: 'en' },
+      },
+      vercelOnly.res,
+    );
+    assert.equal(vercelOnly.box.code, 429);
+  });
+
+  it('repeated requests with no IP headers are not throttled by a shared bucket', async () => {
+    const handler = createChatHandler({
+      fetchFn: okFetch as never,
+      env: {},
+    });
+    for (let i = 0; i < 15; i += 1) {
+      const { box, res } = makeResBox();
+      await handler(
+        {
+          method: 'POST',
+          headers: {},
+          body: { messages: [{ role: 'user', text: `Ping ${i}` }], lang: 'en' },
+        },
+        res,
+      );
+      // No Gemini key is configured, so each request ends at 503;
+      // the point is that none of them is a throttle 429.
+      assert.equal(box.code, 503);
+    }
   });
 });

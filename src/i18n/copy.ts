@@ -166,6 +166,11 @@ export interface SiteCopy {
     confirmedTitle: string;
     confirmedBodyPrefix: string;
     confirmedBodySuffix: string;
+    setupInProgressTitle: string;
+    setupInProgressBody: string;
+    setupDeskLinkLabel: string;
+    profileReadyNote: string;
+    confirmErrorNote: string;
     real: {
       loading: string;
       loadError: string;
@@ -176,6 +181,8 @@ export interface SiteCopy {
       businessCategoryLabel: string;
       businessCreateBtn: string;
       oauthNote: string;
+      assistedSetupBadge: string;
+      sessionError: string;
       errorBadge: string;
       nav: {
         bookings: string;
@@ -521,9 +528,8 @@ export const EN_COPY: SiteCopy = {
     },
     shareHeading: 'Share your price list & hours',
     shareBody:
-      'Paste your Google Sheet link or summarize your business hours and services. We load everything into your bot.',
-    sharePlaceholder:
-      'Example: Open daily 9 AM to 9 PM. Paste Google Sheet link or list key items & prices...',
+      'List your business hours, services, and prices here. We load everything into your bot.',
+    sharePlaceholder: 'Example: Open daily 9 AM to 9 PM. List key items and prices...',
     shareAria: 'Price list and business hours',
     pilotBadge: '₱5,500 one-time pilot',
     depositNote: '₱2,750 deposit to start · ₱2,750 balance due at the live walkthrough',
@@ -537,6 +543,13 @@ export const EN_COPY: SiteCopy = {
     confirmedBodyPrefix: "We'll reach out to",
     confirmedBodySuffix:
       'with the ₱2,750 deposit details and begin your setup. Questions? Email epimetheus.support@gmail.com.',
+    setupInProgressTitle: 'Setup in progress',
+    setupInProgressBody:
+      'Your pilot is confirmed, and the Chatsuki team is setting up your front desk now. Your web desk is live and usable today, so customers can already chat and send booking requests there while Messenger setup is pending.',
+    setupDeskLinkLabel: 'Open your web desk',
+    profileReadyNote:
+      'Your business profile is in place. Confirm to start your setup. Connections are finished together with the Chatsuki team during your walkthrough.',
+    confirmErrorNote: 'We could not record your confirmation just now. Please try again.',
     real: {
       loading: 'Loading your saved setup...',
       loadError: 'We could not load this section. Please try again.',
@@ -549,6 +562,8 @@ export const EN_COPY: SiteCopy = {
       businessCreateBtn: 'Create business profile',
       oauthNote:
         'This connection is completed together with the Chatsuki team during your setup, so there is nothing to authorize here yet.',
+      assistedSetupBadge: 'Set up with the Chatsuki team',
+      sessionError: 'We could not check your session. Please try again.',
       errorBadge: 'Connection error',
       nav: {
         bookings: 'Bookings',
@@ -618,7 +633,7 @@ export const EN_COPY: SiteCopy = {
       },
       bookings: {
         heading: 'Bookings',
-        empty: 'No bookings in this view yet. Confirmed bookings will appear here.',
+        empty: 'No bookings in this view yet. Bookings will appear here as they come in.',
         notScheduled: 'Not scheduled yet',
         filterAll: 'All',
         colTime: 'Time',
@@ -673,8 +688,8 @@ export const EN_COPY: SiteCopy = {
     termsTitle: 'Terms of Service',
     closeBtn: 'Close',
     privacyParagraphs: [
-      'Chatsuki connects strictly to the Facebook Page, Google account, and Telegram chat you authorize under your own name.',
-      'We never see or store your passwords. Customer booking details (name, mobile number, and preferred schedule) are written directly to your own Google Sheet, Google Calendar, and Telegram alert channel.',
+      'Chatsuki connects strictly to the Facebook Page, Google account, and Telegram chat you authorize under your own name. We never see or store your passwords.',
+      'Your account, business profile, price sheet, leads, bookings, and connection details are stored in Supabase, the database service Chatsuki runs on. Customer chat messages are processed by Google’s Gemini API to generate the bot’s replies.',
       'You can disconnect Chatsuki anytime from your Facebook Settings and your Google Account. For questions, email epimetheus.support@gmail.com.',
     ],
     termsParagraphs: [

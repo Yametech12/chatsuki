@@ -279,7 +279,8 @@ test('GT-296: the /api/desk sandbox contract strings are unchanged', () => {
     "fetch('/api/desk'",
     'business: businessId',
     'history.slice(-12)',
-    "lang: 'en'",
+    /* GT-303: the sandbox now sends the dashboard language. */
+    'lang: language',
   ]) {
     assert.ok(real.includes(needle), `RealDashboard sandbox contract string is missing: ${needle}`);
   }

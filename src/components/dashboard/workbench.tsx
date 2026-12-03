@@ -306,6 +306,11 @@ export function ConfirmPilotPanel({
   onConfirm,
   userEmail,
   plan,
+  forceReady,
+  busy,
+  readyNoteText,
+  errorNote,
+  setupDeskUrl,
 }: {
   copy: DashCopy;
   connectedCount: number;
@@ -319,8 +324,15 @@ export function ConfirmPilotPanel({
      and confirm label to the regular setup copy and drops the
      pilot deposit note, which does not apply to it. */
   plan?: LoginPlan | null;
+  /* GT-303: real-mode only extensions. All optional; when absent
+     (the demo workbench) the panel renders exactly as before. */
+  forceReady?: boolean;
+  busy?: boolean;
+  readyNoteText?: string;
+  errorNote?: string | null;
+  setupDeskUrl?: string | null;
 }) {
-  const ready = connectedCount >= 3;
+  const ready = forceReady ?? (connectedCount >= 3);
   const isRegular = plan === 'regular';
   const badge = isRegular ? copy.regularBadge : copy.pilotBadge;
   const confirmLabel = isRegular ? copy.regularConfirmBtn : copy.confirmBtn;
@@ -338,6 +350,22 @@ export function ConfirmPilotPanel({
         <p className="mt-2 text-xs leading-relaxed text-muted">
           {copy.confirmedBodyPrefix} {userEmail} {copy.confirmedBodySuffix}
         </p>
+        {setupDeskUrl && (
+          <div className="mt-4">
+            <h3 className="text-sm font-semibold text-ink">{copy.setupInProgressTitle}</h3>
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              {copy.setupInProgressBody}
+            </p>
+            <a
+              href={setupDeskUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-flex min-h-[44px] items-center text-sm font-semibold text-accent underline decoration-accent/40 underline-offset-2 hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+            >
+              {copy.setupDeskLinkLabel}
+            </a>
+          </div>
+        )}
       </section>
     );
   }
@@ -356,7 +384,7 @@ export function ConfirmPilotPanel({
       )}
       <button
         type="button"
-        disabled={!ready}
+        disabled={!ready || busy}
         onClick={onConfirm}
         className={`mt-4 min-h-[48px] w-full rounded-md px-5 py-3 text-sm font-semibold transition-[background-color,color,transform] duration-state ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
           ready
@@ -368,11 +396,16 @@ export function ConfirmPilotPanel({
       </button>
       <p className="mt-3 text-xs text-muted">
         {ready
-          ? copy.readyNote
+          ? (readyNoteText ?? copy.readyNote)
           : missingName
             ? `${copy.real.confirmReasonPrefix}${missingName}${copy.real.confirmReasonSuffix}`
             : `${copy.incompletePrefix}${connectedCount}${copy.incompleteSuffix}`}
       </p>
+      {errorNote && (
+        <p className="mt-2 text-xs font-semibold text-ink" role="alert">
+          {errorNote}
+        </p>
+      )}
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
 import { describe, it } from 'node:test';
 import {
   GraphReplyAdapter,
@@ -646,6 +647,7 @@ describe('live send flag gate', () => {
     };
     const baseEnv = {
       MESSENGER_ENGINE_ENABLED: 'true',
+      META_APP_SECRET: 'app-secret',
       META_WEBHOOK_VERIFY_TOKEN: 'verify-me',
       GEMINI_API_KEY: 'test-key',
       SUPABASE_URL: 'https://example.supabase.co',
@@ -653,13 +655,26 @@ describe('live send flag gate', () => {
     };
     const store = stubStore(CONNECTED, 'tok-test');
 
+    /* GT-303: the engine now fails closed (503) when enabled without
+       META_APP_SECRET, so this test signs its payloads with the
+       configured secret instead of relying on the old stub mode. */
+    const raw = JSON.stringify(payload);
+    const signedReq = {
+      method: 'POST',
+      headers: {
+        'x-hub-signature-256':
+          'sha256=' + createHmac('sha256', 'app-secret').update(raw).digest('hex'),
+      },
+      body: payload,
+      rawBody: raw,
+    };
     const liveHandler = createMessengerHandler({
       env: { ...baseEnv, MESSENGER_LIVE_SEND: 'true' },
       fetchFn: fetchFn as never,
       store,
     });
     const liveRes = makeRes();
-    await liveHandler({ method: 'POST', headers: {}, body: payload }, liveRes);
+    await liveHandler(signedReq, liveRes);
     assert.equal(liveRes.statusCode, 200);
     assert.equal(graphCalls.length, 1);
 
@@ -669,7 +684,7 @@ describe('live send flag gate', () => {
       store,
     });
     const dryRes = makeRes();
-    await dryHandler({ method: 'POST', headers: {}, body: payload }, dryRes);
+    await dryHandler(signedReq, dryRes);
     assert.equal(dryRes.statusCode, 200);
     assert.equal(graphCalls.length, 1);
   });

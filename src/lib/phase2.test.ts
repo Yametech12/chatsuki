@@ -212,7 +212,7 @@ test('P2R6 and P2I2: the desk drops its orphan rule and gains a loading note', (
 test('P2I1: the bookings empty state names what appears there', () => {
   assert.equal(
     EN_COPY.dashboard.real.bookings.empty,
-    'No bookings in this view yet. Confirmed bookings will appear here.',
+    'No bookings in this view yet. Bookings will appear here as they come in.',
   );
 });
 

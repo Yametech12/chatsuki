@@ -88,17 +88,22 @@ export function DashboardPage({
   // GT-234 Phase C: real mode only when Supabase is configured AND a real
   // session exists. Signed out, unconfigured, or the demo sign-in all keep
   // the demo behavior below exactly as it was.
-  const [mode, setMode] = useState<'checking' | 'demo' | 'real'>(
+  // GT-303: a rejected session check is its own 'error' mode with a
+  // Retry, not the demo. A resolved null session is the intentional
+  // signed-out path and still lands on demo, exactly as before.
+  const [mode, setMode] = useState<'checking' | 'demo' | 'real' | 'error'>(
     isSupabaseConfigured && supabaseClient ? 'checking' : 'demo',
   );
   const [realUserId, setRealUserId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!isSupabaseConfigured || !supabaseClient) return;
-    let cancelled = false;
+  const checkSession = useCallback(() => {
+    if (!isSupabaseConfigured || !supabaseClient) {
+      setMode('demo');
+      return;
+    }
+    setMode('checking');
     getSession()
       .then((session) => {
-        if (cancelled) return;
         if (session?.user?.id) {
           setRealUserId(session.user.id);
           setMode('real');
@@ -107,12 +112,13 @@ export function DashboardPage({
         }
       })
       .catch(() => {
-        if (!cancelled) setMode('demo');
+        setMode('error');
       });
-    return () => {
-      cancelled = true;
-    };
   }, []);
+
+  useEffect(() => {
+    checkSession();
+  }, [checkSession]);
 
   const handleRealBusinessName = useCallback((_name: string) => {}, []);
   const handleRealConnectedCount = useCallback((_count: number) => {}, []);
@@ -175,6 +181,17 @@ export function DashboardPage({
 
       <main className="flex-1 mx-auto w-full max-w-[1440px] px-4 sm:px-6 py-8 sm:py-10">
         {mode === 'checking' && <p className="text-sm text-muted">{copy.real.loading}</p>}
+
+        {mode === 'error' && (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm text-ink" role="alert">
+              {copy.real.sessionError}
+            </p>
+            <button type="button" onClick={checkSession} className={demoGhostBtnClass}>
+              {copy.real.retryBtn}
+            </button>
+          </div>
+        )}
 
         {mode === 'real' && realUserId && supabaseClient && (
           <RealDashboard

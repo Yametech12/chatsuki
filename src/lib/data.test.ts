@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   disconnectConnection,
+  getSubscription,
   listActivePriceItems,
   listConnections,
   listLeads,
   listOrders,
   mapPriceSheetItemRowToDemoItem,
+  resolveOperatorAccess,
   updateBookingStatus,
   updateBusinessPilotConfirmed,
   updateLeadStatus,
@@ -15,6 +17,7 @@ import {
   updatePriceItem,
   type PriceSheetItemRow,
 } from './data';
+import { confirmPilotViaApi } from './pilotConfirm';
 
 type Row = Record<string, unknown>;
 
@@ -463,6 +466,141 @@ test('GT-302: updateBusinessPilotConfirmed writes the timestamp to the business 
   const call = calls.find((c) => c.table === 'businesses' && c.operation === 'update');
   assert.ok(call);
   assert.deepEqual(call.payload, { pilot_confirmed_at: '2026-12-03T05:30:00.000Z' });
+});
+
+const connectionRow = (overrides: Row = {}): Row => ({
+  id: 'conn-1',
+  business_id: 'biz-1',
+  type: 'telegram',
+  status: 'connected',
+  external_id: 'chat-1',
+  external_label: 'Alerts',
+  access_token: 'secret-token',
+  token_expires_at: '2026-12-01T00:00:00.000Z',
+  metadata: {},
+  connected_at: '2026-11-29T00:00:00.000Z',
+  created_at: '2026-11-29T00:00:00.000Z',
+  updated_at: '2026-11-29T00:00:00.000Z',
+  ...overrides,
+});
+
+test('GT-303: disconnectConnection prefers the Vault-purging RPC when available', async () => {
+  const { client, store } = createFakeClient({
+    connections: [connectionRow()],
+  });
+  const rpcCalls: Array<{ fn: string; args: unknown }> = [];
+  const rpcClient = client as unknown as Record<string, unknown>;
+  rpcClient.rpc = (fn: string, args: unknown) => {
+    rpcCalls.push({ fn, args });
+    const stored = (store.get('connections') as Row[])[0];
+    stored.status = 'disconnected';
+    stored.access_token = null;
+    stored.token_expires_at = null;
+    return Promise.resolve({ data: null, error: null });
+  };
+  const result = await disconnectConnection(client, 'biz-1', 'telegram');
+  assert.equal(rpcCalls.length, 1);
+  assert.equal(rpcCalls[0].fn, 'owner_disconnect_connection');
+  assert.deepEqual(rpcCalls[0].args, { p_business_id: 'biz-1', p_type: 'telegram' });
+  assert.equal(result.status, 'disconnected');
+  assert.equal(result.token_expires_at, null);
+  assert.equal('access_token' in result, false);
+});
+
+test('GT-303: disconnectConnection falls back to the direct update when the RPC errors', async () => {
+  const { client, store } = createFakeClient({
+    connections: [connectionRow()],
+  });
+  const rpcClient = client as unknown as Record<string, unknown>;
+  rpcClient.rpc = () =>
+    Promise.resolve({ data: null, error: { message: 'rpc unavailable' } });
+  const result = await disconnectConnection(client, 'biz-1', 'telegram');
+  assert.equal(result.status, 'disconnected');
+  assert.equal(result.token_expires_at, null);
+  const stored = (store.get('connections') as Row[])[0];
+  assert.equal(stored.status, 'disconnected');
+  assert.equal(stored.access_token, null);
+});
+
+test('GT-303: getSubscription returns the row, and null when there is none', async () => {
+  const subscription = {
+    id: 'sub-1',
+    business_id: 'biz-1',
+    plan: 'pilot',
+    status: 'pilot_pending',
+    setup_fee_php: 5500,
+    pilot_confirmed_at: '2026-12-03T05:30:00.000Z',
+    created_at: '2026-12-01T00:00:00.000Z',
+    updated_at: '2026-12-01T00:00:00.000Z',
+  };
+  const { client } = createFakeClient({ subscriptions: [subscription] });
+  const row = await getSubscription(client, 'biz-1');
+  assert.equal(row?.id, 'sub-1');
+  assert.equal(row?.pilot_confirmed_at, '2026-12-03T05:30:00.000Z');
+  assert.equal(await getSubscription(client, 'biz-2'), null);
+});
+
+test('GT-303: resolveOperatorAccess is true only for an operator profile', async () => {
+  const operator = createFakeClient({
+    profiles: [{ id: 'user-1', is_operator: true }],
+  });
+  assert.equal(await resolveOperatorAccess(operator.client, 'user-1'), true);
+
+  const plain = createFakeClient({
+    profiles: [{ id: 'user-1', is_operator: false }],
+  });
+  assert.equal(await resolveOperatorAccess(plain.client, 'user-1'), false);
+
+  const missing = createFakeClient({ profiles: [] });
+  assert.equal(await resolveOperatorAccess(missing.client, 'user-1'), false);
+
+  assert.equal(await resolveOperatorAccess(createErrorClient(), 'user-1'), false);
+});
+
+test('GT-303: confirmPilotViaApi posts to /api/pilot with the bearer token', async () => {
+  const seen: Array<{ url: string; init: RequestInit | undefined }> = [];
+  const fetchFn = (async (url: string, init?: RequestInit) => {
+    seen.push({ url, init });
+    return {
+      status: 200,
+      json: () =>
+        Promise.resolve({ ok: true, subscription: { id: 'sub-1', plan: 'pilot' } }),
+    } as Response;
+  }) as typeof fetch;
+  const result = await confirmPilotViaApi({ fetchFn }, 'token-123', 'biz-1', 'pilot');
+  assert.deepEqual(result, { ok: true, subscription: { id: 'sub-1', plan: 'pilot' } });
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].url, '/api/pilot');
+  const headers = (seen[0].init?.headers ?? {}) as Record<string, string>;
+  assert.equal(headers.Authorization, 'Bearer token-123');
+  assert.equal(headers['Content-Type'], 'application/json');
+  assert.deepEqual(JSON.parse(String(seen[0].init?.body)), {
+    businessId: 'biz-1',
+    plan: 'pilot',
+  });
+});
+
+test('GT-303: confirmPilotViaApi maps a 503 to ok:false with the status', async () => {
+  const fetchFn = (async () =>
+    ({
+      status: 503,
+      json: () => Promise.resolve({ ok: false }),
+    }) as Response) as typeof fetch;
+  const result = await confirmPilotViaApi(
+    { fetchFn, apiBase: 'https://example.test' },
+    'token-123',
+    'biz-1',
+    'regular',
+  );
+  assert.deepEqual(result, { ok: false, status: 503 });
+});
+
+test('GT-303: confirmPilotViaApi maps a throwing fetch to status 0', async () => {
+  const fetchFn = (async () => {
+    throw new Error('network down');
+  }) as typeof fetch;
+  const result = await confirmPilotViaApi({ fetchFn }, 'token-123', 'biz-1', 'pilot');
+  assert.deepEqual(result, { ok: false, status: 0 });
 });
 
 test('pipeline helpers propagate supabase errors', async () => {

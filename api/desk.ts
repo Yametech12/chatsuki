@@ -38,6 +38,7 @@
 
 import {
   checkDurableThrottle,
+  extractClientIp,
   generateGroundedReply,
   pruneThrottleHits,
   sanitizeMessages,
@@ -74,6 +75,8 @@ const SESSION_USER_CAP = 30;
 const IDENTIFIER_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 
 const hits = new Map<string, number[]>();
+
+let noIpCounter = 0;
 
 /*
   GT-290 B1: same expired entry pruning as api/chat.ts (see
@@ -188,14 +191,47 @@ export interface DeskBookingInput {
   notes?: string;
 }
 
+const MONTH_NAME_PATTERN =
+  /\b(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\b/i;
+
+/*
+  GT-303: parse a visitor's preferred schedule into an ISO timestamp
+  only when the text is directly date-like and parseable. The value
+  must contain a digit and a date or time marker (a dash, a slash, a
+  colon, or a month name), and Date.parse must succeed. Plain free
+  text such as "tomorrow 6pm" or "Friday evening" returns null, so
+  no slot is ever invented from words a human still has to confirm.
+*/
+export function parsePreferredSchedule(
+  preferred: string | undefined | null,
+): string | null {
+  if (!preferred) return null;
+  const trimmed = preferred.trim();
+  if (!trimmed) return null;
+  if (!/\d/.test(trimmed)) return null;
+  if (
+    !trimmed.includes('-') &&
+    !trimmed.includes('/') &&
+    !trimmed.includes(':') &&
+    !MONTH_NAME_PATTERN.test(trimmed)
+  ) {
+    return null;
+  }
+  const parsed = Date.parse(trimmed);
+  if (Number.isNaN(parsed)) return null;
+  return new Date(parsed).toISOString();
+}
+
 /*
   GT-291: one structured booking row, written with the service role
   key through the same REST pattern as loadBusinessIdentity. The
-  visitor's preferred time is free text, so it is kept in the notes
-  (with the contact repeated there for the owner's alert and sheet
-  views) and scheduled_for stays null until the business confirms an
-  actual slot. Returns false on any gap or upstream failure; the
-  handler maps that to a plain 502 and never forwards upstream bodies.
+  visitor's preferred time is kept in the notes (with the contact
+  repeated there for the owner's alert and sheet views). GT-303:
+  scheduled_for is filled only when the preferred text parses as a
+  direct date and time through parsePreferredSchedule; otherwise it
+  stays null until the business confirms an actual slot. Returns
+  false on any gap or upstream failure; the handler maps that to a
+  plain 502 and never forwards upstream bodies.
 */
 export async function createDeskBooking(
   env: Record<string, string | undefined>,
@@ -235,7 +271,7 @@ export async function createDeskBooking(
           service_name: booking.service,
           customer_name: booking.name,
           customer_mobile: booking.contact,
-          scheduled_for: null,
+          scheduled_for: parsePreferredSchedule(booking.preferred),
           status: 'pending',
           source: 'desk',
           notes: noteLines.join('\n'),
@@ -297,21 +333,19 @@ export function createDeskHandler(deps: DeskHandlerDeps = {}) {
 
   return async function handler(req: DeskRequest, res: DeskResponse) {
     if (req.method === 'GET') {
-      const forwardedGet = req.headers['x-forwarded-for'];
-      const getIp =
-        (Array.isArray(forwardedGet) ? forwardedGet[0] : forwardedGet)
-          ?.split(',')[0]
-          ?.trim() || 'unknown';
-      if (isGetThrottled(getIp, now())) {
+      const getClientIp = extractClientIp(req.headers);
+      const getThrottleKey = getClientIp ?? `no-ip:${now()}:${++noIpCounter}`;
+      if (isGetThrottled(getThrottleKey, now())) {
         res.status(429).json({ error: 'rate_limited' });
         return;
       }
       /*
         GT-291: durable shared throttle (011_rate_limits.sql), fail
         open: a null result leaves the in-memory decision as the gate.
+        GT-303: the durable key keeps the literal 'unknown' fallback.
       */
       if (
-        (await checkDurableThrottle(env, fetchFn, 'desk-get', getIp)) === true
+        (await checkDurableThrottle(env, fetchFn, 'desk-get', getClientIp ?? 'unknown')) === true
       ) {
         res.status(429).json({ error: 'rate_limited' });
         return;
@@ -355,19 +389,18 @@ export function createDeskHandler(deps: DeskHandlerDeps = {}) {
     };
     const replyLang = langForReply(record.lang);
 
-    const forwarded = req.headers['x-forwarded-for'];
-    const ip =
-      (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim() ||
-      'unknown';
-    if (isThrottled(ip, now())) {
+    const clientIp = extractClientIp(req.headers);
+    const throttleKey = clientIp ?? `no-ip:${now()}:${++noIpCounter}`;
+    if (isThrottled(throttleKey, now())) {
       res.status(429).json({ reply: BUSY_REPLY[replyLang] });
       return;
     }
     /*
       GT-291: durable shared throttle (011_rate_limits.sql), fail
       open: a null result leaves the in-memory decision as the gate.
+      GT-303: the durable key keeps the literal 'unknown' fallback.
     */
-    if ((await checkDurableThrottle(env, fetchFn, 'desk', ip)) === true) {
+    if ((await checkDurableThrottle(env, fetchFn, 'desk', clientIp ?? 'unknown')) === true) {
       res.status(429).json({ reply: BUSY_REPLY[replyLang] });
       return;
     }

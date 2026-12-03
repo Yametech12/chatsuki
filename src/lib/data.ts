@@ -315,11 +315,46 @@ export async function upsertConnection(
   return data as ConnectionPublicRow;
 }
 
+/*
+  GT-303: disconnect prefers the Vault-purging RPC
+  (owner_disconnect_connection, database/015), which clears the
+  stored token server-side. When the RPC is unavailable (older
+  deployments, or a client without an rpc method) or returns an
+  error, the direct update below runs unchanged as the fallback.
+*/
 export async function disconnectConnection(
   client: SupabaseClient,
   businessId: string,
   type: ConnectionType,
 ): Promise<ConnectionPublicRow> {
+  let rpcOk = false;
+  try {
+    const rpcFn = (client as { rpc?: unknown }).rpc;
+    if (typeof rpcFn === 'function') {
+      const { error } = await (
+        rpcFn as (
+          fn: string,
+          args: Record<string, unknown>,
+        ) => Promise<{ error: unknown }>
+      ).call(client, 'owner_disconnect_connection', {
+        p_business_id: businessId,
+        p_type: type,
+      });
+      rpcOk = !error;
+    }
+  } catch {
+    rpcOk = false;
+  }
+  if (rpcOk) {
+    const { data, error } = await client
+      .from('connections')
+      .select(CONNECTION_PUBLIC_COLUMNS)
+      .eq('business_id', businessId)
+      .eq('type', type)
+      .single();
+    throwIfError(error);
+    return data as ConnectionPublicRow;
+  }
   const { data, error } = await client
     .from('connections')
     .update({ status: 'disconnected', access_token: null, token_expires_at: null })
@@ -329,6 +364,65 @@ export async function disconnectConnection(
     .single();
   throwIfError(error);
   return data as ConnectionPublicRow;
+}
+
+export interface SubscriptionRow {
+  id: string;
+  business_id: string;
+  plan: SubscriptionPlan;
+  status: SubscriptionStatus;
+  setup_fee_php: number | null;
+  pilot_confirmed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/*
+  GT-303: read the subscription row for a business (database/000 and
+  013). Best-effort by contract: any error or missing row returns
+  null and this never throws, so callers can fall back to the
+  business row's own pilot_confirmed_at.
+*/
+export async function getSubscription(
+  client: SupabaseClient,
+  businessId: string,
+): Promise<SubscriptionRow | null> {
+  try {
+    const { data, error } = await client
+      .from('subscriptions')
+      .select(
+        'id, business_id, plan, status, setup_fee_php, pilot_confirmed_at, created_at, updated_at',
+      )
+      .eq('business_id', businessId)
+      .maybeSingle();
+    if (error || !data) return null;
+    return data as SubscriptionRow;
+  } catch {
+    return null;
+  }
+}
+
+/*
+  GT-303: operator gate for operator-only dashboard sections. True
+  only when the profile row exists and is_operator is exactly true;
+  every other outcome (error, missing row, non-true value) is false
+  and this never throws.
+*/
+export async function resolveOperatorAccess(
+  client: SupabaseClient,
+  userId: string,
+): Promise<boolean> {
+  try {
+    const { data, error } = await client
+      .from('profiles')
+      .select('is_operator')
+      .eq('id', userId)
+      .maybeSingle();
+    if (error || !data) return false;
+    return (data as { is_operator?: unknown }).is_operator === true;
+  } catch {
+    return false;
+  }
 }
 
 export async function listBookings(

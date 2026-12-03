@@ -142,9 +142,15 @@ export function createMessengerHandler(deps: MessengerHandlerDeps = {}) {
       return;
     }
     if (signature === 'not_configured') {
-      console.warn(
-        '[api/messenger] META_APP_SECRET is not set; payload signature check skipped (stub mode).',
-      );
+      /*
+        GT-303: fail closed. Reaching this point means the engine is
+        enabled (the flag check at the top already returned 404 when
+        it is not), so an enabled engine without META_APP_SECRET must
+        not process unverified payloads. Answer 503 and stop here
+        instead of warning and continuing as before.
+      */
+      res.status(503).json({ error: 'app_secret_not_configured' });
+      return;
     }
 
     const events = parseWebhookPayload(body);

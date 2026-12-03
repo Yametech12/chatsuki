@@ -565,7 +565,7 @@ describe('createMessengerHandler', () => {
       return { ok: false, json: async () => null };
     };
     const handler = createMessengerHandler({
-      env: ENABLED_ENV,
+      env: { ...ENABLED_ENV, META_APP_SECRET: 'app-secret' },
       fetchFn: fetchFn as never,
       store: stubStore({
         businessId: 'biz-handler-1',
@@ -576,7 +576,13 @@ describe('createMessengerHandler', () => {
       adapter,
     });
     const res = mockRes();
-    await handler({ method: 'POST', headers: {}, body: PAGE_PAYLOAD }, res);
+    const raw = JSON.stringify(PAGE_PAYLOAD);
+    const sig =
+      'sha256=' + createHmac('sha256', 'app-secret').update(raw).digest('hex');
+    await handler(
+      { method: 'POST', headers: { 'x-hub-signature-256': sig }, body: PAGE_PAYLOAD, rawBody: raw },
+      res,
+    );
     assert.equal(res.statusCode, 200);
     const payload = res.payload as { processed: number; outcomes: unknown[] };
     assert.equal(payload.processed, 1);
@@ -621,28 +627,57 @@ describe('createMessengerHandler', () => {
 
   it('refuses a non-dry-run POST honestly: no real adapter exists yet', async () => {
     const handler = createMessengerHandler({
-      env: { ...ENABLED_ENV, MESSENGER_DRY_RUN: 'false' },
+      env: { ...ENABLED_ENV, MESSENGER_DRY_RUN: 'false', META_APP_SECRET: 'app-secret' },
       store: stubStore(null),
     });
     const res = mockRes();
-    await handler({ method: 'POST', headers: {}, body: PAGE_PAYLOAD }, res);
+    const raw = JSON.stringify(PAGE_PAYLOAD);
+    const sig =
+      'sha256=' + createHmac('sha256', 'app-secret').update(raw).digest('hex');
+    await handler(
+      { method: 'POST', headers: { 'x-hub-signature-256': sig }, body: PAGE_PAYLOAD, rawBody: raw },
+      res,
+    );
     assert.equal(res.statusCode, 503);
     assert.deepEqual(res.payload, { error: 'real_adapter_not_implemented' });
   });
 
   it('acknowledges payloads with no customer messages', async () => {
     const handler = createMessengerHandler({
-      env: ENABLED_ENV,
+      env: { ...ENABLED_ENV, META_APP_SECRET: 'app-secret' },
       store: stubStore(null),
       adapter: new DryRunReplyAdapter(),
     });
     const res = mockRes();
+    const emptyPayload = { object: 'page', entry: [] };
+    const raw = JSON.stringify(emptyPayload);
+    const sig =
+      'sha256=' + createHmac('sha256', 'app-secret').update(raw).digest('hex');
     await handler(
-      { method: 'POST', headers: {}, body: { object: 'page', entry: [] } },
+      { method: 'POST', headers: { 'x-hub-signature-256': sig }, body: emptyPayload, rawBody: raw },
       res,
     );
     assert.equal(res.statusCode, 200);
     assert.deepEqual(res.payload, { received: true, processed: 0, outcomes: [] });
+  });
+
+  it('GT-303: fails closed with 503 when enabled but META_APP_SECRET is not configured', async () => {
+    const adapter = new DryRunReplyAdapter();
+    const handler = createMessengerHandler({
+      env: ENABLED_ENV,
+      store: stubStore({
+        businessId: 'biz-handler-1',
+        pageId: 'page-1',
+        status: 'connected',
+        externalLabel: null,
+      }),
+      adapter,
+    });
+    const res = mockRes();
+    await handler({ method: 'POST', headers: {}, body: PAGE_PAYLOAD }, res);
+    assert.equal(res.statusCode, 503);
+    assert.deepEqual(res.payload, { error: 'app_secret_not_configured' });
+    assert.equal(adapter.sent.length, 0);
   });
 
   it('rejects other methods with 405 once enabled', async () => {

@@ -8,6 +8,7 @@ import {
   createDeskBooking,
   createDeskHandler,
   loadBusinessIdentity,
+  parsePreferredSchedule,
   pruneThrottleForTest,
   throttleEntryCountForTest,
 } from './desk';
@@ -909,5 +910,124 @@ describe('GT-292 Phase A: booking partySize', () => {
     const html = readFileSync(join(repoRoot, 'public/desk.html'), 'utf8');
     assert.ok(html.includes('if (userCount > SESSION_USER_CAP)'));
     assert.ok(!html.includes('if (userCount >= SESSION_USER_CAP)'));
+  });
+});
+
+describe('GT-303: desk scheduled_for from a parseable preferred schedule', () => {
+  it('parsePreferredSchedule only accepts directly parseable date-like text', () => {
+    assert.equal(
+      parsePreferredSchedule('2026-12-24T18:00:00+08:00'),
+      new Date(Date.parse('2026-12-24T18:00:00+08:00')).toISOString(),
+    );
+    assert.equal(
+      parsePreferredSchedule('2026-12-24 18:00'),
+      new Date(Date.parse('2026-12-24 18:00')).toISOString(),
+    );
+    assert.equal(parsePreferredSchedule('tomorrow 6pm'), null);
+    assert.equal(parsePreferredSchedule('Friday evening'), null);
+    assert.equal(parsePreferredSchedule('Saturday around 10 in the morning'), null);
+    assert.equal(parsePreferredSchedule(''), null);
+    assert.equal(parsePreferredSchedule(undefined), null);
+    assert.equal(parsePreferredSchedule(null), null);
+  });
+
+  it('an ISO-like preferred lands in the inserted booking row scheduled_for', async () => {
+    const bookingLog: BookingCall[] = [];
+    const handler = createDeskHandler({
+      env: ENV,
+      fetchFn: makeFetch([], bookingLog),
+    });
+    const res = makeRes();
+    await handler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '10.0.40.1' },
+        body: {
+          business: BUSINESS_A,
+          action: 'booking',
+          booking: {
+            name: 'Maria Clara',
+            contact: '0917 555 0101',
+            service: 'Haircut and color',
+            preferred: '2026-12-24T18:00:00+08:00',
+          },
+        },
+      },
+      res,
+    );
+    assert.equal(res.code, 200);
+    assert.equal(bookingLog.length, 1);
+    assert.equal(
+      bookingLog[0].body.scheduled_for,
+      new Date(Date.parse('2026-12-24T18:00:00+08:00')).toISOString(),
+    );
+    assert.ok(
+      String(bookingLog[0].body.notes).startsWith(
+        'Preferred: 2026-12-24T18:00:00+08:00\n',
+      ),
+    );
+  });
+
+  it('a free-text preferred leaves scheduled_for null and keeps the Preferred notes line', async () => {
+    const bookingLog: BookingCall[] = [];
+    const handler = createDeskHandler({
+      env: ENV,
+      fetchFn: makeFetch([], bookingLog),
+    });
+    const res = makeRes();
+    await handler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '10.0.40.2' },
+        body: {
+          business: BUSINESS_A,
+          action: 'booking',
+          booking: {
+            name: 'Maria Clara',
+            contact: '0917 555 0101',
+            service: 'Haircut and color',
+            preferred: 'tomorrow 6pm',
+          },
+        },
+      },
+      res,
+    );
+    assert.equal(res.code, 200);
+    assert.equal(bookingLog.length, 1);
+    assert.equal(bookingLog[0].body.scheduled_for, null);
+    assert.equal(
+      bookingLog[0].body.notes,
+      'Preferred: tomorrow 6pm\nContact: 0917 555 0101',
+    );
+  });
+
+  it('x-vercel-forwarded-for wins over x-forwarded-for for desk throttling', async () => {
+    const handler = makeHandler([]);
+    let last: MockRes | undefined;
+    for (let i = 0; i < 11; i += 1) {
+      const res = makeRes();
+      await handler(
+        {
+          method: 'POST',
+          headers: {
+            'x-vercel-forwarded-for': '10.0.40.10',
+            'x-forwarded-for': '10.0.40.11',
+          },
+          body: {
+            business: BUSINESS_A,
+            messages: [{ role: 'user', text: `Ping ${i}` }],
+          },
+        },
+        res,
+      );
+      if (i < 10) assert.equal(res.code, 200);
+      last = res;
+    }
+    assert.equal(last?.code, 429);
+    const forwardedOnly = await postDesk(handler, '10.0.40.11', {
+      business: BUSINESS_A,
+      messages: [{ role: 'user', text: 'Still here' }],
+    });
+    assert.equal(forwardedOnly.code, 200);
   });
 });
