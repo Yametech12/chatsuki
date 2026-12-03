@@ -1172,3 +1172,111 @@ describe('GT-303: trusted IP extraction and model default', () => {
     }
   });
 });
+
+describe('GT-306: structured failure logging', () => {
+  function captureError() {
+    const lines: string[] = [];
+    const original = console.error;
+    console.error = (...args: unknown[]) => {
+      lines.push(args.map((a) => String(a)).join(' '));
+    };
+    return {
+      lines,
+      restore: () => {
+        console.error = original;
+      },
+    };
+  }
+
+  function makeRes() {
+    const box = { code: 0, payload: null as unknown };
+    const res = {
+      status(code: number) {
+        box.code = code;
+        return res;
+      },
+      json(body: unknown) {
+        box.payload = body;
+      },
+    };
+    return { box, res };
+  }
+
+  it('an upstream HTTP failure logs [chat-upstream] with model and class, never user content or the upstream body', async () => {
+    const cap = captureError();
+    try {
+      const fetchFn = async (url: string) => {
+        if (url.includes('generativelanguage.googleapis.com')) {
+          return {
+            ok: false,
+            status: 503,
+            json: async () => ({ error: 'upstream body must not be logged' }),
+          };
+        }
+        return { ok: false, status: 404, json: async () => null };
+      };
+      const handler = createChatHandler({
+        fetchFn: fetchFn as never,
+        env: { GEMINI_API_KEY: ['test', 'key'].join('-'), GEMINI_MODEL: 'test-model' },
+      });
+      const { box, res } = makeRes();
+      await handler(
+        {
+          method: 'POST',
+          headers: {},
+          body: {
+            messages: [{ role: 'user', text: 'a visitor secret question' }],
+            lang: 'en',
+          },
+        },
+        res,
+      );
+      assert.equal(box.code, 502);
+      const line = cap.lines.find((l) => l.startsWith('[chat-upstream]'));
+      assert.ok(line, `expected a [chat-upstream] line, got: ${cap.lines.join(' | ')}`);
+      assert.ok(line.includes('model=test-model'));
+      assert.ok(line.includes('class=http_503'));
+      for (const l of cap.lines) {
+        assert.equal(l.includes('a visitor secret question'), false);
+        assert.equal(l.includes('upstream body must not be logged'), false);
+      }
+    } finally {
+      cap.restore();
+    }
+  });
+
+  it('the durable limiter fail-open path logs at most one line per failure class per instance', async () => {
+    const cap = captureError();
+    try {
+      const failing = async () => ({ ok: false, status: 500, json: async () => null });
+      const env = {
+        SUPABASE_URL: 'https://example.supabase.co',
+        SUPABASE_SERVICE_ROLE_KEY: 'test-service-key',
+      };
+      for (let i = 0; i < 3; i += 1) {
+        assert.equal(
+          await checkDurableThrottle(env, failing as never, 'chat', 'ip'),
+          null,
+        );
+      }
+      const lines = cap.lines.filter((l) => l.startsWith('[rate-limit-durable]'));
+      assert.ok(lines.length <= 1, `expected at most one line, got: ${lines.join(' | ')}`);
+      if (lines.length === 1) {
+        assert.ok(lines[0].includes('class=http_error'));
+      }
+    } finally {
+      cap.restore();
+    }
+  });
+
+  it('the system instruction carries the grounded deposit payment answer', () => {
+    const instruction = buildSystemInstruction(STATIC_PRICE_BLOCK);
+    assert.ok(instruction.includes('Paying the deposit'));
+    assert.ok(instruction.includes('₱2,750'));
+    assert.ok(instruction.includes('payment reference number'));
+    assert.ok(instruction.includes('dashboard'));
+    assert.ok(instruction.includes('confirms with them during setup'));
+    assert.equal(instruction.toLowerCase().includes('gcash'), false);
+    assert.equal(instruction.toLowerCase().includes('maya'), false);
+  });
+});

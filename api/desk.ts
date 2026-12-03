@@ -13,9 +13,12 @@
   no prices, ever, and never Chatsuki's prices. An unknown business id
   returns a clean 404 and the model is never called.
 
-  The public identifier is the businesses row id (a UUID). The schema
-  has no slug column, and the id is unguessable and already the key
-  every other table uses, so no slug migration is added.
+  The public identifier is the businesses row id (a UUID) or, since
+  GT-306, the business's desk slug (database/016): a short unique
+  name the owner picks in the dashboard, so the shared link can be
+  /desk/kape-kalma instead of /desk/<uuid>. Resolution accepts either
+  form and returns the canonical row id, which stays the key every
+  other table uses; the UUID URL keeps working forever.
 
   GET /api/desk?business=<id> returns { name } for the desk page heading,
   or the same 404. It exposes the business display name only.
@@ -144,24 +147,33 @@ export interface BusinessIdentity {
   name: string;
 }
 
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /*
-  Existence and display name for one business id, read with the service
-  role key. Returns null on any gap (not configured, fetch error, no
-  such row): the endpoint treats every gap as "no such business" and
-  answers 404 rather than guessing.
+  Existence and display name for one business identifier, read with
+  the service role key. GT-306: the identifier is the row UUID or the
+  business's desk slug (database/016); a UUID-shaped value queries by
+  id, anything else queries by slug, and either way the canonical row
+  id comes back, so bookings and sheet reads key on the id exactly as
+  before. An unknown slug gets the same null (and therefore the same
+  404) as an unknown id. Returns null on any gap (not configured,
+  fetch error, no such row): the endpoint treats every gap as "no
+  such business" and answers 404 rather than guessing.
 */
 export async function loadBusinessIdentity(
   env: Record<string, string | undefined>,
   fetchFn: FetchLike,
-  businessId: string,
+  identifier: string,
 ): Promise<BusinessIdentity | null> {
   const base = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
   const key = env.SUPABASE_SERVICE_ROLE_KEY || '';
-  if (!base || !key || !businessId) return null;
+  if (!base || !key || !identifier) return null;
   const headers = { apikey: key, Authorization: `Bearer ${key}` };
+  const column = UUID_PATTERN.test(identifier) ? 'id' : 'slug';
   try {
     const res = await fetchWithTimeout(
-      `${base}/rest/v1/businesses?select=id,name&id=eq.${encodeURIComponent(businessId)}&limit=1`,
+      `${base}/rest/v1/businesses?select=id,name&${column}=eq.${encodeURIComponent(identifier)}&limit=1`,
       { headers },
       SHEET_TIMEOUT_MS,
       fetchFn,
@@ -280,8 +292,20 @@ export async function createDeskBooking(
       SHEET_TIMEOUT_MS,
       fetchFn,
     );
+    if (!res.ok) {
+      /*
+        GT-306: a failed booking write used to be silent (the handler
+        mapped it to a plain 502 and nothing was logged anywhere).
+        The failure now leaves a structured server-side line: stable
+        tag, error class only, never the booking's contents.
+      */
+      console.error(`[desk-booking] class=http_${res.status ?? 'unknown'}`);
+    }
     return res.ok;
-  } catch {
+  } catch (err) {
+    console.error(
+      `[desk-booking] class=${err instanceof Error ? err.name : 'fetch_error'}`,
+    );
     return false;
   }
 }

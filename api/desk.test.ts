@@ -36,6 +36,15 @@ const BUSINESS_A = 'aaaaaaaa-1111-4000-8000-000000000001';
 const BUSINESS_B = 'bbbbbbbb-2222-4000-8000-000000000002';
 const BUSINESS_SHEETLESS = 'cccccccc-3333-4000-8000-000000000003';
 const BUSINESS_UNKNOWN = 'dddddddd-4444-4000-8000-000000000004';
+/* GT-306: fresh ids for the logging tests, so the per-business sheet
+   cache in api/chat.ts starts cold for them. */
+const BUSINESS_LOG_SHEET = 'eeeeeeee-5555-4000-8000-000000000005';
+const BUSINESS_LOG_EMPTY = 'ffffffff-6666-4000-8000-000000000006';
+
+/* GT-306: business A also answers to its desk slug. */
+const SLUG_TO_ID: Record<string, string> = {
+  'kapehan-a': BUSINESS_A,
+};
 
 const BUSINESSES: Record<
   string,
@@ -50,6 +59,11 @@ const BUSINESSES: Record<
     sheet: [{ name: 'B Brew', price: 222, unit: null }],
   },
   [BUSINESS_SHEETLESS]: { name: 'Salon Walay Presyo', sheet: [] },
+  [BUSINESS_LOG_SHEET]: {
+    name: 'Kapehan Log',
+    sheet: [{ name: 'Log Brew', price: 150, unit: null }],
+  },
+  [BUSINESS_LOG_EMPTY]: { name: 'Bakery Walay Sheet', sheet: [] },
 };
 
 interface GeminiCall {
@@ -86,8 +100,12 @@ function makeFetch(
       };
     }
     if (url.includes('/rest/v1/businesses')) {
-      const match = url.match(/id=eq\.([^&]+)/);
-      const id = match ? decodeURIComponent(match[1]) : '';
+      const idMatch = url.match(/id=eq\.([^&]+)/);
+      const slugMatch = url.match(/slug=eq\.([^&]+)/);
+      let id = idMatch ? decodeURIComponent(idMatch[1]) : '';
+      if (slugMatch) {
+        id = SLUG_TO_ID[decodeURIComponent(slugMatch[1])] ?? '';
+      }
       const business = BUSINESSES[id];
       return {
         ok: true,
@@ -266,6 +284,72 @@ describe('business resolution', () => {
     assert.equal(known?.name, 'Kapehan B');
     const unknown = await loadBusinessIdentity(ENV, fetchFn, BUSINESS_UNKNOWN);
     assert.equal(unknown, null);
+  });
+});
+
+describe('GT-306: desk slug resolution', () => {
+  it('loadBusinessIdentity resolves a slug to the canonical business id', async () => {
+    const fetchFn = makeFetch([]);
+    const bySlug = await loadBusinessIdentity(ENV, fetchFn, 'kapehan-a');
+    assert.equal(bySlug?.id, BUSINESS_A);
+    assert.equal(bySlug?.name, 'Kapehan A');
+    const unknownSlug = await loadBusinessIdentity(ENV, fetchFn, 'no-such-desk');
+    assert.equal(unknownSlug, null);
+  });
+
+  it('GET info returns the business name for a slug', async () => {
+    const handler = makeHandler([]);
+    const res = makeRes();
+    await handler(
+      { method: 'GET', headers: {}, query: { business: 'kapehan-a' } },
+      res,
+    );
+    assert.equal(res.code, 200);
+    assert.equal((res.body as { name?: string }).name, 'Kapehan A');
+  });
+
+  it('an unknown slug gets the same 404 as an unknown id', async () => {
+    const calls: GeminiCall[] = [];
+    const res = await postDesk(makeHandler(calls), '10.0.9.1', {
+      business: 'no-such-desk',
+      messages: [{ role: 'user', text: 'Hello?' }],
+    });
+    assert.equal(res.code, 404);
+    assert.equal((res.body as { error?: string }).error, 'business_not_found');
+    assert.equal(calls.length, 0);
+  });
+
+  it('chat by slug answers as the business, grounded on its own sheet', async () => {
+    const calls: GeminiCall[] = [];
+    const res = await postDesk(makeHandler(calls), '10.0.9.2', {
+      business: 'kapehan-a',
+      messages: [{ role: 'user', text: 'How much is a brew?' }],
+    });
+    assert.equal(res.code, 200);
+    assert.equal(calls.length, 1);
+    assert.ok(calls[0].systemText.includes('front desk assistant of Kapehan A'));
+    assert.ok(calls[0].systemText.includes('A Brew'));
+  });
+
+  it('a booking placed by slug is written against the canonical business id', async () => {
+    const bookingLog: BookingCall[] = [];
+    const handler = createDeskHandler({
+      env: ENV,
+      fetchFn: makeFetch([], bookingLog),
+    });
+    const res = await postDesk(handler, '10.0.9.3', {
+      business: 'kapehan-a',
+      action: 'booking',
+      booking: {
+        name: 'Ana Santos',
+        contact: '0917 555 0148',
+        service: 'A Brew',
+        preferred: 'Saturday 3pm',
+      },
+    });
+    assert.equal(res.code, 200);
+    assert.equal(bookingLog.length, 1);
+    assert.equal(bookingLog[0].body.business_id, BUSINESS_A);
   });
 });
 
@@ -1029,5 +1113,66 @@ describe('GT-303: desk scheduled_for from a parseable preferred schedule', () =>
       messages: [{ role: 'user', text: 'Still here' }],
     });
     assert.equal(forwardedOnly.code, 200);
+  });
+});
+
+describe('GT-306: structured failure logging on the desk surface', () => {
+  function captureError() {
+    const lines: string[] = [];
+    const original = console.error;
+    console.error = (...args: unknown[]) => {
+      lines.push(args.map((a) => String(a)).join(' '));
+    };
+    return {
+      lines,
+      restore: () => {
+        console.error = original;
+      },
+    };
+  }
+
+  it('an upstream failure logs [desk-upstream] with model and class, never the visitor message', async () => {
+    const cap = captureError();
+    try {
+      const baseFetch = makeFetch([]);
+      const failingFetch: FetchLike = async (url, init) => {
+        if (url.includes('generativelanguage.googleapis.com')) {
+          return { ok: false, status: 500, json: async () => ({ error: 'x' }) };
+        }
+        return baseFetch(url, init);
+      };
+      const handler = createDeskHandler({ env: ENV, fetchFn: failingFetch });
+      const res = await postDesk(handler, '10.0.10.1', {
+        business: BUSINESS_LOG_SHEET,
+        messages: [{ role: 'user', text: 'a visitor secret question' }],
+      });
+      assert.equal(res.code, 502);
+      const line = cap.lines.find((l) => l.startsWith('[desk-upstream]'));
+      assert.ok(line, `expected a [desk-upstream] line, got: ${cap.lines.join(' | ')}`);
+      assert.ok(line.includes('model=test-model'));
+      assert.ok(line.includes('class=http_500'));
+      for (const l of cap.lines) {
+        assert.equal(l.includes('a visitor secret question'), false);
+      }
+    } finally {
+      cap.restore();
+    }
+  });
+
+  it('a sheetless business engaging the no-sheet fallback logs [desk-fallback]', async () => {
+    const cap = captureError();
+    try {
+      const handler = makeHandler([]);
+      const res = await postDesk(handler, '10.0.10.2', {
+        business: BUSINESS_LOG_EMPTY,
+        messages: [{ role: 'user', text: 'How much is a pandesal?' }],
+      });
+      assert.equal(res.code, 200);
+      const line = cap.lines.find((l) => l.startsWith('[desk-fallback]'));
+      assert.ok(line, `expected a [desk-fallback] line, got: ${cap.lines.join(' | ')}`);
+      assert.ok(line.includes('reason=sheet_unavailable'));
+    } finally {
+      cap.restore();
+    }
   });
 });

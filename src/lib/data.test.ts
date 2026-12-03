@@ -8,10 +8,14 @@ import {
   listConnections,
   listLeads,
   listOrders,
+  listOwnOrders,
   mapPriceSheetItemRowToDemoItem,
+  markOrderDepositPaid,
   resolveOperatorAccess,
+  saveOrderPaymentReference,
   updateBookingStatus,
   updateBusinessPilotConfirmed,
+  updateBusinessSlug,
   updateLeadStatus,
   updateOrderStatus,
   updatePriceItem,
@@ -610,4 +614,113 @@ test('pipeline helpers propagate supabase errors', async () => {
   await assert.rejects(() => updateLeadStatus(client, 'lead-1', 'closed'), /supabase boom/);
   await assert.rejects(() => updateOrderStatus(client, 'order-1', 'closed'), /supabase boom/);
   await assert.rejects(() => updateBookingStatus(client, 'booking-1', 'no_show'), /supabase boom/);
+});
+
+const gt306OrderRow = (overrides: Row = {}): Row => ({
+  id: 'order-1',
+  created_at: '2026-12-03T00:00:00.000Z',
+  contact_name: 'Ana Santos',
+  mobile: '09175550148',
+  business_name: 'Kape Kalma Cafe',
+  business_type: 'Cafe',
+  plan: 'pilot',
+  plan_price: 5500,
+  deposit_due: 2750,
+  status: 'new',
+  source: 'api-pilot',
+  owner_id: 'user-1',
+  payment_reference: null,
+  deposit_paid_at: null,
+  ...overrides,
+});
+
+test('GT-306: updateBusinessSlug writes the slug to the target business only', async () => {
+  const businessRow = (overrides: Row = {}): Row => ({
+    id: 'biz-1',
+    owner_id: 'user-1',
+    name: 'Kape Kalma Cafe',
+    category: 'Cafe',
+    facebook_page_id: null,
+    facebook_page_name: null,
+    timezone: 'Asia/Manila',
+    opening_hours: {},
+    is_active: true,
+    pilot_confirmed_at: null,
+    slug: null,
+    created_at: '2026-11-29T00:00:00.000Z',
+    updated_at: '2026-11-29T00:00:00.000Z',
+    ...overrides,
+  });
+  const { client, store, calls } = createFakeClient({
+    businesses: [businessRow(), businessRow({ id: 'biz-2', slug: 'other-desk' })],
+  });
+  const updated = await updateBusinessSlug(client, 'biz-1', 'kape-kalma');
+  assert.equal(updated.slug, 'kape-kalma');
+  const rows = store.get('businesses') as Row[];
+  assert.equal(rows.find((r) => r.id === 'biz-1')?.slug, 'kape-kalma');
+  assert.equal(rows.find((r) => r.id === 'biz-2')?.slug, 'other-desk');
+  const call = calls.find((c) => c.table === 'businesses' && c.operation === 'update');
+  assert.ok(call);
+  assert.deepEqual(call.payload, { slug: 'kape-kalma' });
+});
+
+test('GT-306: updateBusinessSlug propagates errors so the dashboard can map 23505', async () => {
+  const client = createErrorClient();
+  await assert.rejects(() => updateBusinessSlug(client, 'biz-1', 'kape-kalma'), /supabase boom/);
+});
+
+test('GT-306: listOwnOrders returns only the owner orders', async () => {
+  const { client } = createFakeClient({
+    orders: [
+      gt306OrderRow({ id: 'mine-1' }),
+      gt306OrderRow({ id: 'mine-2', plan: 'regular', plan_price: 12000, deposit_due: null }),
+      gt306OrderRow({ id: 'theirs', owner_id: 'user-2' }),
+      gt306OrderRow({ id: 'anon', owner_id: null }),
+    ],
+  });
+  const rows = await listOwnOrders(client, 'user-1');
+  assert.deepEqual(rows.map((r) => r.id).sort(), ['mine-1', 'mine-2']);
+});
+
+test('GT-306: saveOrderPaymentReference calls the owner RPC with the order id and reference', async () => {
+  const { client } = createFakeClient({ orders: [gt306OrderRow()] });
+  const rpcCalls: Array<{ fn: string; args: unknown }> = [];
+  const rpcClient = client as unknown as Record<string, unknown>;
+  rpcClient.rpc = (fn: string, args: unknown) => {
+    rpcCalls.push({ fn, args });
+    return Promise.resolve({ data: null, error: null });
+  };
+  await saveOrderPaymentReference(client, 'order-1', 'REF-2026-12345');
+  assert.equal(rpcCalls.length, 1);
+  assert.equal(rpcCalls[0].fn, 'owner_set_order_payment_reference');
+  assert.deepEqual(rpcCalls[0].args, {
+    p_order_id: 'order-1',
+    p_reference: 'REF-2026-12345',
+  });
+});
+
+test('GT-306: saveOrderPaymentReference propagates RPC errors (not the owner, already paid)', async () => {
+  const { client } = createFakeClient({ orders: [gt306OrderRow()] });
+  const rpcClient = client as unknown as Record<string, unknown>;
+  rpcClient.rpc = () =>
+    Promise.resolve({ data: null, error: new Error('not the order owner') });
+  await assert.rejects(
+    () => saveOrderPaymentReference(client, 'order-1', 'REF-1'),
+    /not the order owner/,
+  );
+});
+
+test('GT-306: markOrderDepositPaid stamps deposit_paid_at and leaves deposit_due untouched', async () => {
+  const { client, store, calls } = createFakeClient({
+    orders: [gt306OrderRow(), gt306OrderRow({ id: 'order-2' })],
+  });
+  const updated = await markOrderDepositPaid(client, 'order-1', '2026-12-03T06:00:00.000Z');
+  assert.equal(updated.deposit_paid_at, '2026-12-03T06:00:00.000Z');
+  assert.equal(updated.deposit_due, 2750);
+  const rows = store.get('orders') as Row[];
+  assert.equal(rows.find((r) => r.id === 'order-1')?.deposit_paid_at, '2026-12-03T06:00:00.000Z');
+  assert.equal(rows.find((r) => r.id === 'order-2')?.deposit_paid_at, null);
+  const call = calls.find((c) => c.table === 'orders' && c.operation === 'update');
+  assert.ok(call);
+  assert.deepEqual(call.payload, { deposit_paid_at: '2026-12-03T06:00:00.000Z' });
 });

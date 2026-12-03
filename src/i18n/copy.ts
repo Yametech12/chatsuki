@@ -1,3 +1,12 @@
+import {
+  PILOT_BALANCE_PHP,
+  PILOT_DEPOSIT_PHP,
+  PILOT_PRICE_PHP,
+  REGULAR_PRICE_PHP,
+  SUPPORT_EMAIL,
+  formatPeso,
+} from '../lib/businessFacts';
+
 export type SiteLanguage = 'en' | 'tl';
 
 /* GT-272: the pricing card a visitor tapped, threaded into the login
@@ -275,6 +284,25 @@ export interface SiteCopy {
         body: string;
         copyLabel: string;
         copiedLabel: string;
+        slugLabel: string;
+        slugPlaceholder: string;
+        slugSaveBtn: string;
+        slugSuggestBtn: string;
+        slugInvalidError: string;
+        slugTakenError: string;
+        slugSaveError: string;
+        slugSavedNote: string;
+      };
+      deposit: {
+        heading: string;
+        body: string;
+        referenceLabel: string;
+        referencePlaceholder: string;
+        saveBtn: string;
+        savedNote: string;
+        awaitingLabel: string;
+        paidLabel: string;
+        saveError: string;
       };
       pipeline: {
         heading: string;
@@ -290,6 +318,11 @@ export interface SiteCopy {
         statusClosed: string;
         planPilot: string;
         planRegular: string;
+        depositReferenceLabel: string;
+        depositNone: string;
+        depositAwaiting: string;
+        depositPaidLabel: string;
+        markDepositPaidBtn: string;
       };
     };
   };
@@ -371,7 +404,7 @@ export const EN_COPY: SiteCopy = {
     secondaryCta: 'See the demo',
     setupCallNote: 'Your pilot begins with a short setup call.',
     pilotNote:
-      'Pilot setup is ₱5,500 one time. Logging in is free, and you pay only when you confirm your pilot.',
+      `Pilot setup is ${formatPeso(PILOT_PRICE_PHP)} one time. Logging in is free, and you pay only when you confirm your pilot.`,
     trustItems: [
       'Accounts stay under your name',
       'We never see your passwords',
@@ -450,25 +483,25 @@ export const EN_COPY: SiteCopy = {
     eyebrow: 'Pilot dashboard access',
     heading: 'Log in with Google',
     subtitle:
-      'Sign in to connect your Facebook Page, Google Calendar & Sheet, and Telegram alerts. Logging in is free, and you pay only when you confirm your ₱5,500 pilot.',
+      `Sign in to connect your Facebook Page, Google Calendar & Sheet, and Telegram alerts. Logging in is free, and you pay only when you confirm your ${formatPeso(PILOT_PRICE_PHP)} pilot.`,
     plans: {
       pilot: {
         eyebrow: 'Pilot dashboard access',
         heading: 'Log in with Google',
         subtitle:
-          'Sign in to connect your Facebook Page, Google Calendar & Sheet, and Telegram alerts. Logging in is free, and you pay only when you confirm your ₱5,500 pilot.',
+          `Sign in to connect your Facebook Page, Google Calendar & Sheet, and Telegram alerts. Logging in is free, and you pay only when you confirm your ${formatPeso(PILOT_PRICE_PHP)} pilot.`,
       },
       deposit: {
         eyebrow: 'Reserve your pilot slot',
         heading: 'Log in with Google',
         subtitle:
-          'Sign in to connect your Facebook Page, Google Calendar & Sheet, and Telegram alerts. Logging in is free. You picked the deposit: ₱2,750 now to hold your pilot slot, and the remaining ₱2,750 only at the live walkthrough, once you have seen the bot replying on your Page.',
+          `Sign in to connect your Facebook Page, Google Calendar & Sheet, and Telegram alerts. Logging in is free. You picked the deposit: ${formatPeso(PILOT_DEPOSIT_PHP)} now to hold your pilot slot, and the remaining ${formatPeso(PILOT_BALANCE_PHP)} only at the live walkthrough, once you have seen the bot replying on your Page.`,
       },
       regular: {
         eyebrow: 'Regular setup access',
         heading: 'Log in with Google',
         subtitle:
-          'Sign in to connect your Facebook Page, Google Calendar & Sheet, and Telegram alerts. Logging in is free, and you pay only when you confirm your ₱12,000 regular setup.',
+          `Sign in to connect your Facebook Page, Google Calendar & Sheet, and Telegram alerts. Logging in is free, and you pay only when you confirm your ${formatPeso(REGULAR_PRICE_PHP)} regular setup.`,
       },
     },
     businessLabel: 'Business name',
@@ -479,15 +512,15 @@ export const EN_COPY: SiteCopy = {
     errorMissingBusiness: 'Please enter your business name.',
     errorInvalidEmail: 'Please enter a valid Google email address.',
     googlePending:
-      'Google sign-in is being activated for this site. Please check back shortly, or email epimetheus.support@gmail.com and we will set you up directly.',
+      `Google sign-in is being activated for this site. Please check back shortly, or email ${SUPPORT_EMAIL} and we will set you up directly.`,
     valueLine:
       'Signing in opens your dashboard: your three connections, your price sheet, and the bookings and leads Chatsuki collects for you, all in one place.',
     pendingBtn: 'Opening Google sign-in...',
     probingBtn: 'Checking Google sign-in...',
     errorOAuth:
-      'Google sign-in did not finish, so nothing was started. Try again with the button below, or email epimetheus.support@gmail.com and we will help you sign in.',
+      `Google sign-in did not finish, so nothing was started. Try again with the button below, or email ${SUPPORT_EMAIL} and we will help you sign in.`,
     signInCancelled:
-      'Sign-in was cancelled before it finished. You can try again below, go back to the site, or email epimetheus.support@gmail.com for help.',
+      `Sign-in was cancelled before it finished. You can try again below, go back to the site, or email ${SUPPORT_EMAIL} for help.`,
   },
   dashboard: {
     backToSite: 'Back to site',
@@ -531,18 +564,18 @@ export const EN_COPY: SiteCopy = {
       'List your business hours, services, and prices here. We load everything into your bot.',
     sharePlaceholder: 'Example: Open daily 9 AM to 9 PM. List key items and prices...',
     shareAria: 'Price list and business hours',
-    pilotBadge: '₱5,500 one-time pilot',
-    depositNote: '₱2,750 deposit to start · ₱2,750 balance due at the live walkthrough',
-    confirmBtn: 'Confirm ₱5,500 pilot',
-    regularBadge: '₱12,000 regular setup',
-    regularConfirmBtn: 'Confirm ₱12,000 regular setup',
+    pilotBadge: `${formatPeso(PILOT_PRICE_PHP)} one-time pilot`,
+    depositNote: `${formatPeso(PILOT_DEPOSIT_PHP)} deposit to start · ${formatPeso(PILOT_BALANCE_PHP)} balance due at the live walkthrough`,
+    confirmBtn: `Confirm ${formatPeso(PILOT_PRICE_PHP)} pilot`,
+    regularBadge: `${formatPeso(REGULAR_PRICE_PHP)} regular setup`,
+    regularConfirmBtn: `Confirm ${formatPeso(REGULAR_PRICE_PHP)} regular setup`,
     readyNote: 'All 3 accounts connected. Ready to confirm.',
     incompletePrefix: 'Connect all 3 accounts above (',
     incompleteSuffix: '/3) to confirm your pilot.',
     confirmedTitle: 'Pilot request recorded',
     confirmedBodyPrefix: "We'll reach out to",
     confirmedBodySuffix:
-      'with the ₱2,750 deposit details and begin your setup. Questions? Email epimetheus.support@gmail.com.',
+      `with the ${formatPeso(PILOT_DEPOSIT_PHP)} deposit details and begin your setup. Questions? Email ${SUPPORT_EMAIL}.`,
     setupInProgressTitle: 'Setup in progress',
     setupInProgressBody:
       'Your pilot is confirmed, and the Chatsuki team is setting up your front desk now. Your web desk is live and usable today, so customers can already chat and send booking requests there while Messenger setup is pending.',
@@ -660,6 +693,26 @@ export const EN_COPY: SiteCopy = {
         body: 'Share this page with customers. They can chat with your front desk and send booking requests there, and the bookings land in the register below.',
         copyLabel: 'Copy link',
         copiedLabel: 'Copied',
+        slugLabel: 'Short desk name (optional)',
+        slugPlaceholder: 'kape-kalma',
+        slugSaveBtn: 'Save desk name',
+        slugSuggestBtn: 'Suggest from my business name',
+        slugInvalidError:
+          'Use 3 to 40 characters: lowercase letters, digits, and hyphens, starting and ending with a letter or digit.',
+        slugTakenError: 'That desk name is already taken. Please pick another one.',
+        slugSaveError: 'We could not save the desk name just now. Please try again.',
+        slugSavedNote: 'Saved. Your desk link above now uses this name; the old link keeps working too.',
+      },
+      deposit: {
+        heading: 'Your pilot deposit',
+        body: `Your pilot order is recorded. To hold your slot, pay the ${formatPeso(PILOT_DEPOSIT_PHP)} deposit to the account the Chatsuki team confirms with you during setup. After you pay, enter the payment reference number from your transfer below so the team can match it to your order.`,
+        referenceLabel: 'Payment reference number',
+        referencePlaceholder: 'e.g. the reference number on your transfer receipt',
+        saveBtn: 'Save reference',
+        savedNote: 'Reference saved. The team will match it to your payment.',
+        awaitingLabel: 'Awaiting deposit',
+        paidLabel: 'Deposit paid',
+        saveError: 'We could not save the reference just now. Please try again.',
       },
       pipeline: {
         heading: 'Sales pipeline',
@@ -675,6 +728,11 @@ export const EN_COPY: SiteCopy = {
         statusClosed: 'Closed',
         planPilot: 'Pilot',
         planRegular: 'Regular',
+        depositReferenceLabel: 'Payment reference',
+        depositNone: 'None recorded yet',
+        depositAwaiting: 'Awaiting deposit',
+        depositPaidLabel: 'Deposit paid',
+        markDepositPaidBtn: 'Mark deposit paid',
       },
     },
   },
@@ -690,12 +748,12 @@ export const EN_COPY: SiteCopy = {
     privacyParagraphs: [
       'Chatsuki connects strictly to the Facebook Page, Google account, and Telegram chat you authorize under your own name. We never see or store your passwords.',
       'Your account, business profile, price sheet, leads, bookings, and connection details are stored in Supabase, the database service Chatsuki runs on. Customer chat messages are processed by Google’s Gemini API to generate the bot’s replies.',
-      'You can disconnect Chatsuki anytime from your Facebook Settings and your Google Account. For questions, email epimetheus.support@gmail.com.',
+      `You can disconnect Chatsuki anytime from your Facebook Settings and your Google Account. For questions, email ${SUPPORT_EMAIL}.`,
     ],
     termsParagraphs: [
-      'The Chatsuki pilot setup is a ₱5,500 one-time service (₱2,750 deposit to start, with the remaining ₱2,750 balance due only at the live walkthrough when you see the bot answer on your Page). Regular setup is ₱12,000.',
+      `The Chatsuki pilot setup is a ${formatPeso(PILOT_PRICE_PHP)} one-time service (${formatPeso(PILOT_DEPOSIT_PHP)} deposit to start, with the remaining ${formatPeso(PILOT_BALANCE_PHP)} balance due only at the live walkthrough when you see the bot answer on your Page). Regular setup is ${formatPeso(REGULAR_PRICE_PHP)}.`,
       'The bot quotes only what is written in your connected price sheet and does not confirm a booking until a customer provides their name, mobile number, and preferred schedule.',
-      'Support and inquiries: epimetheus.support@gmail.com.',
+      `Support and inquiries: ${SUPPORT_EMAIL}.`,
     ],
   },
   widget: {
@@ -716,27 +774,27 @@ export const EN_COPY: SiteCopy = {
     inputLabel: 'Message Chatsuki',
     sendLabel: 'Send',
     capReached:
-      'We have covered a lot in this chat. For anything else, email epimetheus.support@gmail.com or tap Start a pilot and we will set up a call.',
+      `We have covered a lot in this chat. For anything else, email ${SUPPORT_EMAIL} or tap Start a pilot and we will set up a call.`,
     order: {
       offer:
-        'One more thing: you can place your setup order now, and the team will contact you to arrange the next step. The pilot setup is ₱5,500 one time in total: a ₱2,750 deposit to start, and the remaining ₱2,750 is due at the live walkthrough. Regular setup is ₱12,000 one time. Which plan would you like? Tap Pilot or Regular below, or No thanks to finish here.',
-      pilotLabel: 'Pilot: ₱5,500 one time',
-      regularLabel: 'Regular: ₱12,000 one time',
+        `One more thing: you can place your setup order now, and the team will contact you to arrange the next step. The pilot setup is ${formatPeso(PILOT_PRICE_PHP)} one time in total: a ${formatPeso(PILOT_DEPOSIT_PHP)} deposit to start, and the remaining ${formatPeso(PILOT_BALANCE_PHP)} is due at the live walkthrough. Regular setup is ${formatPeso(REGULAR_PRICE_PHP)} one time. Which plan would you like? Tap Pilot or Regular below, or No thanks to finish here.`,
+      pilotLabel: `Pilot: ${formatPeso(PILOT_PRICE_PHP)} one time`,
+      regularLabel: `Regular: ${formatPeso(REGULAR_PRICE_PHP)} one time`,
       declineLabel: 'No thanks',
       planRetry: 'Please choose Pilot or Regular, or tap No thanks to finish without an order.',
       businessNamePrompt: 'What is the name of your business?',
       businessNameRetry: 'Please send the name of your business, so the order carries the right name.',
       reviewPilot:
-        'Here is your order for {businessName}: Pilot setup, ₱5,500 one time in total, a ₱2,750 deposit to start, and the remaining ₱2,750 due at the live walkthrough. Confirm to record the order, and the team will contact you to arrange the next step.',
+        `Here is your order for {businessName}: Pilot setup, ${formatPeso(PILOT_PRICE_PHP)} one time in total, a ${formatPeso(PILOT_DEPOSIT_PHP)} deposit to start, and the remaining ${formatPeso(PILOT_BALANCE_PHP)} due at the live walkthrough. Confirm to record the order, and the team will contact you to arrange the next step.`,
       reviewRegular:
-        'Here is your order for {businessName}: Regular setup, ₱12,000 one time. Confirm to record the order, and the team will confirm the start steps with you.',
+        `Here is your order for {businessName}: Regular setup, ${formatPeso(REGULAR_PRICE_PHP)} one time. Confirm to record the order, and the team will confirm the start steps with you.`,
       confirmLabel: 'Confirm order',
       cancelLabel: 'Cancel',
       confirmRetry: 'Please tap Confirm order to record it, or Cancel to finish without an order.',
       sent:
         'Your order is recorded. The Chatsuki team will contact you on your mobile number to arrange the next step. If you want to ask anything else in the meantime, just type it here.',
       notSent:
-        'I could not record your order just now, so nothing was saved. Please email epimetheus.support@gmail.com and the team will take your order there.',
+        `I could not record your order just now, so nothing was saved. Please email ${SUPPORT_EMAIL} and the team will take your order there.`,
     },
   },
   demoIdentity: {

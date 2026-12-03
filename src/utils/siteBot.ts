@@ -1,4 +1,12 @@
 import type { SiteLanguage } from '../i18n/copy';
+import {
+  PILOT_BALANCE_PHP,
+  PILOT_DEPOSIT_PHP,
+  PILOT_PRICE_PHP,
+  REGULAR_PRICE_PHP,
+  SUPPORT_EMAIL,
+  formatPeso,
+} from '../lib/businessFacts';
 
 /*
   GT-233: the in-site front desk's rule-based engine. It is the silent
@@ -9,6 +17,10 @@ import type { SiteLanguage } from '../i18n/copy';
   here matches the page exactly (₱5,500 pilot, ₱2,750 deposit, ₱12,000
   regular setup) and anything outside the sheet gets the fallback line,
   never an invented answer.
+
+  GT-306: the figures and the support email are read from
+  src/lib/businessFacts.ts, the canonical facts module, so this sheet
+  and the page can no longer drift apart.
 */
 
 export type SiteBotTopic =
@@ -16,6 +28,7 @@ export type SiteBotTopic =
   | 'who'
   | 'how'
   | 'prices'
+  | 'deposit'
   | 'process'
   | 'contact'
   | 'start'
@@ -33,38 +46,42 @@ const ANSWERS: Record<SiteLanguage, Record<SiteBotTopic | 'fallback', string>> =
     who: 'Chatsuki is built for cafes, restaurants, salons and barbershops, spas, laundry shops, car wash and detailing, clinics, fitness studios, pet services, and pickleball and sports courts.',
     how: 'Three steps. 1) Customers ask on Messenger: prices, hours, services, and the bot quotes only what is written in your price sheet. 2) The bot collects the booking: full name, mobile number, and preferred date and time. 3) You see it instantly: a row in your booking sheet, an event on your calendar, and a Telegram alert on your phone.',
     prices:
-      'The pilot setup is ₱5,500 one time in total: a ₱2,750 deposit to start, and the remaining ₱2,750 is due at the live walkthrough. Regular setup is ₱12,000. Logging in and connecting your accounts is free; you pay only when you confirm your pilot.',
+      `The pilot setup is ${formatPeso(PILOT_PRICE_PHP)} one time in total: a ${formatPeso(PILOT_DEPOSIT_PHP)} deposit to start, and the remaining ${formatPeso(PILOT_BALANCE_PHP)} is due at the live walkthrough. Regular setup is ${formatPeso(REGULAR_PRICE_PHP)}. Logging in and connecting your accounts is free; you pay only when you confirm your pilot.`,
+    deposit:
+      `The deposit to start the pilot is ${formatPeso(PILOT_DEPOSIT_PHP)}. You pay it to the account the Chatsuki team confirms with you during setup, and then you record the payment reference number in your dashboard, so the team can match your payment to your order. No payment account is published in my sheet, so please do not send a deposit to any account the team has not confirmed with you.`,
     process:
-      'Your part takes about 15 minutes: send your price list and business hours, then sign in with your own accounts. Our part: we load your price list, connect your accounts, and test real bookings on your Page. Then a live walkthrough together: you see the bot answer, and the remaining ₱2,750 is due only at that walkthrough.',
+      `Your part takes about 15 minutes: send your price list and business hours, then sign in with your own accounts. Our part: we load your price list, connect your accounts, and test real bookings on your Page. Then a live walkthrough together: you see the bot answer, and the remaining ${formatPeso(PILOT_BALANCE_PHP)} is due only at that walkthrough.`,
     contact:
-      'You can reach us at epimetheus.support@gmail.com. Or tap Start a pilot here and I will walk you through booking a setup call.',
+      `You can reach us at ${SUPPORT_EMAIL}. Or tap Start a pilot here and I will walk you through booking a setup call.`,
     start:
       'Let us book your setup call. I will ask for four things, the same way Chatsuki collects a booking: your full name, mobile number, business type, and preferred schedule.',
     cancel:
-      'I do not have a published cancellation policy in my sheet, and disconnecting your Facebook Page, Google account, or Telegram is not the same as cancelling. For cancellation, please email epimetheus.support@gmail.com and a person will help you.',
+      `I do not have a published cancellation policy in my sheet, and disconnecting your Facebook Page, Google account, or Telegram is not the same as cancelling. For cancellation, please email ${SUPPORT_EMAIL} and a person will help you.`,
     afterPilot:
-      'Pricing after the pilot is not published in my sheet, so I cannot quote a monthly or yearly rate, a discount, or a refund. For post-pilot pricing, email epimetheus.support@gmail.com and a person will reply.',
+      `Pricing after the pilot is not published in my sheet, so I cannot quote a monthly or yearly rate, a discount, or a refund. For post-pilot pricing, email ${SUPPORT_EMAIL} and a person will reply.`,
     fallback:
-      'I do not have that in my sheet yet. I can answer about prices, how Chatsuki works, who it is for, and the pilot process. For anything else, email epimetheus.support@gmail.com and a person will reply.',
+      `I do not have that in my sheet yet. I can answer about prices, how Chatsuki works, who it is for, and the pilot process. For anything else, email ${SUPPORT_EMAIL} and a person will reply.`,
   },
   tl: {
     what: 'Si Chatsuki ay isang Messenger front desk para sa mga local business sa Pilipinas. Sumasagot ito sa mga message ng customer sa Facebook Page mo sa ilang segundo, kung ano lang ang nakasulat sa sarili mong price sheet ang binabanggit niya, kumokolekta ng booking, at ipinapadala ang bawat confirmed booking sa calendar, booking sheet, at phone mo.',
     who: 'Ginawa si Chatsuki para sa mga cafe, restaurant, salon at barbershop, spa, laundry shop, car wash at detailing, clinic, fitness studio, pet services, at pickleball at sports courts.',
     how: 'Tatlong hakbang. 1) Magtatanong ang customer sa Messenger: presyo, oras, serbisyo, at kung ano lang ang nasa price sheet mo ang sasabihin ng bot. 2) Kokolektahin ng bot ang booking: buong pangalan, mobile number, at gustong petsa at oras. 3) Makikita mo agad: bagong row sa booking sheet mo, event sa calendar mo, at Telegram alert sa phone mo.',
     prices:
-      '₱5,500 isang beses ang kabuuang pilot setup: ₱2,750 na deposit para magsimula, at ang natitirang ₱2,750 ay babayaran sa live walkthrough. ₱12,000 ang regular setup. Libre ang mag-log in at mag-connect ng mga account; magbabayad ka lang kapag kinumpirma mo ang pilot mo.',
+      `${formatPeso(PILOT_PRICE_PHP)} isang beses ang kabuuang pilot setup: ${formatPeso(PILOT_DEPOSIT_PHP)} na deposit para magsimula, at ang natitirang ${formatPeso(PILOT_BALANCE_PHP)} ay babayaran sa live walkthrough. ${formatPeso(REGULAR_PRICE_PHP)} ang regular setup. Libre ang mag-log in at mag-connect ng mga account; magbabayad ka lang kapag kinumpirma mo ang pilot mo.`,
+    deposit:
+      `Ang deposit para magsimula ang pilot ay ${formatPeso(PILOT_DEPOSIT_PHP)}. Babayaran mo ito sa account na iko-confirm ng Chatsuki team kasama mo sa setup, tapos ire-record mo ang payment reference number sa dashboard mo para ma-match ng team ang bayad sa order mo. Walang payment account na nakalathala sa sheet ko, kaya huwag magpadala ng deposit sa account na hindi kinumpirma ng team sa iyo.`,
     process:
-      'Mga 15 minuto ang bahagi mo: ipadala ang price list at business hours mo, tapos mag-sign in gamit ang sarili mong mga account. Bahagi namin: ilalagay namin ang price list mo, ikokonekta ang mga account mo, at ite-test ang totoong booking sa Page mo. Pagkatapos, live walkthrough na magkasama: makikita mong sumagot ang bot, at ang natitirang ₱2,750 ay sa walkthrough lang babayaran.',
+      `Mga 15 minuto ang bahagi mo: ipadala ang price list at business hours mo, tapos mag-sign in gamit ang sarili mong mga account. Bahagi namin: ilalagay namin ang price list mo, ikokonekta ang mga account mo, at ite-test ang totoong booking sa Page mo. Pagkatapos, live walkthrough na magkasama: makikita mong sumagot ang bot, at ang natitirang ${formatPeso(PILOT_BALANCE_PHP)} ay sa walkthrough lang babayaran.`,
     contact:
-      'Maaabot mo kami sa epimetheus.support@gmail.com. O pindutin ang Simulan ang pilot dito at tutulungan kitang mag-book ng setup call.',
+      `Maaabot mo kami sa ${SUPPORT_EMAIL}. O pindutin ang Simulan ang pilot dito at tutulungan kitang mag-book ng setup call.`,
     start:
       'Mag-book na tayo ng setup call mo. Apat na bagay ang hihingin ko, gaya ng pagkolekta ni Chatsuki ng booking: buong pangalan mo, mobile number, uri ng negosyo, at gustong schedule.',
     cancel:
-      'Wala akong nakalathalang patakaran sa pagkansela sa sheet ko, at ang pag-disconnect ng Facebook Page, Google account, o Telegram mo ay hindi katumbas ng pagkansela. Para sa pagkansela, mag-email sa epimetheus.support@gmail.com at tao ang tutulong sa iyo.',
+      `Wala akong nakalathalang patakaran sa pagkansela sa sheet ko, at ang pag-disconnect ng Facebook Page, Google account, o Telegram mo ay hindi katumbas ng pagkansela. Para sa pagkansela, mag-email sa ${SUPPORT_EMAIL} at tao ang tutulong sa iyo.`,
     afterPilot:
-      'Hindi nakalathala sa sheet ko ang presyo pagkatapos ng pilot, kaya hindi ako makakapagbanggit ng buwanan o taunang rate, diskwento, o refund. Para sa presyo pagkatapos ng pilot, mag-email sa epimetheus.support@gmail.com at tao ang sasagot.',
+      `Hindi nakalathala sa sheet ko ang presyo pagkatapos ng pilot, kaya hindi ako makakapagbanggit ng buwanan o taunang rate, diskwento, o refund. Para sa presyo pagkatapos ng pilot, mag-email sa ${SUPPORT_EMAIL} at tao ang sasagot.`,
     fallback:
-      'Wala pa iyan sa sheet ko. Kaya kong sagutin ang tungkol sa presyo, paano gumagana si Chatsuki, para kanino ito, at ang proseso ng pilot. Para sa iba pa, mag-email sa epimetheus.support@gmail.com at tao ang sasagot.',
+      `Wala pa iyan sa sheet ko. Kaya kong sagutin ang tungkol sa presyo, paano gumagana si Chatsuki, para kanino ito, at ang proseso ng pilot. Para sa iba pa, mag-email sa ${SUPPORT_EMAIL} at tao ang sasagot.`,
   },
 };
 
@@ -92,6 +109,24 @@ const KEYWORDS: Array<{ topic: SiteBotTopic; words: string[] }> = [
       'monthly', 'per month', 'yearly', 'per year', 'annual', 'buwanan',
       'taunan', 'discount', 'diskwento', 'refund', 'after the pilot',
       'pagkatapos ng pilot', 'post-pilot', 'subscription', 'renew',
+    ],
+  },
+  {
+    /*
+      GT-306: how-to-pay questions land on the grounded deposit
+      answer (amount, team-confirmed account, reference recorded in
+      the dashboard), not the generic price list. The phrases are
+      payment-action phrases on purpose: "how much is the deposit"
+      still lands on prices below, because it asks for the amount,
+      not the method.
+    */
+    topic: 'deposit',
+    words: [
+      'pay the deposit', 'deposit payment', 'pay deposit', 'how do i pay',
+      'how can i pay', 'how to pay', 'where do i pay', 'gcash', 'maya',
+      'bank transfer', 'payment method', 'paano magbayad',
+      'saan magbabayad', 'magbayad ng deposit', 'bayaran ang deposit',
+      'bayad sa deposit',
     ],
   },
   {
@@ -259,9 +294,9 @@ export function buildLeadSummary(
     return `All set, ${name}: your setup call request for your ${businessType}, preferred schedule ${schedule}, has been sent to the Chatsuki team. We will message your mobile number to confirm the exact time. If you want to ask anything else in the meantime, just type it here.`;
   }
   if (language === 'tl') {
-    return `Naka-book sa sample na ito, ${name}: setup call para sa iyong ${businessType}, gustong schedule ${schedule}. Sa totoong produkto, dito magkakaroon ng calendar event, bagong row sa booking sheet, at alert sa phone. Sa demo na ito, dito lang sa device mo mananatili ang mga sagot mo; walang naipadala sa amin. Para makausap ang tao, mag-email sa epimetheus.support@gmail.com.`;
+    return `Naka-book sa sample na ito, ${name}: setup call para sa iyong ${businessType}, gustong schedule ${schedule}. Sa totoong produkto, dito magkakaroon ng calendar event, bagong row sa booking sheet, at alert sa phone. Sa demo na ito, dito lang sa device mo mananatili ang mga sagot mo; walang naipadala sa amin. Para makausap ang tao, mag-email sa ${SUPPORT_EMAIL}.`;
   }
-  return `Booked in this sample, ${name}: setup call for your ${businessType}, preferred schedule ${schedule}. In the real product, this is where a calendar event, a booking sheet row, and a phone alert would fire. This demo keeps your answers on this device only; nothing was sent to us. To reach a person, email epimetheus.support@gmail.com.`;
+  return `Booked in this sample, ${name}: setup call for your ${businessType}, preferred schedule ${schedule}. In the real product, this is where a calendar event, a booking sheet row, and a phone alert would fire. This demo keeps your answers on this device only; nothing was sent to us. To reach a person, email ${SUPPORT_EMAIL}.`;
 }
 
 /*

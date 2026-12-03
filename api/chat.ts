@@ -34,6 +34,15 @@ import {
   parseLangStrict,
   validateMessagesPayload,
 } from './validate-core.js';
+import {
+  PILOT_BALANCE_PHP,
+  PILOT_DEPOSIT_PHP,
+  PILOT_PRICE_PHP,
+  REGULAR_PRICE_PHP,
+  SUPPORT_EMAIL,
+  formatPeso,
+  formatPesoNumber,
+} from './businessFacts.js';
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -211,6 +220,21 @@ export interface RateLimitEnv {
   SUPABASE_SERVICE_ROLE_KEY?: string | undefined;
 }
 
+/*
+  GT-306: the fail-open path used to be completely silent, so a
+  durable limiter that was down (or a migration 011 that was never
+  applied) looked exactly like a healthy one. Each failure class now
+  logs one structured line per function instance: stable tag, class,
+  and HTTP status where there is one. Never the key, never a secret.
+*/
+const durableThrottleLoggedClasses = new Set<string>();
+
+function logDurableThrottleFailure(failureClass: string, detail: string): void {
+  if (durableThrottleLoggedClasses.has(failureClass)) return;
+  durableThrottleLoggedClasses.add(failureClass);
+  console.error(`[rate-limit-durable] class=${failureClass} ${detail}`.trim());
+}
+
 export async function checkDurableThrottle(
   env: RateLimitEnv,
   fetchFn: FetchLike,
@@ -219,7 +243,10 @@ export async function checkDurableThrottle(
 ): Promise<boolean | null> {
   const base = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || '';
-  if (!base || !serviceKey) return null;
+  if (!base || !serviceKey) {
+    logDurableThrottleFailure('not_configured', 'fail-open: in-memory throttle only');
+    return null;
+  }
   try {
     const res = await fetchWithTimeout(
       `${base}/rest/v1/rpc/rate_limit_hit`,
@@ -240,16 +267,35 @@ export async function checkDurableThrottle(
       RATE_LIMIT_TIMEOUT_MS,
       fetchFn,
     );
-    if (!res.ok) return null;
+    if (!res.ok) {
+      logDurableThrottleFailure(
+        'http_error',
+        `status=${res.status ?? 'unknown'} fail-open: in-memory throttle only`,
+      );
+      return null;
+    }
     const value: unknown = await res.json();
-    return typeof value === 'boolean' ? value : null;
-  } catch {
+    if (typeof value !== 'boolean') {
+      logDurableThrottleFailure('bad_payload', 'fail-open: in-memory throttle only');
+      return null;
+    }
+    return value;
+  } catch (err) {
+    logDurableThrottleFailure(
+      err instanceof Error && err.name === 'AbortError' ? 'timeout' : 'fetch_error',
+      'fail-open: in-memory throttle only',
+    );
     return null;
   }
 }
 
+/*
+  GT-306: the figures come from api/businessFacts.ts, the server
+  mirror of the canonical src/lib/businessFacts.ts, so this block
+  and every other surface quote the same numbers.
+*/
 export const STATIC_PRICE_BLOCK =
-  'Prices, exact, and the only ones you may quote: pilot setup 5,500 pesos one time in total; deposit to start 2,750 pesos; the remaining 2,750 pesos is due at the live walkthrough; regular setup 12,000 pesos. Logging in and connecting accounts is free. Never invent another price, discount, retainer, or fee.';
+  `Prices, exact, and the only ones you may quote: pilot setup ${formatPesoNumber(PILOT_PRICE_PHP)} pesos one time in total; deposit to start ${formatPesoNumber(PILOT_DEPOSIT_PHP)} pesos; the remaining ${formatPesoNumber(PILOT_BALANCE_PHP)} pesos is due at the live walkthrough; regular setup ${formatPesoNumber(REGULAR_PRICE_PHP)} pesos. Logging in and connecting accounts is free. Never invent another price, discount, retainer, or fee.`;
 
 const INSTRUCTION_HEAD = [
   'You are Chatsuki, the front desk assistant of the Chatsuki website. You are a bot, and you never claim to be human.',
@@ -259,9 +305,10 @@ const INSTRUCTION_HEAD = [
 ];
 
 const INSTRUCTION_TAIL = [
-  'Pilot process: the owner part takes about 15 minutes (send the price list and business hours, then sign in with their own accounts); our part is to load the price list, connect the accounts, and test real bookings on their Page; then a live walkthrough together, and the remaining 2,750 pesos is due only at that walkthrough.',
-  'Cancellation and after the pilot: no cancellation policy and no post-pilot pricing are published here. If a visitor asks about cancelling, stopping, or ending the service, or about monthly or yearly rates, discounts, refunds, or terms after the pilot, do not invent an answer or a figure: say it is not published and give the email epimetheus.support@gmail.com. Disconnecting a Facebook Page, Google account, or Telegram is not cancelling the service; never describe disconnecting as cancelling.',
-  'Contact: epimetheus.support@gmail.com. To start, the visitor taps Start a pilot and logs in with Google.',
+  `Pilot process: the owner part takes about 15 minutes (send the price list and business hours, then sign in with their own accounts); our part is to load the price list, connect the accounts, and test real bookings on their Page; then a live walkthrough together, and the remaining ${formatPesoNumber(PILOT_BALANCE_PHP)} pesos is due only at that walkthrough.`,
+  `Paying the deposit: the deposit to start is ${formatPeso(PILOT_DEPOSIT_PHP)}. The customer pays it to the account the Chatsuki team confirms with them during setup, and then records the payment reference number in their dashboard so the team can match the payment to the order. No payment channel, account number, or account name is published here: never name one, and never tell a customer to send a deposit to an account the team has not confirmed with them.`,
+  `Cancellation and after the pilot: no cancellation policy and no post-pilot pricing are published here. If a visitor asks about cancelling, stopping, or ending the service, or about monthly or yearly rates, discounts, refunds, or terms after the pilot, do not invent an answer or a figure: say it is not published and give the email ${SUPPORT_EMAIL}. Disconnecting a Facebook Page, Google account, or Telegram is not cancelling the service; never describe disconnecting as cancelling.`,
+  `Contact: ${SUPPORT_EMAIL}. To start, the visitor taps Start a pilot and logs in with Google.`,
   'Rules: answer only from this sheet. If a question is outside this sheet, say you do not have that information and offer the email or the setup call. Never invent prices, services, timelines, or guarantees. Keep answers short and warm, like a good front desk. You may guide a visitor who wants to start: ask for their full name, then mobile number, then business type, then preferred schedule for the setup call, one question at a time. Always write peso amounts with the peso sign, like ₱5,500, never spelled out as "5,500 pesos". Never use the em dash character.',
 ];
 
@@ -411,6 +458,15 @@ async function getPriceBlock(
     fetchWithTimeout(url, init, SHEET_TIMEOUT_MS, fetchFn),
   );
   sheetCache = { at: now, block };
+  if (block === null) {
+    /*
+      GT-306: engaging the static fallback used to be silent. It is
+      the designed fallback of record (GT-294), but it still logs one
+      structured line per fresh load so a sheet outage is visible in
+      the function logs instead of masquerading as normal traffic.
+    */
+    console.error('[chat-fallback] surface=site reason=sheet_unavailable block=static');
+  }
   return block ?? STATIC_PRICE_BLOCK;
 }
 
@@ -440,6 +496,10 @@ async function getBusinessPriceBlock(
     fetchWithTimeout(url, init, SHEET_TIMEOUT_MS, fetchFn),
   businessId);
   businessSheetCache.set(businessId, { at: now, block });
+  if (block === null) {
+    /* GT-306: same visibility rule as the site fallback above. */
+    console.error('[desk-fallback] surface=desk reason=sheet_unavailable block=no_sheet');
+  }
   return block ?? NO_SHEET_PRICE_BLOCK;
 }
 
@@ -552,6 +612,14 @@ export async function generateGroundedReply(
     return { ok: false, error: 'not_configured' };
   }
   const model = env.GEMINI_MODEL || 'gemini-2.5-flash';
+  /*
+    GT-306: structured upstream logging. Every Gemini failure on
+    either surface leaves one console.error line with a stable tag
+    ([chat-upstream] for the website widget, [desk-upstream] for a
+    business desk), the model name, and a short error class. Never
+    user message content, never the API key, never the upstream body.
+  */
+  const upstreamTag = deps.businessId ? '[desk-upstream]' : '[chat-upstream]';
   const priceBlock = deps.businessId
     ? await getBusinessPriceBlock(now(), env, fetchFn, deps.businessId)
     : await getPriceBlock(now(), env, fetchFn);
@@ -599,13 +667,9 @@ export async function generateGroundedReply(
       fetchFn,
     );
     if (!upstream.ok) {
-      let detail = '';
-      try {
-        detail = JSON.stringify(await upstream.json())?.slice(0, 500) ?? '';
-      } catch {
-        detail = '(no error body)';
-      }
-      console.error(`[api/chat] gemini upstream HTTP ${upstream.status ?? '?'}: ${detail}`);
+      console.error(
+        `${upstreamTag} model=${model} class=http_${upstream.status ?? 'unknown'}`,
+      );
       return { ok: false, error: 'upstream' };
     }
     const data = (await upstream.json()) as {
@@ -616,21 +680,23 @@ export async function generateGroundedReply(
       .join('')
       .trim();
     if (!reply) {
-      console.error('[api/chat] gemini upstream returned an empty reply');
+      console.error(`${upstreamTag} model=${model} class=empty_reply`);
       return { ok: false, error: 'empty_reply' };
     }
     return { ok: true, reply };
   } catch (err) {
     console.error(
-      `[api/chat] gemini upstream fetch failed: ${err instanceof Error ? `${err.name}: ${err.message}` : String(err)}`,
+      `${upstreamTag} model=${model} class=${
+        err instanceof Error && err.name === 'AbortError' ? 'timeout' : 'fetch_error'
+      }`,
     );
     return { ok: false, error: 'upstream' };
   }
 }
 
 const BUSY_REPLY = {
-  en: 'I am answering a few visitors at once right now. Give me a few seconds and ask again, or email epimetheus.support@gmail.com.',
-  tl: 'Busy lang ako ngayon, maraming sinasagot sabay-sabay. Wait lang ng ilang segundo tapos magtanong ulit, or mag-email sa epimetheus.support@gmail.com.',
+  en: `I am answering a few visitors at once right now. Give me a few seconds and ask again, or email ${SUPPORT_EMAIL}.`,
+  tl: `Busy lang ako ngayon, maraming sinasagot sabay-sabay. Wait lang ng ilang segundo tapos magtanong ulit, or mag-email sa ${SUPPORT_EMAIL}.`,
 } as const;
 
 export function sanitizeMessages(raw: unknown): ChatMessage[] {

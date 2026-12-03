@@ -14,9 +14,13 @@ import {
   listConnections,
   listLeads,
   listOrders,
+  listOwnOrders,
+  markOrderDepositPaid,
+  saveOrderPaymentReference,
   setPriceItemActive,
   updateBookingStatus,
   updateBusinessPilotConfirmed,
+  updateBusinessSlug,
   updateLeadStatus,
   updateOrderStatus,
   updatePriceItem,
@@ -54,6 +58,7 @@ import {
 } from '../../lib/dashboardModel';
 import { formatPhpPrice } from '../../utils/demoBot';
 import { confirmPilotViaApi } from '../../lib/pilotConfirm';
+import { deskUrlFor, isValidDeskSlug, suggestDeskSlug } from '../../lib/deskSlug';
 import {
   ConfirmPilotPanel,
   ConnectionsSkeleton,
@@ -300,6 +305,7 @@ export function RealDashboard({
       language={language}
       client={client}
       business={business}
+      userId={userId}
       userEmail={userEmail}
       plan={plan}
       view={view}
@@ -320,6 +326,7 @@ function RealWorkbench({
   language,
   client,
   business,
+  userId,
   userEmail,
   plan,
   view,
@@ -336,6 +343,7 @@ function RealWorkbench({
   language: SiteLanguage;
   client: SupabaseClient;
   business: BusinessRow;
+  userId: string;
   userEmail: string;
   plan?: LoginPlan | null;
   view: DashboardView;
@@ -553,11 +561,12 @@ function RealWorkbench({
       busy={confirmBusy}
       readyNoteText={copy.profileReadyNote}
       errorNote={confirmError}
-      setupDeskUrl={
-        pilotConfirmed ? `https://chatsuki.vercel.app/desk/${business.id}` : null
-      }
+      setupDeskUrl={pilotConfirmed ? deskUrlFor(business) : null}
     />
   );
+  /* GT-306: the deposit instructions and payment reference entry,
+     shown once the owner has an order of their own (from /api/pilot). */
+  const depositPanel = <DepositPanel copy={copy} client={client} userId={userId} />;
   const connectionsView = (
     <ConnectionsWire
       copy={copy}
@@ -590,7 +599,7 @@ function RealWorkbench({
 
   const bookingsView = (
     <div className="space-y-10">
-      <DeskLinkPanel copy={copy} businessId={business.id} />
+      <DeskLinkPanel copy={copy} client={client} business={business} />
       <BookingsRegister copy={copy} language={language} client={client} businessId={business.id} />
       {/* GT-303: the sales pipeline is operator-only. */}
       {isOperator && <PipelineSection copy={copy} client={client} />}
@@ -621,6 +630,7 @@ function RealWorkbench({
     <div className="space-y-6">
       {sheetView}
       {confirmPanel}
+      {depositPanel}
     </div>
   ) : (
     <div className="space-y-4">
@@ -666,6 +676,7 @@ function RealWorkbench({
           <aside className="w-[320px] shrink-0 space-y-6">
             {view !== 'sheet' && sheetEditor}
             {confirmPanel}
+            {depositPanel}
           </aside>
         )}
       </div>
@@ -1499,11 +1510,31 @@ function PriceSheetEditor({
   dashboard ever showed the /desk/<business.id> URL, so an owner had
   no way to find the page customers chat and book on. The panel sits
   at the head of the bookings view, where desk bookings land.
+
+  GT-306: the panel now prefers the business's desk slug
+  (database/016) when one is set, and carries the slug editor: the
+  owner can set or change the short name here, with the format
+  validated client-side (src/lib/deskSlug.ts mirrors the database
+  CHECK) and a taken slug surfaced as its own error. The UUID link
+  keeps working either way, which the saved note says out loud.
 */
-function DeskLinkPanel({ copy, businessId }: { copy: DashCopy; businessId: string }) {
+function DeskLinkPanel({
+  copy,
+  client,
+  business,
+}: {
+  copy: DashCopy;
+  client: SupabaseClient;
+  business: BusinessRow;
+}) {
   const [copied, setCopied] = useState(false);
+  const [slug, setSlug] = useState<string | null>(business.slug);
+  const [slugInput, setSlugInput] = useState(business.slug ?? '');
+  const [slugBusy, setSlugBusy] = useState(false);
+  const [slugError, setSlugError] = useState<string | null>(null);
+  const [slugSaved, setSlugSaved] = useState(false);
   const deskCopy = copy.real.deskLink;
-  const url = `https://chatsuki.vercel.app/desk/${businessId}`;
+  const url = deskUrlFor({ id: business.id, slug });
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(url);
@@ -1512,6 +1543,36 @@ function DeskLinkPanel({ copy, businessId }: { copy: DashCopy; businessId: strin
       // Clipboard can be unavailable in restricted contexts; the link
       // itself stays visible and tappable either way.
       setCopied(false);
+    }
+  };
+  const handleSlugSuggest = () => {
+    setSlugInput(suggestDeskSlug(business.name));
+    setSlugError(null);
+    setSlugSaved(false);
+  };
+  const handleSlugSave = async () => {
+    if (slugBusy) return;
+    const value = slugInput.trim();
+    setSlugError(null);
+    setSlugSaved(false);
+    if (value && !isValidDeskSlug(value)) {
+      setSlugError(deskCopy.slugInvalidError);
+      return;
+    }
+    setSlugBusy(true);
+    try {
+      const updated = await updateBusinessSlug(client, business.id, value || null);
+      setSlug(updated.slug);
+      setSlugInput(updated.slug ?? '');
+      setSlugSaved(true);
+    } catch (err) {
+      // The Postgres unique-violation code names the taken case; the
+      // raw error is read directly here (not through withTimeout,
+      // which would wrap it and lose the code).
+      const code = (err as { code?: unknown } | null)?.code;
+      setSlugError(code === '23505' ? deskCopy.slugTakenError : deskCopy.slugSaveError);
+    } finally {
+      setSlugBusy(false);
     }
   };
   return (
@@ -1531,6 +1592,190 @@ function DeskLinkPanel({ copy, businessId }: { copy: DashCopy; businessId: strin
           {copied ? deskCopy.copiedLabel : deskCopy.copyLabel}
         </button>
       </div>
+      <div className="mt-5 border-t border-line pt-4">
+        <label htmlFor="desk-slug-input" className={labelClass}>
+          {deskCopy.slugLabel}
+        </label>
+        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          <span className="text-sm text-muted">chatsuki.vercel.app/desk/</span>
+          <input
+            id="desk-slug-input"
+            type="text"
+            value={slugInput}
+            onChange={(e) => {
+              setSlugInput(e.target.value);
+              setSlugSaved(false);
+            }}
+            placeholder={deskCopy.slugPlaceholder}
+            className="min-h-[44px] min-w-0 flex-1 rounded-md border border-line bg-canvas px-3 py-2 text-base text-ink focus:border-accent focus:outline-none transition-colors duration-state ease-press"
+          />
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => void handleSlugSave()}
+            disabled={slugBusy}
+            className={smallBtnClass}
+          >
+            {deskCopy.slugSaveBtn}
+          </button>
+          <button
+            type="button"
+            onClick={handleSlugSuggest}
+            disabled={slugBusy}
+            className={smallBtnClass}
+          >
+            {deskCopy.slugSuggestBtn}
+          </button>
+        </div>
+        {slugError && (
+          <p role="alert" className="mt-2 text-sm text-accent">
+            {slugError}
+          </p>
+        )}
+        {slugSaved && !slugError && (
+          <p className="mt-2 text-sm text-muted">{deskCopy.slugSavedNote}</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/*
+  GT-306: the owner's deposit panel. Once the owner has a pilot
+  order of their own (placed through /api/pilot, which stamps
+  owner_id), this panel shows the deposit instructions and takes the
+  payment reference number the customer got from their transfer,
+  saving it to the order through the owner RPC (database/016). The
+  paid state is read-only here: only an operator marks a deposit
+  paid, from the pipeline. No payment account is named anywhere in
+  the copy: the team confirms the receiving account during setup,
+  and the instructions say exactly that.
+*/
+function DepositPanel({
+  copy,
+  client,
+  userId,
+}: {
+  copy: DashCopy;
+  client: SupabaseClient;
+  userId: string;
+}) {
+  const [order, setOrder] = useState<OrderRow | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [referenceInput, setReferenceInput] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const depositCopy = copy.real.deposit;
+  const guardRef = useRef<GenerationGuard | null>(null);
+  if (!guardRef.current) guardRef.current = createGenerationGuard();
+
+  const load = useCallback(async () => {
+    const guard = guardRef.current as GenerationGuard;
+    const token = guard.begin();
+    try {
+      const rows = await withTimeout(listOwnOrders(client, userId));
+      if (!guard.isLatest(token)) return;
+      const pilotOrder = rows.find((row) => row.deposit_due !== null) ?? null;
+      setOrder(pilotOrder);
+      if (pilotOrder?.payment_reference) {
+        setReferenceInput(pilotOrder.payment_reference);
+      }
+    } catch {
+      if (guard.isLatest(token)) setOrder(null);
+    } finally {
+      if (guard.isLatest(token)) setLoaded(true);
+    }
+  }, [client, userId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    const guard = guardRef.current as GenerationGuard;
+    return () => guard.invalidate();
+  }, []);
+
+  if (!loaded || !order) return null;
+
+  const paid = order.deposit_paid_at !== null;
+
+  const handleSaveReference = async () => {
+    const reference = referenceInput.trim();
+    if (!reference || busy || paid) return;
+    setBusy(true);
+    setSaveError(false);
+    setSaved(false);
+    try {
+      await saveOrderPaymentReference(client, order.id, reference);
+      setOrder({ ...order, payment_reference: reference });
+      setSaved(true);
+    } catch {
+      setSaveError(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section aria-label={depositCopy.heading} className={panelClass}>
+      <h2 className="text-lg font-semibold text-ink">{depositCopy.heading}</h2>
+      <p className="mt-2 text-sm text-muted">
+        {formatPhpPrice(order.deposit_due ?? 0)} · {formatScheduledFor(order.created_at)}
+      </p>
+      {paid ? (
+        <div className="mt-3 space-y-1">
+          <p className="text-sm font-semibold text-ink">
+            {depositCopy.paidLabel} · {formatScheduledFor(order.deposit_paid_at as string)}
+          </p>
+          {order.payment_reference && (
+            <p className="text-sm text-muted">
+              {copy.real.pipeline.depositReferenceLabel}: {order.payment_reference}
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="mt-3">
+          <p className="text-sm leading-relaxed text-muted">{depositCopy.body}</p>
+          <p className="mt-2 text-sm font-semibold text-ink">{depositCopy.awaitingLabel}</p>
+          <div className="mt-3">
+            <label htmlFor="deposit-reference-input" className={labelClass}>
+              {depositCopy.referenceLabel}
+            </label>
+            <input
+              id="deposit-reference-input"
+              type="text"
+              value={referenceInput}
+              onChange={(e) => {
+                setReferenceInput(e.target.value);
+                setSaved(false);
+              }}
+              placeholder={depositCopy.referencePlaceholder}
+              className={inputClass}
+            />
+          </div>
+          <div className="mt-2">
+            <button
+              type="button"
+              onClick={() => void handleSaveReference()}
+              disabled={busy || !referenceInput.trim()}
+              className={smallBtnClass}
+            >
+              {depositCopy.saveBtn}
+            </button>
+          </div>
+          {saveError && (
+            <p role="alert" className="mt-2 text-sm text-accent">
+              {depositCopy.saveError}
+            </p>
+          )}
+          {saved && !saveError && (
+            <p className="mt-2 text-sm text-muted">{depositCopy.savedNote}</p>
+          )}
+        </div>
+      )}
     </section>
   );
 }
@@ -1923,6 +2168,23 @@ function PipelineSection({ copy, client }: { copy: DashCopy; client: SupabaseCli
     }
   };
 
+  /* GT-306: operator deposit verification (database/016). */
+  const handleMarkDepositPaid = async (order: OrderRow) => {
+    if (busyId) return;
+    setBusyId(order.id);
+    setActionError(false);
+    try {
+      const updated = await withTimeout(
+        markOrderDepositPaid(client, order.id, new Date().toISOString()),
+      );
+      setOrders((rows) => rows.map((row) => (row.id === updated.id ? updated : row)));
+    } catch {
+      setActionError(true);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const statusSelect = (
     id: string,
     value: PipelineStatus,
@@ -2003,10 +2265,31 @@ function PipelineSection({ copy, client }: { copy: DashCopy; client: SupabaseCli
                     {planLabel(order.plan)} · {formatPhpPrice(order.plan_price)} ·{' '}
                     {formatScheduledFor(order.created_at)}
                   </p>
+                  {order.deposit_due !== null && (
+                    <p className="mt-0.5 text-xs text-muted">
+                      {pipe.depositReferenceLabel}:{' '}
+                      {order.payment_reference ?? pipe.depositNone} ·{' '}
+                      {order.deposit_paid_at
+                        ? `${pipe.depositPaidLabel} · ${formatScheduledFor(order.deposit_paid_at)}`
+                        : pipe.depositAwaiting}
+                    </p>
+                  )}
                 </div>
-                {statusSelect(order.id, order.status, (status) =>
-                  void handleOrderStatus(order, status),
-                )}
+                <div className="flex flex-col gap-2">
+                  {statusSelect(order.id, order.status, (status) =>
+                    void handleOrderStatus(order, status),
+                  )}
+                  {order.deposit_due !== null && !order.deposit_paid_at && (
+                    <button
+                      type="button"
+                      onClick={() => void handleMarkDepositPaid(order)}
+                      disabled={busyId === order.id}
+                      className={smallBtnClass}
+                    >
+                      {pipe.markDepositPaidBtn}
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           ))}

@@ -184,6 +184,36 @@ test('GT-257: prices and process answers state the walkthrough balance and carry
   assert.equal(matchTopic('How much is the deposit?'), 'prices');
 });
 
+test('GT-306: how-to-pay questions land on the grounded deposit answer', () => {
+  for (const question of [
+    'How do I pay the deposit?',
+    'How can I pay?',
+    'Can I pay via GCash?',
+    'Do you accept Maya or bank transfer?',
+    'Paano magbayad ng deposit?',
+  ]) {
+    assert.equal(matchTopic(question), 'deposit', `question: ${question}`);
+  }
+  // Asking the amount still lands on prices, not the payment method.
+  assert.equal(matchTopic('How much is the deposit?'), 'prices');
+
+  const en = answerQuestion('How do I pay the deposit?', 'en');
+  assert.equal(en.topic, 'deposit');
+  assert.ok(en.text.includes('₱2,750'));
+  assert.ok(en.text.includes('confirms with you during setup'));
+  assert.ok(en.text.includes('payment reference number'));
+  assert.ok(en.text.includes('dashboard'));
+  // No payment channel or account is ever named.
+  assert.equal(en.text.toLowerCase().includes('gcash'), false);
+  assert.equal(en.text.toLowerCase().includes('maya'), false);
+
+  const tl = answerQuestion('Paano magbayad ng deposit?', 'tl');
+  assert.equal(tl.topic, 'deposit');
+  assert.ok(tl.text.includes('₱2,750'));
+  assert.ok(tl.text.includes('payment reference number'));
+  assert.equal(tl.text.includes('—'), false);
+});
+
 test('siteBot strings contain zero em dashes', () => {
   const samples = [
     answerQuestion('price', 'en').text,

@@ -8,6 +8,14 @@ import {
   User,
 } from 'lucide-react';
 import type { LoginPlan, SiteLanguage } from '../i18n/copy';
+import {
+  PILOT_BALANCE_PHP,
+  PILOT_DEPOSIT_PHP,
+  PILOT_PRICE_PHP,
+  REGULAR_PRICE_PHP,
+  SUPPORT_EMAIL,
+  formatPeso,
+} from '../lib/businessFacts';
 import '../still-space.css';
 
 /*
@@ -38,7 +46,7 @@ const strings: Record<'en', Record<string, string>> = {
     secLabel1: 'Three steps', secLabel2: 'Demo', secLabel3: 'One-time', secLabel4: 'Questions',
     footSignoff: 'Start with the pilot. One Page, one setup, paid once.',
     footProduct: 'Product', footLegal: 'Legal',
-    footSupport: 'Support', footFaq: 'FAQ', footEmail: 'epimetheus.support@gmail.com',
+    footSupport: 'Support', footFaq: 'FAQ', footEmail: SUPPORT_EMAIL,
     footBrand: 'A Messenger front desk for Philippine local businesses.',
     heroH1: 'Every Messenger message, answered.',
     heroSub: 'Chatsuki answers your customers on Messenger in English or Tagalog, books their table or order, and saves their name and details to your dashboard, while you run your business.',
@@ -71,23 +79,23 @@ const strings: Record<'en', Record<string, string>> = {
     pilotGet3: 'Setup done with you in a live walkthrough',
     pilotGet4: 'Dashboard ready for your leads and bookings',
     pilotGet5: 'Free web desk included for browser chats and bookings',
-    priceDesc2: 'Pay the deposit now to hold your pilot slot. The remaining ₱2,750 is due only at the live walkthrough, once you have seen the bot replying on your Page.',
+    priceDesc2: `Pay the deposit now to hold your pilot slot. The remaining ${formatPeso(PILOT_BALANCE_PHP)} is due only at the live walkthrough, once you have seen the bot replying on your Page.`,
     priceDesc3: 'The same setup as the pilot, at the regular price: Page connected, hours, prices, and bookings loaded, dashboard ready, paid once in full.',
-    priceCta1: 'Start the ₱5,500 pilot', priceCta2: 'Reserve my slot', priceCta3: 'Book regular setup',
+    priceCta1: `Start the ${formatPeso(PILOT_PRICE_PHP)} pilot`, priceCta2: 'Reserve my slot', priceCta3: 'Book regular setup',
     faqHead: 'Frequently asked questions',
     faqSub: 'Short answers on what Chatsuki is, what it costs, and how to start.',
     faqQ1: 'What is Chatsuki?',
     faqA1: 'Chatsuki is a Messenger front desk for Philippine local businesses. It answers customers on your Facebook Page, quotes prices from your own price sheet, and helps collect bookings.',
     faqQ2: 'How much does it cost?',
-    faqA2: 'The Pilot is ₱5,500 one-time. You can hold a pilot slot with a ₱2,750 deposit. The Regular setup is ₱12,000 one-time.',
+    faqA2: `The Pilot is ${formatPeso(PILOT_PRICE_PHP)} one-time. You can hold a pilot slot with a ${formatPeso(PILOT_DEPOSIT_PHP)} deposit. The Regular setup is ${formatPeso(REGULAR_PRICE_PHP)} one-time.`,
     faqQ3: 'How do I start?',
-    faqA3: 'Use the Start the ₱5,500 pilot button in Pricing, or the Log in button at the top. Both open the sign-in and pilot signup.',
+    faqA3: `Use the Start the ${formatPeso(PILOT_PRICE_PHP)} pilot button in Pricing, or the Log in button at the top. Both open the sign-in and pilot signup.`,
     faqQ4: 'What is the free web desk?',
     faqA4: 'Each business also gets a free web desk: a page in the browser where customers can chat with the business front desk, alongside Messenger.',
     faqQ5: 'How do payments and refunds work?',
-    faqA5: 'Chatsuki has not published a refund or cancellation policy. For payment questions, email epimetheus.support@gmail.com and the support team will help you directly.',
+    faqA5: `Chatsuki has not published a refund or cancellation policy. For payment questions, email ${SUPPORT_EMAIL} and the support team will help you directly.`,
     faqQ6: 'How do I get support?',
-    faqA6: 'Email epimetheus.support@gmail.com for support.',
+    faqA6: `Email ${SUPPORT_EMAIL} for support.`,
   },
 };
 
@@ -286,7 +294,7 @@ export function StillSpaceLanding({
               </div>
               <p className="hero-gloss">{t.heroGloss}</p>
               <p className="hero-note">
-                {t.heroNoteA} <span className="price">₱5,500</span> {t.heroNoteB}
+                {t.heroNoteA} <span className="price">{formatPeso(PILOT_PRICE_PHP)}</span> {t.heroNoteB}
               </p>
             </div>
             <div className="hero-side">
@@ -411,7 +419,7 @@ export function StillSpaceLanding({
             <div className="cards">
               <div className="card featured">
                 <h3>Pilot</h3>
-                <p className="price-figure">₱5,500</p>
+                <p className="price-figure">{formatPeso(PILOT_PRICE_PHP)}</p>
                 <p className="price-kind">one-time</p>
                 <p>{t.priceDesc1}</p>
                 <ul className="price-list">
@@ -427,7 +435,7 @@ export function StillSpaceLanding({
               </div>
               <div className="card">
                 <h3>Deposit</h3>
-                <p className="price-figure">₱2,750</p>
+                <p className="price-figure">{formatPeso(PILOT_DEPOSIT_PHP)}</p>
                 <p className="price-kind">deposit</p>
                 <p>{t.priceDesc2}</p>
                 <button className="btn btn-outline" type="button" onClick={() => onStartPilot('deposit')}>
@@ -436,7 +444,7 @@ export function StillSpaceLanding({
               </div>
               <div className="card">
                 <h3>Regular setup</h3>
-                <p className="price-figure">₱12,000</p>
+                <p className="price-figure">{formatPeso(REGULAR_PRICE_PHP)}</p>
                 <p className="price-kind">one-time</p>
                 <p>{t.priceDesc3}</p>
                 <button className="btn btn-outline" type="button" onClick={() => onStartPilot('regular')}>

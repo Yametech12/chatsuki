@@ -29,6 +29,9 @@ export interface BusinessRow {
   /* GT-302 (database/014): when the owner confirmed the pilot in the
      dashboard; null means never confirmed. */
   pilot_confirmed_at: string | null;
+  /* GT-306 (database/016): the owner's chosen web desk slug; null
+     means the desk is shared by its UUID URL only. */
+  slug: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -148,6 +151,14 @@ export interface OrderRow {
   deposit_due: number | null;
   status: PipelineStatus;
   source: string;
+  /* GT-303 (database/015): the account that placed the order through
+     /api/pilot; null for anonymous site-widget orders. */
+  owner_id: string | null;
+  /* GT-306 (database/016): the payment reference the customer
+     recorded in the dashboard after paying the deposit, and when an
+     operator verified the deposit as paid. Both null until then. */
+  payment_reference: string | null;
+  deposit_paid_at: string | null;
 }
 
 export const CONNECTION_PUBLIC_COLUMNS =
@@ -495,6 +506,88 @@ export async function updateOrderStatus(
   const { data, error } = await client
     .from('orders')
     .update({ status })
+    .eq('id', id)
+    .select('*')
+    .single();
+  throwIfError(error);
+  return data as OrderRow;
+}
+
+/*
+  GT-306: set or clear the business's desk slug (database/016). The
+  write rides the owner-scoped businesses update policy (000/012).
+  A slug another business already uses fails with the Postgres
+  unique-violation code 23505, which the dashboard maps to its
+  slug-taken message; the raw error propagates for that check.
+*/
+export async function updateBusinessSlug(
+  client: SupabaseClient,
+  businessId: string,
+  slug: string | null,
+): Promise<BusinessRow> {
+  const { data, error } = await client
+    .from('businesses')
+    .update({ slug })
+    .eq('id', businessId)
+    .select('*')
+    .single();
+  throwIfError(error);
+  return data as BusinessRow;
+}
+
+/*
+  GT-306: the signed-in owner's own orders (placed through
+  /api/pilot, which stamps owner_id). RLS also scopes the read
+  (015: owners may view their own orders); the explicit filter keeps
+  the intent obvious and the result identical for operator accounts,
+  whose pipeline view is listOrders instead.
+*/
+export async function listOwnOrders(
+  client: SupabaseClient,
+  ownerId: string,
+): Promise<OrderRow[]> {
+  const { data, error } = await client
+    .from('orders')
+    .select('*')
+    .eq('owner_id', ownerId)
+    .order('created_at', { ascending: false });
+  throwIfError(error);
+  return (data ?? []) as OrderRow[];
+}
+
+/*
+  GT-306: record the deposit payment reference on the owner's own
+  order. The write goes through the owner_set_order_payment_reference
+  RPC (database/016), which checks ownership server-side and writes
+  that one column only; there is no owner UPDATE policy on orders to
+  ride instead, by design. Errors (not the owner, no deposit due,
+  already paid, bad reference) propagate to the caller.
+*/
+export async function saveOrderPaymentReference(
+  client: SupabaseClient,
+  orderId: string,
+  reference: string,
+): Promise<void> {
+  const { error } = await client.rpc('owner_set_order_payment_reference', {
+    p_order_id: orderId,
+    p_reference: reference,
+  });
+  throwIfError(error);
+}
+
+/*
+  GT-306: the operator's deposit verification. Stamps deposit_paid_at
+  on the order; rides the operator update policy from 015, the same
+  policy updateOrderStatus uses.
+*/
+export async function markOrderDepositPaid(
+  client: SupabaseClient,
+  id: string,
+  paidAt: string,
+): Promise<OrderRow> {
+  const { data, error } = await client
+    .from('orders')
+    .update({ deposit_paid_at: paidAt })
     .eq('id', id)
     .select('*')
     .single();

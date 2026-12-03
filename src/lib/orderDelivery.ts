@@ -1,4 +1,9 @@
 import type { LeadData, OrderData, OrderPlan } from '../utils/siteBot';
+import {
+  PILOT_DEPOSIT_PHP,
+  PILOT_PRICE_PHP,
+  REGULAR_PRICE_PHP,
+} from './businessFacts';
 import { supabaseClient } from './supabaseClient';
 
 /*
@@ -14,11 +19,14 @@ import { supabaseClient } from './supabaseClient';
   copy is chosen from this outcome, so the site only claims an order was
   recorded when it truly was.
 
-  Prices are fixed published facts, set here and nowhere else in the
-  flow: Pilot is 5,500 PHP one time with a 2,750 PHP deposit due, and
-  Regular is 12,000 PHP one time with no deposit figure published, so
-  deposit_due is null for Regular. The collection step itself (how the
-  deposit is paid) is an owner decision and is not represented here.
+  Prices are fixed published facts: Pilot is 5,500 PHP one time with
+  a 2,750 PHP deposit due, and Regular is 12,000 PHP one time with no
+  deposit figure published, so deposit_due is null for Regular. Since
+  GT-306 the numbers are read from src/lib/businessFacts.ts, the
+  canonical facts module, instead of being restated here. The
+  collection step itself (how the deposit is paid) is confirmed by
+  the Chatsuki team with each customer during setup and is not
+  represented here.
 */
 
 export type OrderDeliveryOutcome = 'sent' | 'not-sent';
@@ -36,8 +44,8 @@ export interface OrderRow {
 }
 
 export const PLAN_PRICING: Record<OrderPlan, { planPrice: number; depositDue: number | null }> = {
-  pilot: { planPrice: 5500, depositDue: 2750 },
-  regular: { planPrice: 12000, depositDue: null },
+  pilot: { planPrice: PILOT_PRICE_PHP, depositDue: PILOT_DEPOSIT_PHP },
+  regular: { planPrice: REGULAR_PRICE_PHP, depositDue: null },
 };
 
 /*
