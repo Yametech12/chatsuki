@@ -614,6 +614,25 @@
   }
 }
 
+/* GT-304: on short viewports (laptop heights), the greeting bubble
+   compacts so it cannot park over hero text or cards: a narrower
+   measure, tighter padding, a smaller voice, and a lower offset
+   that keeps it just above the launcher. Unlayered, like the
+   chat-panel rules above, so it wins over the bubble's utilities.
+   The greeting copy and its show, dismiss, and auto-dismiss
+   behavior are unchanged. */
+@media (max-height: 760px) {
+  .chat-greeting {
+    bottom: 84px;
+    max-width: 240px;
+    padding: 10px 48px 10px 12px;
+  }
+  .chat-greeting p {
+    font-size: 13px;
+    line-height: 1.35;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .bubble-in {
     animation: chatsuki-bubble-in 380ms var(--ease-editorial) both;

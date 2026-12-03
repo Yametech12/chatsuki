@@ -199,6 +199,36 @@ test('GT-304: retired-theme classes are gone from index.css', () => {
   }
 });
 
+test('GT-304 laptop pass: hero fits short viewports and the desk card clears the greeting', () => {
+  const css = readRepoFile('src/still-space.css');
+  assert.ok(
+    css.includes('.ss #hero { padding-top: clamp(32px, 4.5vw, 64px); padding-bottom: clamp(40px, 5vw, 72px); }'),
+    'the tightened hero padding is missing',
+  );
+  assert.ok(
+    css.includes('.ss .hero-side { padding-top: 16px; }'),
+    'the hero side column still starts pushed down',
+  );
+  assert.ok(
+    !css.includes('padding-top: 84px'),
+    'the 84px hero-side push is back (it drove the desk card into the greeting)',
+  );
+  const indexCss = readRepoFile('src/index.css');
+  assert.ok(
+    indexCss.includes('@media (max-height: 760px)'),
+    'index.css is missing the short-viewport greeting compaction',
+  );
+  assert.ok(
+    indexCss.includes('.chat-greeting {'),
+    'the greeting compaction rule is missing',
+  );
+  const widget = readRepoFile('src/components/ChatWidget.tsx');
+  assert.ok(
+    widget.includes('chat-greeting bubble-in'),
+    'the greeting bubble does not carry the chat-greeting class',
+  );
+});
+
 test('GT-304: desk.html loads the self-hosted fonts and the warm palette tokens', () => {
   const desk = readRepoFile('public/desk.html');
   assert.ok(desk.includes('@font-face'), 'desk.html declares no self-hosted fonts');

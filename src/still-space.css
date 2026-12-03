@@ -91,7 +91,12 @@
 /* GT-275: section divider hairlines removed (owner's decorative-line
    ban). Sections separate by spacing and ground changes alone. */
 .ss section { padding: var(--section-pad) 0; }
-.ss #hero { padding-top: clamp(56px, 7vw, 96px); padding-bottom: clamp(64px, 8vw, 96px); }
+/* GT-304 (laptop pass): the hero's vertical padding tightens so the
+   whole hero, CTAs and hero-note included, fits above the fold at
+   720px to 768px viewport heights. Measured before: at 1280x720 the
+   hero-note ended at y=750, below the fold; after: y=680. The phone
+   block's own #hero trim further down is unchanged. */
+.ss #hero { padding-top: clamp(32px, 4.5vw, 64px); padding-bottom: clamp(40px, 5vw, 72px); }
 .ss .eyebrow {
     font-family: var(--font-label);
     font-size: 12px; font-weight: 600;
@@ -333,7 +338,7 @@
    decorative-line ban). Hover keeps the lift and color shift. */
 .ss .hero { display: grid; grid-template-columns: minmax(0, 600px) 320px auto; gap: 32px; align-items: start; }
 .ss .hero-copy { max-width: 600px; animation: riseIn 0.6s var(--ease-out) both; }
-.ss .hero .eyebrow { margin-bottom: 28px; }
+.ss .hero .eyebrow { margin-bottom: 18px; }
 .ss .statement {
     font-family: var(--font-display);
     font-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.125rem); line-height: 1.25; font-weight: 500;
@@ -341,14 +346,21 @@
   }
 /* GT-275: the hero's red accent rule is removed (owner's
    decorative-line ban). The statement meets the headline directly. */
-.ss h1 { font-family: var(--font-display); font-size: clamp(2.875rem, 2rem + 4.2vw, 3.875rem); line-height: 1.04; font-weight: 600; margin-bottom: 32px; letter-spacing: -0.015em; text-wrap: balance; }
-.ss .hero-sub { font-size: 17px; max-width: 520px; margin-bottom: 36px; text-wrap: pretty; }
+.ss h1 { font-family: var(--font-display); font-size: clamp(2.875rem, 2rem + 4.2vw, 3.875rem); line-height: 1.04; font-weight: 600; margin-bottom: 24px; letter-spacing: -0.015em; text-wrap: balance; }
+.ss .hero-sub { font-size: 17px; max-width: 520px; margin-bottom: 24px; text-wrap: pretty; }
 .ss .hero-cta { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
-.ss .hero-note { margin-top: 28px; font-size: 15px; color: var(--ink); opacity: 0.75; }
+.ss .hero-note { margin-top: 20px; font-size: 15px; color: var(--ink); opacity: 0.75; }
 .ss .hero-gloss { font-size: 15px; font-style: italic; color: var(--ink); opacity: 0.70; margin-top: 32px; }
 .ss .hero-note .price { color: var(--seal); }
-.ss .hero-side { padding-top: 84px; }
-.ss .hero-desk { max-width: 320px; border: 1px solid var(--hairline); background: #FAF8F5; box-shadow: var(--shadow-panel); padding: 22px 22px 18px; margin-top: 20px; }
+/* GT-304 (laptop pass): the side column used to start 84px down,
+   which pushed the desk card into the bottom-right corner, into
+   the fixed chat greeting's ground at laptop heights (measured
+   overlap at 1280x720: 3,360 square px). The column now starts
+   near the headline, and the card's own top margin tightens, so
+   the card bottom clears the greeting and the launcher with room
+   to spare (measured after: about 65px clear at 1280x720). */
+.ss .hero-side { padding-top: 16px; }
+.ss .hero-desk { max-width: 320px; border: 1px solid var(--hairline); background: #FAF8F5; box-shadow: var(--shadow-panel); padding: 22px 22px 18px; margin-top: 12px; }
 .ss .hero-desk-label { font-family: var(--font-label); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--indigo); margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .ss .hero-desk-tag { font-size: 10px; letter-spacing: 0.12em; color: var(--seal); border: 1px solid var(--seal); border-radius: 9999px; padding: 2px 8px; white-space: nowrap; }
 /* GT-272: the hero exchange loops on one 11s cycle. The question

@@ -486,7 +486,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
           the screen, clear of the hero text column, the sample booking
           card content, and the floating button tap zone below it. */}
       {greetingVisible && !open && (
-        <div className="bubble-in fixed bottom-25 right-4 sm:bottom-24 sm:right-5 z-40 w-[min(15rem,calc(100vw-7rem))] sm:w-auto sm:max-w-[260px] rounded-2xl rounded-br-sm border border-line bg-card p-3.5 pr-13 sm:p-4 sm:pr-13 shadow-card">
+        <div className="chat-greeting bubble-in fixed bottom-25 right-4 sm:bottom-24 sm:right-5 z-40 w-[min(15rem,calc(100vw-7rem))] sm:w-auto sm:max-w-[260px] rounded-2xl rounded-br-sm border border-line bg-card p-3.5 pr-13 sm:p-4 sm:pr-13 shadow-card">
           <button
             type="button"
             onClick={openPanel}
