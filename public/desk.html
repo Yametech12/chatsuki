@@ -361,7 +361,10 @@
           userCount += 1;
           history.push({ role: 'user', text: text });
           addMessage('user', text);
-          if (userCount >= SESSION_USER_CAP) {
+          // GT-302: the cap check matches the server (api/desk.ts
+          // rejects only above the cap), so the 30th message is sent
+          // and answered; the limit note appears on the 31st.
+          if (userCount > SESSION_USER_CAP) {
             addMessage('note', 'This chat session has reached its limit. Refresh the page to start a new conversation.');
             setEnabled(false);
             return;

@@ -904,4 +904,10 @@ describe('GT-292 Phase A: booking partySize', () => {
     assert.ok(html.includes('it does not reserve a'));
     assert.ok(!html.includes('\u2014'));
   });
+
+  it('GT-302: the desk page session cap matches the server (30th message is sent)', () => {
+    const html = readFileSync(join(repoRoot, 'public/desk.html'), 'utf8');
+    assert.ok(html.includes('if (userCount > SESSION_USER_CAP)'));
+    assert.ok(!html.includes('if (userCount >= SESSION_USER_CAP)'));
+  });
 });

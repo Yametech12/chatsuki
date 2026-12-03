@@ -26,6 +26,9 @@ export interface BusinessRow {
   timezone: string;
   opening_hours: Record<string, unknown>;
   is_active: boolean;
+  /* GT-302 (database/014): when the owner confirmed the pilot in the
+     dashboard; null means never confirmed. */
+  pilot_confirmed_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -183,6 +186,27 @@ export async function createBusiness(
   input: CreateBusinessInput,
 ): Promise<BusinessRow> {
   const { data, error } = await client.from('businesses').insert(input).select('*').single();
+  throwIfError(error);
+  return data as BusinessRow;
+}
+
+/*
+  GT-302: record the pilot confirmation on the business row itself
+  (database/014_business_pilot_confirmation.sql). The write rides the
+  owner-scoped businesses update policy from 012. Returns the updated
+  row so the caller can keep its copy of the business in sync.
+*/
+export async function updateBusinessPilotConfirmed(
+  client: SupabaseClient,
+  businessId: string,
+  confirmedAt: string,
+): Promise<BusinessRow> {
+  const { data, error } = await client
+    .from('businesses')
+    .update({ pilot_confirmed_at: confirmedAt })
+    .eq('id', businessId)
+    .select('*')
+    .single();
   throwIfError(error);
   return data as BusinessRow;
 }

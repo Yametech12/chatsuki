@@ -25,18 +25,16 @@ import {
   getBotReply,
   type ChatTurn,
 } from '../utils/chatClient';
-import { deliverLead } from '../lib/leadDelivery';
+import { deliverLead, canOfferOrder } from '../lib/leadDelivery';
 import { deliverOrder } from '../lib/orderDelivery';
-import type { PriceSheetItem } from '../utils/demoBot';
 
 interface ChatWidgetProps {
   copy: SiteCopy['widget'];
   language: SiteLanguage;
   onStartPilot: () => void;
-  // GT-234 Phase C: the signed in owner's loaded Supabase sheet, when one
-  // exists. The rule-based fallback answers item price questions from it;
-  // absent means the standard sheet answers, unchanged.
-  priceSheet?: PriceSheetItem[] | null;
+  // GT-302: no price sheet prop. The GT-234 wiring that let this public
+  // widget answer from a signed-in owner's business sheet is removed;
+  // the fallback only ever gives the published Chatsuki answers.
 }
 
 /*
@@ -181,7 +179,7 @@ const NEXT_STEP: Record<LeadStep, LeadStep | null> = {
   schedule: null,
 };
 
-export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWidgetProps) {
+export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
   const [open, setOpen] = useState(false);
   const [greetingVisible, setGreetingVisible] = useState(false);
   const [messages, setMessages] = useState<ChatTurn[]>([
@@ -334,9 +332,16 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
       // order flow reuses this lead's name, mobile, and business type;
       // leadDone stays false until the order resolves or is declined,
       // so the footer shows the order controls instead of the chips.
-      setOrderData({});
-      setOrderStep('plan');
-      pushBot(copy.order.offer);
+      // GT-302: the offer is gated on the delivery outcome. When the
+      // lead was not sent, the flow ends exactly like the plain lead
+      // path (summary, then leadDone) with no order offer.
+      if (canOfferOrder(delivery)) {
+        setOrderData({});
+        setOrderStep('plan');
+        pushBot(copy.order.offer);
+      } else {
+        setLeadDone(true);
+      }
     }
   };
 
@@ -438,7 +443,7 @@ export function ChatWidget({ copy, language, onStartPilot, priceSheet }: ChatWid
 
     setSending(true);
     const startedAt = Date.now();
-    const { text: reply } = await getBotReply(history, language, undefined, priceSheet);
+    const { text: reply } = await getBotReply(history, language, undefined);
     if (!reducedMotion) {
       const wait = 500 - (Date.now() - startedAt);
       if (wait > 0) {

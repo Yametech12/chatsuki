@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildLeadRow,
+  canOfferOrder,
   deliverLead,
   type LeadInsertClient,
   type LeadRow,
@@ -146,4 +147,9 @@ test('GT-291: deliverLead still returns sent, with the fake client receiving the
     language: 'tl',
     source: 'site-widget',
   });
+});
+
+test('GT-302: canOfferOrder gates the setup order offer on delivery success', () => {
+  assert.equal(canOfferOrder('sent'), true);
+  assert.equal(canOfferOrder('not-sent'), false);
 });

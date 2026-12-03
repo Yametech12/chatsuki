@@ -1,5 +1,4 @@
 import type { SiteLanguage } from '../i18n/copy';
-import { formatPhpPrice, type PriceSheetItem } from './demoBot';
 
 /*
   GT-233: the in-site front desk's rule-based engine. It is the silent
@@ -160,40 +159,12 @@ export function answerQuestion(input: string, language: SiteLanguage): SiteBotAn
 }
 
 /*
-  GT-234 Phase C seam: when the signed in owner's real price sheet has
-  been loaded, a question that names one of their items (or a distinctive
-  word from its name) is answered from that sheet, in the same format the
-  demo bot uses. Anything else falls through to the standard answers, and
-  with no sheet supplied this behaves exactly like answerQuestion.
+  GT-302: the GT-234 answerWithSheet seam is removed. It let the public
+  site widget answer price questions from a signed-in owner's own
+  business price sheet when the chat API failed, quoting that business's
+  items as if they were Chatsuki prices. The site fallback now only ever
+  answers through answerQuestion above: the published Chatsuki answers.
 */
-export function answerWithSheet(
-  input: string,
-  language: SiteLanguage,
-  sheet?: PriceSheetItem[] | null,
-): SiteBotAnswer {
-  if (sheet && sheet.length > 0) {
-    const text = input.toLowerCase();
-    const hit = sheet.find((item) => {
-      const name = item.name.toLowerCase();
-      if (name.length > 0 && text.includes(name)) return true;
-      return name
-        .split(/[^a-z0-9]+/)
-        .filter((word) => word.length >= 4)
-        .some((word) => text.includes(word));
-    });
-    if (hit) {
-      const price = formatPhpPrice(hit.price);
-      return {
-        topic: 'prices',
-        text:
-          language === 'tl'
-            ? `Ang ${hit.name} ay ${price} ayon sa price sheet namin.`
-            : `${hit.name} is ${price} from our price sheet.`,
-      };
-    }
-  }
-  return answerQuestion(input, language);
-}
 
 /* Lead capture: the product's own flow, mirrored. Name, then mobile, then
    business type, then preferred schedule for the setup call. */

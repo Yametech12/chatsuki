@@ -17,6 +17,17 @@ import { supabaseClient } from './supabaseClient';
 
 export type LeadDeliveryOutcome = 'sent' | 'not-sent';
 
+/*
+  GT-302: the setup order is offered only after a lead that actually
+  reached the team. A 'not-sent' outcome (Supabase unconfigured, insert
+  error, request failure) ends the widget flow with the lead summary
+  alone, so a visitor is never asked to order on top of a lead the team
+  never received. The ChatWidget branches on this helper.
+*/
+export function canOfferOrder(delivery: LeadDeliveryOutcome): boolean {
+  return delivery === 'sent';
+}
+
 export interface LeadRow {
   name: string | null;
   mobile: string | null;

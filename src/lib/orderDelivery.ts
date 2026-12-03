@@ -52,14 +52,43 @@ export interface OrderInsertClient {
   };
 }
 
+/*
+  GT-302 spam hardening: buildOrderRow caps and cleans each field to
+  the limits the hardened orders insert policy enforces
+  (database/013_orders_spam_hardening.sql), mirroring buildLeadRow, so
+  a legitimate order never bounces off the policy. Text fields are
+  truncated to their caps; mobile is stripped to digits and phone
+  punctuation, truncated to 32 characters, and sent as null when what
+  remains is shorter than the 7 characters a dialable number needs.
+  Plan, price, deposit, status, and source are already fixed values
+  from PLAN_PRICING and this module, never visitor input.
+*/
+const CONTACT_NAME_MAX = 120;
+const BUSINESS_NAME_MAX = 160;
+const BUSINESS_TYPE_MAX = 120;
+const MOBILE_MAX = 32;
+const MOBILE_MIN = 7;
+
+function capText(value: string | undefined, max: number): string | null {
+  return value == null ? null : value.slice(0, max);
+}
+
+function cleanMobile(value: string | undefined): string | null {
+  if (value == null) {
+    return null;
+  }
+  const cleaned = value.replace(/[^0-9+() .-]/g, '').slice(0, MOBILE_MAX);
+  return cleaned.length < MOBILE_MIN ? null : cleaned;
+}
+
 export function buildOrderRow(lead: LeadData, order: OrderData): OrderRow {
   const plan: OrderPlan = order.plan ?? 'pilot';
   const pricing = PLAN_PRICING[plan];
   return {
-    contact_name: lead.name ?? null,
-    mobile: lead.mobile ?? null,
-    business_name: order.businessName ?? null,
-    business_type: lead.businessType ?? null,
+    contact_name: capText(lead.name, CONTACT_NAME_MAX),
+    mobile: cleanMobile(lead.mobile),
+    business_name: capText(order.businessName, BUSINESS_NAME_MAX),
+    business_type: capText(lead.businessType, BUSINESS_TYPE_MAX),
     plan,
     plan_price: pricing.planPrice,
     deposit_due: pricing.depositDue,

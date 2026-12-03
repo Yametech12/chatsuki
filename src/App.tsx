@@ -10,8 +10,6 @@ import {
   type AuthPhase,
 } from './lib/authGuard';
 import { getOwnBusiness } from './lib/data';
-import { resolveBusinessSheet } from './lib/businessSheet';
-import type { PriceSheetItem } from './utils/demoBot';
 
 // Route-level views and the legal modal are code-split (Phase 3, GT-232):
 // the landing page ships without them; each loads on first navigation.
@@ -119,7 +117,6 @@ export default function App() {
     isSupabaseConfigured && supabaseClient ? 'loading' : 'signed-out',
   );
   const signedIn = authPhase === 'signed-in';
-  const [liveSheet, setLiveSheet] = useState<PriceSheetItem[] | null>(null);
   const [legalDoc, setLegalDoc] = useState<'privacy' | 'terms' | null>(null);
   // GT-272: the plan picked on a pricing card, carried into the login
   // view. Null when the visitor came from the header Log in entry.
@@ -190,12 +187,10 @@ export default function App() {
         } catch {
           // Fall back gracefully to the current business name.
         }
-        // GT-234 Phase C: load the owner's real price sheet for the demo
-        // and the site bot. Null on any gap keeps the local sheet.
-        const sheet = await resolveBusinessSheet(supabaseClient, session.user.id).catch(
-          () => null,
-        );
-        if (!cancelled) setLiveSheet(sheet);
+        // GT-302: the GT-234 load of the owner's real price sheet for
+        // the site bot is removed. The public widget must never answer
+        // from a business sheet (see chatClient); nothing else consumed
+        // the loaded sheet.
       }
     };
     /* GT-288: every session signal goes through nextAuthPhase, so a
@@ -231,8 +226,6 @@ export default function App() {
       setAuthPhase((prev) => nextAuthPhase(prev, event, session));
       if (session) {
         void applySession(session, event === 'SIGNED_IN');
-      } else if (event === 'SIGNED_OUT' || event === 'INITIAL_SESSION') {
-        setLiveSheet(null);
       }
     });
     return () => {
@@ -258,7 +251,6 @@ export default function App() {
      instead of being silently swallowed or blocking the sign-out. */
   const handleSignOut = () => {
     setAuthPhase('signed-out');
-    setLiveSheet(null);
     setView('landing');
     if (isSupabaseConfigured) {
       void signOutSupabase()
@@ -449,12 +441,7 @@ export default function App() {
       </Suspense>
 
       <Suspense fallback={null}>
-        <ChatWidget
-          copy={copy.widget}
-          language={language}
-          onStartPilot={openLogin}
-          priceSheet={liveSheet}
-        />
+        <ChatWidget copy={copy.widget} language={language} onStartPilot={openLogin} />
       </Suspense>
     </div>
   );

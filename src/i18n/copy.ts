@@ -261,6 +261,13 @@ export interface SiteCopy {
         delivered: string;
         pending: string;
         statusSelectLabel: string;
+        notesLabel: string;
+      };
+      deskLink: {
+        heading: string;
+        body: string;
+        copyLabel: string;
+        copiedLabel: string;
       };
       pipeline: {
         heading: string;
@@ -631,6 +638,13 @@ export const EN_COPY: SiteCopy = {
         delivered: 'Delivered',
         pending: 'Pending',
         statusSelectLabel: 'Booking status',
+        notesLabel: 'Notes',
+      },
+      deskLink: {
+        heading: 'Your web desk',
+        body: 'Share this page with customers. They can chat with your front desk and send booking requests there, and the bookings land in the register below.',
+        copyLabel: 'Copy link',
+        copiedLabel: 'Copied',
       },
       pipeline: {
         heading: 'Sales pipeline',

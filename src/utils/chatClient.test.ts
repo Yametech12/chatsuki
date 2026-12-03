@@ -4,11 +4,13 @@ import {
   CHAT_HISTORY_LIMIT,
   CHAT_MESSAGE_LIMIT,
   buildChatRequest,
+  fallbackReply,
   getBotReply,
   parseChatResponse,
   type ChatFetcher,
   type ChatTurn,
 } from './chatClient';
+import { answerQuestion } from './siteBot';
 
 const history: ChatTurn[] = [
   { role: 'bot', text: 'Hello' },
@@ -98,6 +100,20 @@ test('getBotReply falls back when the API returns a non-200 without a reply', as
   const result = await getBotReply(history, 'tl', fetcher);
   assert.equal(result.source, 'fallback');
   assert.ok(result.text.includes('₱5,500'));
+});
+
+test('GT-302: the fallback can never quote a business price sheet', async () => {
+  const failing: ChatFetcher = async () => {
+    throw new Error('api down');
+  };
+  // A question naming a typical business price sheet item, the exact
+  // shape that used to be answered from a signed-in owner's own sheet.
+  const question = 'How much is the Haircut & Wash?';
+  const result = await getBotReply([{ role: 'user', text: question }], 'en', failing);
+  assert.equal(result.source, 'fallback');
+  assert.equal(result.text, answerQuestion(question, 'en').text);
+  assert.equal(result.text.includes('from our price sheet'), false);
+  assert.equal(fallbackReply([{ role: 'user', text: question }], 'en'), result.text);
 });
 
 test('GT-257: the same hard questions on the fallback path, in EN and TL', async () => {

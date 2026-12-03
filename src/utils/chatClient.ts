@@ -1,6 +1,5 @@
 import type { SiteLanguage } from '../i18n/copy';
-import { answerWithSheet } from './siteBot';
-import type { PriceSheetItem } from './demoBot';
+import { answerQuestion } from './siteBot';
 
 /*
   GT-233: client side of the in-site front desk. The widget talks to the
@@ -9,6 +8,11 @@ import type { PriceSheetItem } from './demoBot';
   siteBot answers, so the bot is never visibly dead. The shaping rules here
   mirror the server guards: 500 characters per message, last 12 messages of
   history, about 30 user messages per session.
+
+  GT-302: the fallback takes no price sheet, by design. This widget is the
+  public marketing site's front desk, including for a signed-in owner, so
+  its rule-based answers are always the published Chatsuki answers and can
+  never quote a business's own price sheet items as Chatsuki prices.
 */
 
 export interface ChatTurn {
@@ -96,25 +100,20 @@ export async function fetchGeminiReply(
   }
 }
 
-export function fallbackReply(
-  history: ChatTurn[],
-  lang: SiteLanguage,
-  sheet?: PriceSheetItem[] | null,
-): string {
+export function fallbackReply(history: ChatTurn[], lang: SiteLanguage): string {
   const lastUser = [...history].reverse().find((turn) => turn.role === 'user');
-  return answerWithSheet(lastUser?.text ?? '', lang, sheet).text;
+  return answerQuestion(lastUser?.text ?? '', lang).text;
 }
 
 export async function getBotReply(
   history: ChatTurn[],
   lang: SiteLanguage,
   fetcher?: ChatFetcher,
-  sheet?: PriceSheetItem[] | null,
 ): Promise<{ text: string; source: 'gemini' | 'fallback' }> {
   try {
     const text = await fetchGeminiReply(history, lang, fetcher);
     return { text, source: 'gemini' };
   } catch {
-    return { text: fallbackReply(history, lang, sheet), source: 'fallback' };
+    return { text: fallbackReply(history, lang), source: 'fallback' };
   }
 }

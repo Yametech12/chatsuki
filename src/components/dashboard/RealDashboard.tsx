@@ -14,6 +14,7 @@ import {
   listOrders,
   setPriceItemActive,
   updateBookingStatus,
+  updateBusinessPilotConfirmed,
   updateLeadStatus,
   updateOrderStatus,
   updatePriceItem,
@@ -387,6 +388,43 @@ function RealWorkbench({
     if (connectedCount < 3) onPilotReset();
   }, [connectedCount, onPilotReset]);
 
+  /*
+    GT-302: the confirmation now persists on the business row
+    (pilot_confirmed_at, database/014). Confirming writes the
+    timestamp; the write is best-effort in the session, the local
+    confirmed state stands either way, and a failed write simply
+    means the banner will not restore on the next load.
+  */
+  const handleConfirmPilot = () => {
+    onPilotConfirmed();
+    void withTimeout(
+      updateBusinessPilotConfirmed(client, business.id, new Date().toISOString()),
+    ).catch(() => {
+      // See the note above: local state stands for this session.
+    });
+  };
+
+  /*
+    GT-302: read the stored confirmation back on load. The reset
+    effect above clears the local state whenever fewer than 3
+    accounts are connected, including during the initial load before
+    the connections arrive, so the stored value is re-applied once
+    the connections are known and the ready rule is met. The ready
+    rule itself is unchanged: the confirmed banner only stands while
+    all 3 accounts are connected, exactly as before.
+  */
+  const restoredPilotRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (connState !== 'ready' || connectedCount < 3) {
+      restoredPilotRef.current = null;
+      return;
+    }
+    if (!business.pilot_confirmed_at) return;
+    if (restoredPilotRef.current === business.id) return;
+    restoredPilotRef.current = business.id;
+    onPilotConfirmed();
+  }, [connState, connectedCount, business, onPilotConfirmed]);
+
   const handleDisconnect = async (type: ConnectionType) => {
     if (connBusy) return;
     setConnBusy(type);
@@ -445,7 +483,7 @@ function RealWorkbench({
       connectedCount={connectedCount}
       missingName={missingName}
       confirmed={pilotConfirmed}
-      onConfirm={onPilotConfirmed}
+      onConfirm={handleConfirmPilot}
       userEmail={userEmail}
       plan={plan}
     />
@@ -476,6 +514,7 @@ function RealWorkbench({
 
   const bookingsView = (
     <div className="space-y-10">
+      <DeskLinkPanel copy={copy} businessId={business.id} />
       <BookingsRegister copy={copy} language={language} client={client} businessId={business.id} />
       <PipelineSection copy={copy} client={client} />
     </div>
@@ -1361,6 +1400,47 @@ function PriceSheetEditor({
   );
 }
 
+/*
+  GT-302: the owner's own web desk link. Until now nothing in the
+  dashboard ever showed the /desk/<business.id> URL, so an owner had
+  no way to find the page customers chat and book on. The panel sits
+  at the head of the bookings view, where desk bookings land.
+*/
+function DeskLinkPanel({ copy, businessId }: { copy: DashCopy; businessId: string }) {
+  const [copied, setCopied] = useState(false);
+  const deskCopy = copy.real.deskLink;
+  const url = `https://chatsuki.vercel.app/desk/${businessId}`;
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      // Clipboard can be unavailable in restricted contexts; the link
+      // itself stays visible and tappable either way.
+      setCopied(false);
+    }
+  };
+  return (
+    <section aria-label={deskCopy.heading} className={panelClass}>
+      <h2 className="text-lg font-semibold text-ink">{deskCopy.heading}</h2>
+      <p className="mt-2 text-sm leading-relaxed text-muted">{deskCopy.body}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <a
+          href={url}
+          target="_blank"
+          rel="noreferrer"
+          className="min-h-[44px] min-w-0 break-all rounded-md border border-line bg-canvas px-3 py-2.5 text-sm text-accent underline decoration-accent/40 underline-offset-2 transition-colors duration-state ease-press hover:border-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          {url}
+        </a>
+        <button type="button" onClick={() => void handleCopy()} className={smallBtnClass}>
+          {copied ? deskCopy.copiedLabel : deskCopy.copyLabel}
+        </button>
+      </div>
+    </section>
+  );
+}
+
 const BOOKING_FILTERS: Array<BookingStatus | 'all'> = [
   'all',
   'pending',
@@ -1578,6 +1658,22 @@ function BookingsRegister({
                           {booking.service_name} ·{' '}
                           {formatScheduledFor(booking.scheduled_for) ?? bookingsCopy.notScheduled}
                         </p>
+                        {/* GT-302: the desk writes the contact, the
+                            preferred schedule, the party size, and the
+                            visitor's own notes into bookings.notes;
+                            until now the register never rendered the
+                            field, so owners could not see them. The
+                            lines are shown as written. */}
+                        {booking.notes && (
+                          <div className="mt-2">
+                            <p className="text-xs font-semibold text-ink">
+                              {bookingsCopy.notesLabel}
+                            </p>
+                            <p className="mt-0.5 whitespace-pre-line text-xs leading-relaxed text-muted">
+                              {booking.notes}
+                            </p>
+                          </div>
+                        )}
                         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
                           {receiptLine(bookingsCopy.calendarLabel, receipts.calendar)}
                           {receiptLine(bookingsCopy.sheetLabel, receipts.sheet)}

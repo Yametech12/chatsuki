@@ -101,6 +101,29 @@ test('deliverOrder reports not-sent when Supabase is unconfigured (null client)'
   assert.equal(await deliverOrder(LEAD, PILOT, null), 'not-sent');
 });
 
+test('GT-302: buildOrderRow caps and cleans fields to the 013 policy limits', () => {
+  const row = buildOrderRow(
+    {
+      name: 'N'.repeat(150),
+      mobile: '09#17@555$0148',
+      businessType: 'B'.repeat(200),
+      schedule: 'Saturday 3 PM',
+    },
+    { plan: 'pilot', businessName: 'K'.repeat(220) },
+  );
+  assert.deepEqual(row, {
+    contact_name: 'N'.repeat(120),
+    mobile: '09175550148',
+    business_name: 'K'.repeat(160),
+    business_type: 'B'.repeat(120),
+    plan: 'pilot',
+    plan_price: 5500,
+    deposit_due: 2750,
+    status: 'new',
+    source: 'site-order-intake',
+  });
+});
+
 /*
   Flow-step coverage. siteBot.test.ts is outside this specialist's file
   list for GT-291, so the order flow helpers are exercised here, next to

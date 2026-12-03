@@ -9,6 +9,7 @@ import {
   listOrders,
   mapPriceSheetItemRowToDemoItem,
   updateBookingStatus,
+  updateBusinessPilotConfirmed,
   updateLeadStatus,
   updateOrderStatus,
   updatePriceItem,
@@ -429,6 +430,39 @@ test('updateBookingStatus updates only the targeted booking with the status payl
   const call = calls.find((c) => c.table === 'bookings' && c.operation === 'update');
   assert.ok(call);
   assert.deepEqual(call.payload, { status: 'confirmed' });
+});
+
+test('GT-302: updateBusinessPilotConfirmed writes the timestamp to the business row only', async () => {
+  const businessRow = (overrides: Row = {}): Row => ({
+    id: 'biz-1',
+    owner_id: 'user-1',
+    name: 'Kape Kalma Cafe',
+    category: 'Cafe',
+    facebook_page_id: null,
+    facebook_page_name: null,
+    timezone: 'Asia/Manila',
+    opening_hours: {},
+    is_active: true,
+    pilot_confirmed_at: null,
+    created_at: '2026-11-29T00:00:00.000Z',
+    updated_at: '2026-11-29T00:00:00.000Z',
+    ...overrides,
+  });
+  const { client, store, calls } = createFakeClient({
+    businesses: [businessRow(), businessRow({ id: 'biz-2' })],
+  });
+  const updated = await updateBusinessPilotConfirmed(
+    client,
+    'biz-1',
+    '2026-12-03T05:30:00.000Z',
+  );
+  assert.equal(updated.pilot_confirmed_at, '2026-12-03T05:30:00.000Z');
+  const rows = store.get('businesses') as Row[];
+  assert.equal(rows.find((r) => r.id === 'biz-1')?.pilot_confirmed_at, '2026-12-03T05:30:00.000Z');
+  assert.equal(rows.find((r) => r.id === 'biz-2')?.pilot_confirmed_at, null);
+  const call = calls.find((c) => c.table === 'businesses' && c.operation === 'update');
+  assert.ok(call);
+  assert.deepEqual(call.payload, { pilot_confirmed_at: '2026-12-03T05:30:00.000Z' });
 });
 
 test('pipeline helpers propagate supabase errors', async () => {
