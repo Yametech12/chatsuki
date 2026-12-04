@@ -34,6 +34,10 @@ import {
 import { deliverLead, canOfferOrder } from '../lib/leadDelivery';
 import { deliverOrder } from '../lib/orderDelivery';
 import { supabaseClient } from '../lib/supabaseClient';
+import {
+  computePanelAnchor,
+  panelSizeForViewport,
+} from '../lib/panelAnchor';
 
 interface ChatWidgetProps {
   copy: SiteCopy['widget'];
@@ -189,7 +193,12 @@ const GREETING_STORAGE_KEY = 'chatsuki_greeting_seen';
   is a drag and never opens the panel, while a plain click or tap
   still does. The spot is kept in a module variable, so it survives
   the landing and dashboard views switching for the rest of the
-  session without any storage. The panel keeps its anchored position.
+  session without any storage.
+
+  GT-315: once the launcher has been dragged, the panel anchors to
+  the launcher's current spot when it opens (see panelAnchor
+  below and src/lib/panelAnchor.ts). A launcher that was never
+  dragged keeps the panel's default docked position exactly.
 */
 const LAUNCHER_SIZE_PX = 56;
 const LAUNCHER_EDGE_PX = 8;
@@ -265,6 +274,12 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
     moved: boolean;
   } | null>(null);
   const launcherSuppressClickRef = useRef(false);
+  // GT-315: live viewport size, so the panel anchor is computed
+  // against the current window and recomputed on resize.
+  const [viewportSize, setViewportSize] = useState(() => ({
+    width: typeof window !== 'undefined' ? window.innerWidth : 0,
+    height: typeof window !== 'undefined' ? window.innerHeight : 0,
+  }));
 
   // Until the visitor interacts, the greeting follows the language toggle.
   useEffect(() => {
@@ -330,8 +345,14 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
   }, [open ]);
 
   // GT-313: keep a dragged launcher inside the viewport on resize.
+  // GT-315: the same handler tracks the viewport size for the
+  // panel anchor.
   useEffect(() => {
     const onResize = () => {
+      setViewportSize({
+        width: window.innerWidth,
+        height: window.innerHeight,
+      });
       setLauncherPos((pos) => {
         if (!pos) return pos;
         const next = clampLauncherPos(pos.x, pos.y);
@@ -663,6 +684,33 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
     { label: copy.chipsDeposit, action: () => void sendText(copy.chipsDeposit) },
   ];
 
+  /*
+    GT-315: the panel anchor. Null while the launcher sits at its
+    default corner (never dragged), so the panel keeps its docked
+    classes and opens exactly as before. After a drag, the panel
+    opens adjacent to the launcher's current spot, clamped fully
+    inside the viewport; the inline left and top override the
+    docked right and bottom classes (with a width and height set,
+    top and left win), while the panel's own width and height
+    classes stay in charge of its size.
+  */
+  const panelSize = panelSizeForViewport(
+    viewportSize.width,
+    viewportSize.height,
+  );
+  const panelAnchor =
+    open && launcherPos
+      ? computePanelAnchor({
+          launcherX: launcherPos.x,
+          launcherY: launcherPos.y,
+          launcherSize: LAUNCHER_SIZE_PX,
+          viewportWidth: viewportSize.width,
+          viewportHeight: viewportSize.height,
+          panelWidth: panelSize.width,
+          panelHeight: panelSize.height,
+        })
+      : null;
+
   return (
     <>
       {/* Greeting bubble, once per session. On phones it is capped to
@@ -755,10 +803,17 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
         />
       )}
 
-      {/* Chat panel: bottom sheet on phones, anchored panel on desktop */}
+      {/* Chat panel: bottom sheet on phones, anchored panel on desktop.
+          GT-315: after the launcher is dragged, the inline anchor
+          below moves the panel next to the cat instead. */}
       {open && (
         <section
           aria-label={copy.title}
+          style={
+            panelAnchor
+              ? { left: panelAnchor.left, top: panelAnchor.top }
+              : undefined
+          }
           className="chat-panel bubble-in border-gradient-hairline border-gradient-hairline-surface fixed z-50 left-3 right-3 bottom-3 flex h-[min(600px,82dvh)] flex-col overflow-hidden rounded-3xl bg-surface shadow-modal sm:left-auto sm:right-5 sm:bottom-24 sm:h-[560px] sm:max-h-[78dvh] sm:w-[380px]"
         >
           <header className="flex items-center gap-3 border-b border-line px-5 py-3.5 shadow-[inset_0_1px_0_rgba(248,249,253,0.06)]">
