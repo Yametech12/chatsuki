@@ -60,7 +60,7 @@ test('GT-257: formatPhpPrice keeps centavos on decimal prices', () => {
 test('getPriceSheetWithCustomTasting updates only the editable row while keeping fixed rows', () => {
   const sheet = getPriceSheetWithCustomTasting(1650);
   assert.equal(sheet[0].price, 1650);
-  assert.equal(sheet[1].price, 1800);
+  assert.equal(sheet[1].price, 1500);
   assert.equal(sheet[2].price, 1400);
 });
 

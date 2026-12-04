@@ -118,7 +118,7 @@ function fixtures(variant: string): Record<string, Row[]> {
   });
   const priceItems: Row[] = [
     item('item-1', 'Barista Tasting Set', 1500, '2 pax', 0),
-    item('item-2', 'Private Lounge Table', 1800, null, 1),
+    item('item-2', 'Private Lounge Table', 1500, null, 1),
     item('item-3', 'Pastry and Pour-Over Pairing', 1400, null, 2),
     item('item-4', 'Seasonal Beans Bag', 650, '250 g', 3, false),
   ];

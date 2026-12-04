@@ -537,24 +537,21 @@ export function StillSpaceLanding({
                   with the header toggle (owner order). */}
               <div>
                 <h4>{t.footLegal}</h4>
-                <a
-                  href="#top"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onOpenLegal('privacy');
-                  }}
+                {/* GT-318: Privacy and Terms are buttons, not #top
+                    anchors, so the legal modal opens without any
+                    navigation fallback if a handler ever fails. */}
+                <button
+                  type="button"
+                  onClick={() => onOpenLegal('privacy')}
                 >
                   {privacyLabel}
-                </a>
-                <a
-                  href="#top"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onOpenLegal('terms');
-                  }}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenLegal('terms')}
                 >
                   {termsLabel}
-                </a>
+                </button>
               </div>
             </div>
           </div>

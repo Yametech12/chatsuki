@@ -525,8 +525,13 @@
    color transition on the GT-293 ease, shifting to the seal accent
    on hover, the same shift the nav icons make. Before this the
    footer links had no hover state and no transition at all. */
-.ss .foot-links a { display: flex; align-items: center; min-height: 44px; margin-bottom: 2px; font-size: 15px; transition: color 0.2s var(--ease-out); }
-.ss .foot-links a:hover { color: var(--seal); }
+/* GT-318: the Privacy and Terms entries are buttons now, so the
+   button reset comes first (no default chrome, inherited font and
+   color) and the shared link rule below then gives buttons the
+   exact same layout, size, and hover shift as the anchors. */
+.ss .foot-links button { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.ss .foot-links a, .ss .foot-links button { display: flex; align-items: center; min-height: 44px; margin-bottom: 2px; font-size: 15px; transition: color 0.2s var(--ease-out); }
+.ss .foot-links a:hover, .ss .foot-links button:hover { color: var(--seal); }
 /* GT-277: the signoff steps up to the footer's 48px rhythm now
    that the credit line below it is removed by owner order. */
 .ss .foot-signoff { text-align: center; margin-top: 48px; }

@@ -47,7 +47,7 @@ export const INITIAL_PRICE_SHEET: PriceSheetItem[] = [
   {
     id: 'lounge-table',
     name: 'Private Lounge Table (4 pax)',
-    price: 1800,
+    price: 1500,
   },
   {
     id: 'pastry-pairing',

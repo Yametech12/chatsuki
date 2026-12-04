@@ -116,15 +116,14 @@ function sessionGateOpen(): boolean {
 export default function App() {
   const [view, setView] = useState<AppView>('landing');
   const [language, setLanguage] = useState<SiteLanguage>(readInitialLanguage);
-  // GT-258 Phase 2: the pre-login demo identity is sample data from the
-  // dictionary, labeled as a sample in both languages, so it can never
-  // be mistaken for a real account (it used to read as one).
-  const [userEmail, setUserEmail] = useState(
-    () => getCopy(readInitialLanguage()).demoIdentity.email,
-  );
-  const [businessName, setBusinessName] = useState(
-    () => getCopy(readInitialLanguage()).demoIdentity.businessName,
-  );
+  /* GT-318: userEmail and businessName start empty. GT-258 seeded
+     them from the dictionary's sample demo identity, which let the
+     sample business name surface in the header pill for a signed-in
+     session whose business row had not loaded yet. The real values
+     arrive from the session check or the login form; the sample
+     identity stays in copy.ts as labelled demo copy only. */
+  const [userEmail, setUserEmail] = useState('');
+  const [businessName, setBusinessName] = useState('');
   /* GT-288: the auth state is a phase, not a boolean. In configured
      mode it starts at 'loading' and only resolves when the initial
      session check settles, so the dashboard guard never reads an
@@ -485,7 +484,7 @@ export default function App() {
         language={language}
         onLanguageChange={handleLanguageChange}
         onStartPilot={openLogin}
-        loginLabel={signedIn ? businessName : copy.nav.login}
+        loginLabel={signedIn && businessName ? businessName : copy.nav.login}
         privacyLabel={copy.footer.privacy}
         termsLabel={copy.footer.terms}
         onOpenLegal={(doc) => setLegalDoc(doc)}
