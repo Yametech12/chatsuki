@@ -4,7 +4,11 @@ import {
   PILOT_PRICE_PHP,
   REGULAR_PRICE_PHP,
 } from './businessFacts';
-import { supabaseClient } from './supabaseClient';
+/*
+  GT-317: the shared client is no longer imported at module load;
+  deliverOrder resolves it with a dynamic import when a caller
+  confirms an order without passing a client (see leadDelivery.ts).
+*/
 
 /*
   GT-291 (Part D): the widget order intake's real terminus, mirroring
@@ -126,14 +130,18 @@ export function buildOrderRow(
 export async function deliverOrder(
   lead: LeadData,
   order: OrderData,
-  client: OrderInsertClient | null = supabaseClient,
+  client?: OrderInsertClient | null,
   ownerId?: string | null,
 ): Promise<OrderDeliveryOutcome> {
-  if (!client) {
+  const resolved =
+    client === undefined
+      ? (await import('./supabaseClient')).supabaseClient
+      : client;
+  if (!resolved) {
     return 'not-sent';
   }
   try {
-    const { error } = await client
+    const { error } = await resolved
       .from('orders')
       .insert(buildOrderRow(lead, order, ownerId));
     return error ? 'not-sent' : 'sent';

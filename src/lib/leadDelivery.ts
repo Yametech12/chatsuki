@@ -1,6 +1,13 @@
 import type { SiteLanguage } from '../i18n/copy';
 import type { LeadData } from '../utils/siteBot';
-import { supabaseClient } from './supabaseClient';
+
+/*
+  GT-317: the shared client is no longer imported at module load.
+  deliverLead resolves it with a dynamic import only when a caller
+  actually delivers a lead without passing a client, so the widget
+  chunk (and the landing behind it) ships without supabase-js until
+  a lead is really submitted.
+*/
 
 /*
   GT-236 (conversion Fix 1): the widget lead flow's real terminus. When the
@@ -90,13 +97,17 @@ export function buildLeadRow(lead: LeadData, language: SiteLanguage): LeadRow {
 export async function deliverLead(
   lead: LeadData,
   language: SiteLanguage,
-  client: LeadInsertClient | null = supabaseClient,
+  client?: LeadInsertClient | null,
 ): Promise<LeadDeliveryOutcome> {
-  if (!client) {
+  const resolved =
+    client === undefined
+      ? (await import('./supabaseClient')).supabaseClient
+      : client;
+  if (!resolved) {
     return 'not-sent';
   }
   try {
-    const { error } = await client.from('leads').insert(buildLeadRow(lead, language));
+    const { error } = await resolved.from('leads').insert(buildLeadRow(lead, language));
     return error ? 'not-sent' : 'sent';
   } catch {
     return 'not-sent';

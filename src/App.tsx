@@ -1,8 +1,8 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { StillSpaceLanding } from './components/StillSpaceLanding';
 import { getCopy, type LoginPlan, type SiteLanguage } from './i18n/copy';
-import { isSupabaseConfigured, supabaseClient } from './lib/supabaseClient';
-import { getSession, onSessionChange, signOutSupabase, LOGIN_INTENT_KEY } from './lib/auth';
+import { isSupabaseConfigured } from './lib/supabaseConfig';
+import { shouldLoadSupabaseSession } from './lib/supabaseGate';
 import {
   dashboardGate,
   nextAuthPhase,
@@ -96,6 +96,23 @@ function readInitialLanguage(): SiteLanguage {
   return 'en';
 }
 
+/* GT-317: the lazy-Supabase gate. The client library now loads only
+   when a stored session or an auth return makes a session possible
+   (see lib/supabaseGate). A visitor with neither renders the
+   signed-out landing without downloading supabase-js at all; a
+   returning owner with a stored token gets the exact session check
+   and routing this file always ran, one dynamic import later. The
+   gate reads only storage key names and URL parameters, never token
+   values, and a storage failure opens the gate (fail safe). */
+function sessionGateOpen(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return shouldLoadSupabaseSession(window.localStorage, window.location);
+  } catch {
+    return true;
+  }
+}
+
 export default function App() {
   const [view, setView] = useState<AppView>('landing');
   const [language, setLanguage] = useState<SiteLanguage>(readInitialLanguage);
@@ -114,7 +131,7 @@ export default function App() {
      unresolved check as signed out. Demo mode has no async check
      and starts resolved. */
   const [authPhase, setAuthPhase] = useState<AuthPhase>(
-    isSupabaseConfigured && supabaseClient ? 'loading' : 'signed-out',
+    isSupabaseConfigured && sessionGateOpen() ? 'loading' : 'signed-out',
   );
   const signedIn = authPhase === 'signed-in';
   const [legalDoc, setLegalDoc] = useState<'privacy' | 'terms' | null>(null);
@@ -139,95 +156,112 @@ export default function App() {
   }, [language]);
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabaseClient) return;
+    if (!isSupabaseConfigured || !sessionGateOpen()) return;
     let cancelled = false;
-    /* GT-292: sign-out epoch for the session sequencing race. The
-       epoch is captured when the initial session check starts and
-       incremented on every SIGNED_OUT event. A SESSION_CHECK result
-       whose captured epoch no longer matches is stale (it carries
-       the pre-sign-out session) and is dropped, so it cannot flip
-       the phase back to signed-in after a sign-out. */
-    let signOutEpoch = 0;
-    const capturedEpoch = signOutEpoch;
-    /* GT-277: a signed-in user never sits on the landing page
-       (owner order). The initial session restore at load and a
-       genuine SIGNED_IN event route straight to the dashboard,
-       matching the demo login's onSuccess path. Token refreshes
-       and other session events only refresh the data: they must
-       not yank a signed-in owner who chose Back to site back into
-       the dashboard. */
-    const applySession = async (
-      session: Awaited<ReturnType<typeof getSession>>,
-      routeToDashboard = false,
-    ) => {
+    let unsubscribe: () => void = () => undefined;
+    /* GT-317: the auth helpers and the client arrive by dynamic
+       import, so supabase-js stays out of the landing bundle. The
+       gate above has already established that a session is possible;
+       everything inside the import callback is the session check
+       this effect always ran, unchanged apart from where its
+       imports come from. */
+    void (async () => {
+      const [auth, clientModule] = await Promise.all([
+        import('./lib/auth'),
+        import('./lib/supabaseClient'),
+      ]);
       if (cancelled) return;
-      if (!session) return;
-      setAuthPhase('signed-in');
-      if (routeToDashboard) {
-        setView('dashboard');
-        /* GT-289 (L6): read and clear the intent key on the restore
-           that routes to the dashboard. Only the plan string is ever
-           read here; no session or token data is stored or read. */
-        try {
-          const intent = window.sessionStorage.getItem(LOGIN_INTENT_KEY);
-          window.sessionStorage.removeItem(LOGIN_INTENT_KEY);
-          if (intent === 'pilot' || intent === 'deposit' || intent === 'regular') {
-            setDashboardPlan(intent);
-          }
-        } catch {
-          // Storage can be unavailable in restricted contexts; the
-          // dashboard then opens exactly as it did before L6.
-        }
-      }
-      if (session.user.email) setUserEmail(session.user.email);
-      if (supabaseClient && session.user.id) {
-        try {
-          const business = await getOwnBusiness(supabaseClient, session.user.id);
-          if (!cancelled && business?.name) setBusinessName(business.name);
-        } catch {
-          // Fall back gracefully to the current business name.
-        }
-        // GT-302: the GT-234 load of the owner's real price sheet for
-        // the site bot is removed. The public widget must never answer
-        // from a business sheet (see chatClient); nothing else consumed
-        // the loaded sheet.
-      }
-    };
-    /* GT-288: every session signal goes through nextAuthPhase, so a
-       null session only signs the user out when it is a definitive
-       signal (SIGNED_OUT, or an initial check that resolves with no
-       session before any session was established). A transient null
-       delivered while the check is resolving, or after sign-in,
-       leaves the phase alone instead of bouncing the dashboard to
-       the login page. */
-    void getSession()
-      .then((session) => {
+      const { getSession, onSessionChange, LOGIN_INTENT_KEY } = auth;
+      const { supabaseClient } = clientModule;
+      if (!supabaseClient) return;
+      /* GT-292: sign-out epoch for the session sequencing race. The
+         epoch is captured when the initial session check starts and
+         incremented on every SIGNED_OUT event. A SESSION_CHECK result
+         whose captured epoch no longer matches is stale (it carries
+         the pre-sign-out session) and is dropped, so it cannot flip
+         the phase back to signed-in after a sign-out. */
+      let signOutEpoch = 0;
+      const capturedEpoch = signOutEpoch;
+      /* GT-277: a signed-in user never sits on the landing page
+         (owner order). The initial session restore at load and a
+         genuine SIGNED_IN event route straight to the dashboard,
+         matching the demo login's onSuccess path. Token refreshes
+         and other session events only refresh the data: they must
+         not yank a signed-in owner who chose Back to site back into
+         the dashboard. */
+      const applySession = async (
+        session: Awaited<ReturnType<typeof getSession>>,
+        routeToDashboard = false,
+      ) => {
         if (cancelled) return;
-        if (!sessionCheckApplies(capturedEpoch, signOutEpoch)) return;
-        setAuthPhase((prev) => nextAuthPhase(prev, 'SESSION_CHECK', session));
-        /* GT-289 (L7): an OAuth error return with no session
-           established routes to the login view with the cancellation
-           state, instead of leaving the visitor on the landing with
-           no message. Initial-view routing only. */
-        if (!session && oauthErrorReturn) {
-          setLoginNotice('cancelled');
-          setView('login');
+        if (!session) return;
+        setAuthPhase('signed-in');
+        if (routeToDashboard) {
+          setView('dashboard');
+          /* GT-289 (L6): read and clear the intent key on the restore
+             that routes to the dashboard. Only the plan string is ever
+             read here; no session or token data is stored or read. */
+          try {
+            const intent = window.sessionStorage.getItem(LOGIN_INTENT_KEY);
+            window.sessionStorage.removeItem(LOGIN_INTENT_KEY);
+            if (intent === 'pilot' || intent === 'deposit' || intent === 'regular') {
+              setDashboardPlan(intent);
+            }
+          } catch {
+            // Storage can be unavailable in restricted contexts; the
+            // dashboard then opens exactly as it did before L6.
+          }
         }
-        return applySession(session, true);
-      })
-      .catch(() => {
-        if (!cancelled && sessionCheckApplies(capturedEpoch, signOutEpoch)) {
-          setAuthPhase((prev) => nextAuthPhase(prev, 'SESSION_CHECK', null));
+        if (session.user.email) setUserEmail(session.user.email);
+        if (supabaseClient && session.user.id) {
+          try {
+            const business = await getOwnBusiness(supabaseClient, session.user.id);
+            if (!cancelled && business?.name) setBusinessName(business.name);
+          } catch {
+            // Fall back gracefully to the current business name.
+          }
+          // GT-302: the GT-234 load of the owner's real price sheet for
+          // the site bot is removed. The public widget must never answer
+          // from a business sheet (see chatClient); nothing else consumed
+          // the loaded sheet.
         }
-      });
-    const { unsubscribe } = onSessionChange((event, session) => {
-      if (cancelled) return;
-      if (event === 'SIGNED_OUT') signOutEpoch += 1;
-      setAuthPhase((prev) => nextAuthPhase(prev, event, session));
-      if (session) {
-        void applySession(session, event === 'SIGNED_IN');
-      }
-    });
+      };
+      /* GT-288: every session signal goes through nextAuthPhase, so a
+         null session only signs the user out when it is a definitive
+         signal (SIGNED_OUT, or an initial check that resolves with no
+         session before any session was established). A transient null
+         delivered while the check is resolving, or after sign-in,
+         leaves the phase alone instead of bouncing the dashboard to
+         the login page. */
+      void getSession()
+        .then((session) => {
+          if (cancelled) return;
+          if (!sessionCheckApplies(capturedEpoch, signOutEpoch)) return;
+          setAuthPhase((prev) => nextAuthPhase(prev, 'SESSION_CHECK', session));
+          /* GT-289 (L7): an OAuth error return with no session
+             established routes to the login view with the cancellation
+             state, instead of leaving the visitor on the landing with
+             no message. Initial-view routing only. */
+          if (!session && oauthErrorReturn) {
+            setLoginNotice('cancelled');
+            setView('login');
+          }
+          return applySession(session, true);
+        })
+        .catch(() => {
+          if (!cancelled && sessionCheckApplies(capturedEpoch, signOutEpoch)) {
+            setAuthPhase((prev) => nextAuthPhase(prev, 'SESSION_CHECK', null));
+          }
+        });
+      unsubscribe = onSessionChange((event, session) => {
+        if (cancelled) return;
+        if (event === 'SIGNED_OUT') signOutEpoch += 1;
+        setAuthPhase((prev) => nextAuthPhase(prev, event, session));
+        if (session) {
+          void applySession(session, event === 'SIGNED_IN');
+        }
+      }).unsubscribe;
+    })();
     return () => {
       cancelled = true;
       unsubscribe();
@@ -253,7 +287,8 @@ export default function App() {
     setAuthPhase('signed-out');
     setView('landing');
     if (isSupabaseConfigured) {
-      void signOutSupabase()
+      void import('./lib/auth')
+        .then(({ signOutSupabase }) => signOutSupabase())
         .then(({ error }) => {
           if (error) {
             console.warn('Chatsuki: server sign-out failed; local sign-out completed.', error);
