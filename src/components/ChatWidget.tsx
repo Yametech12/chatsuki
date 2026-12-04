@@ -153,6 +153,7 @@ function AnimatedMark({
           alt=""
           width={112}
           height={112}
+          draggable={false}
           className={`h-full w-full object-contain ${imgClassName}`}
         />
       ) : (
@@ -161,6 +162,7 @@ function AnimatedMark({
           alt=""
           width={192}
           height={192}
+          draggable={false}
           className={`h-full w-full object-contain ${imgClassName}`}
         />
       )}
@@ -346,6 +348,19 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
     the button even when the pointer moves fast, and the click that
     follows a real drag is swallowed once, so the panel never opens
     by accident at the end of a drag.
+
+    GT-314: two live failures fixed. (1) The cat <img> inside the
+    button is natively draggable, so the browser hijacked the gesture
+    into an HTML5 image drag after the first move: it fired
+    pointercancel, dropped the capture, and no further pointermove
+    ever arrived, so the cat stayed in its corner (verified in a
+    local CDP reproduction of the production build). The mark images
+    now carry draggable={false} and the button swallows dragstart,
+    so the gesture stays a pointer drag. (2) A pointercancel (an
+    interrupted gesture, not a finished drag) also set the click
+    suppression flag, so the visitor's next genuine click did
+    nothing. Suppression is now set only on pointerup after a real
+    drag; a cancel just clears the drag state.
   */
   const onLauncherPointerDown = (
     event: ReactPointerEvent<HTMLButtonElement>,
@@ -380,14 +395,32 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
     setLauncherPos(next);
   };
 
-  const onLauncherPointerEnd = (
+  // GT-314: shared teardown for the drag gesture. Returns the drag
+  // record when this event ends the active gesture, else null.
+  const takeLauncherDrag = (
     event: ReactPointerEvent<HTMLButtonElement>,
   ) => {
     const drag = launcherDragRef.current;
-    if (!drag || event.pointerId !== drag.pointerId) return;
+    if (!drag || event.pointerId !== drag.pointerId) return null;
     launcherDragRef.current = null;
     setLauncherDragging(false);
-    if (drag.moved) launcherSuppressClickRef.current = true;
+    return drag;
+  };
+
+  const onLauncherPointerUp = (
+    event: ReactPointerEvent<HTMLButtonElement>,
+  ) => {
+    const drag = takeLauncherDrag(event);
+    if (drag?.moved) launcherSuppressClickRef.current = true;
+  };
+
+  const onLauncherPointerCancel = (
+    event: ReactPointerEvent<HTMLButtonElement>,
+  ) => {
+    // GT-314: a cancel means the browser interrupted the gesture;
+    // it is not a finished drag, so the next click must still open
+    // the panel on the first try.
+    takeLauncherDrag(event);
   };
 
   const onLauncherClick = () => {
@@ -665,8 +698,9 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
         onClick={onLauncherClick}
         onPointerDown={onLauncherPointerDown}
         onPointerMove={onLauncherPointerMove}
-        onPointerUp={onLauncherPointerEnd}
-        onPointerCancel={onLauncherPointerEnd}
+        onPointerUp={onLauncherPointerUp}
+        onPointerCancel={onLauncherPointerCancel}
+        onDragStart={(event) => event.preventDefault()}
         style={
           launcherPos
             ? { left: launcherPos.x, top: launcherPos.y }
@@ -674,7 +708,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
         }
         aria-label={open ? copy.closeLabel : copy.openLabel}
         aria-expanded={open}
-        className={`fixed z-50 inline-flex h-14 w-14 touch-none items-center justify-center transition-[filter,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
+        className={`fixed z-50 inline-flex h-14 w-14 touch-none select-none items-center justify-center transition-[filter,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
           launcherPos ? '' : 'bottom-5 right-4 sm:right-5'
         } ${
           launcherDragging
