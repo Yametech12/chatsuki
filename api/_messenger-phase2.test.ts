@@ -15,7 +15,7 @@ import {
   type BookingDraft,
   type ConnectionStore,
   type PageConnection,
-} from './messenger-core';
+} from './_messengerCore';
 import { buildBusinessSystemInstruction } from './chat';
 import { createMessengerHandler } from './messenger';
 

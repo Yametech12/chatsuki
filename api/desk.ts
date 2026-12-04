@@ -56,7 +56,7 @@ import {
   parseLangStrict,
   validateMessagesPayload,
   validatePartySize,
-} from './validate-core.js';
+} from './_validateCore.js';
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -447,7 +447,7 @@ export function createDeskHandler(deps: DeskHandlerDeps = {}) {
     }
 
     /*
-      GT-292: strict payload validation (api/validate-core.ts),
+      GT-292: strict payload validation (api/_validateCore.ts),
       shared with /api/chat. A malformed body, an oversized body, an
       invalid lang, or a non-string action is a clean 400 before any
       business lookup or upstream call. Throttle runs first, as

@@ -26,7 +26,7 @@
                                the history store (006), booking drafts
 
   The engine core (payload parsing, the per-business pipeline, the
-  adapter interface) lives in api/messenger-core.ts; the grounded
+  adapter interface) lives in api/_messengerCore.ts; the grounded
   answering rules live in api/chat.ts and are shared, not copied.
 
   No em dash characters in this file.
@@ -49,7 +49,7 @@ import {
   type ConversationHistoryStore,
   type MessengerEnv,
   type ReplyAdapter,
-} from './messenger-core.js';
+} from './_messengerCore.js';
 import type { FetchLike } from './chat.js';
 
 declare const process: { env: Record<string, string | undefined> };

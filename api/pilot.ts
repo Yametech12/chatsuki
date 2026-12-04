@@ -57,7 +57,7 @@ import {
   PILOT_PRICE_PHP,
   REGULAR_PRICE_PHP,
 } from './_businessFacts.js';
-import { isPlainRecord } from './validate-core.js';
+import { isPlainRecord } from './_validateCore.js';
 
 declare const process: { env: Record<string, string | undefined> };
 

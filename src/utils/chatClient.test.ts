@@ -132,14 +132,17 @@ test('GT-257: the same hard questions on the fallback path, in EN and TL', async
       mustInclude: ['epimetheus.support@gmail.com', 'hindi katumbas ng pagkansela'],
     },
     {
+      // GT-313: monthly fee questions are answered directly on the
+      // fallback path too (no monthly fee, one-time payments), never
+      // with the not-published evasion.
       question: 'How much per month after the pilot?',
       lang: 'en',
-      mustInclude: ['not published', 'epimetheus.support@gmail.com'],
+      mustInclude: ['no monthly fee and no subscription', '₱5,500', '₱12,000'],
     },
     {
       question: 'Magkano ang buwanan?',
       lang: 'tl',
-      mustInclude: ['Hindi nakalathala', 'epimetheus.support@gmail.com'],
+      mustInclude: ['Walang buwanang bayad', '₱5,500', '₱12,000'],
     },
     {
       question: 'How much does it cost?',

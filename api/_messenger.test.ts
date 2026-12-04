@@ -12,7 +12,7 @@ import {
   verifyWebhookSubscription,
   type ConnectionStore,
   type PageConnection,
-} from './messenger-core';
+} from './_messengerCore';
 import { createMessengerHandler } from './messenger';
 
 /*

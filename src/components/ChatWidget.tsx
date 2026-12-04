@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { Send, X } from 'lucide-react';
 import type { SiteCopy, SiteLanguage } from '../i18n/copy';
 import {
@@ -173,6 +179,45 @@ function AnimatedMark({
 const PRESENCE_PULSE = false;
 
 const GREETING_STORAGE_KEY = 'chatsuki_greeting_seen';
+
+/*
+  GT-313: the launcher drags anywhere on screen (owner order: in its
+  fixed corner it covered the page's own connection button). Pointer
+  events cover mouse and touch; a press that moves past the threshold
+  is a drag and never opens the panel, while a plain click or tap
+  still does. The spot is kept in a module variable, so it survives
+  the landing and dashboard views switching for the rest of the
+  session without any storage. The panel keeps its anchored position.
+*/
+const LAUNCHER_SIZE_PX = 56;
+const LAUNCHER_EDGE_PX = 8;
+const LAUNCHER_DRAG_THRESHOLD_PX = 6;
+
+interface LauncherPos {
+  x: number;
+  y: number;
+}
+
+let sessionLauncherPos: LauncherPos | null = null;
+
+function clampLauncherPos(x: number, y: number): LauncherPos {
+  return {
+    x: Math.min(
+      Math.max(LAUNCHER_EDGE_PX, x),
+      Math.max(
+        LAUNCHER_EDGE_PX,
+        window.innerWidth - LAUNCHER_SIZE_PX - LAUNCHER_EDGE_PX,
+      ),
+    ),
+    y: Math.min(
+      Math.max(LAUNCHER_EDGE_PX, y),
+      Math.max(
+        LAUNCHER_EDGE_PX,
+        window.innerHeight - LAUNCHER_SIZE_PX - LAUNCHER_EDGE_PX,
+      ),
+    ),
+  };
+}
 const NEXT_STEP: Record<LeadStep, LeadStep | null> = {
   name: 'mobile',
   mobile: 'businessType',
@@ -204,6 +249,20 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
   const interactedRef = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // GT-313: launcher drag state (null position = the default corner).
+  const [launcherPos, setLauncherPos] = useState<LauncherPos | null>(
+    sessionLauncherPos,
+  );
+  const [launcherDragging, setLauncherDragging] = useState(false);
+  const launcherDragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    moved: boolean;
+  } | null>(null);
+  const launcherSuppressClickRef = useRef(false);
 
   // Until the visitor interacts, the greeting follows the language toggle.
   useEffect(() => {
@@ -267,6 +326,81 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
     }
     return () => document.removeEventListener('keydown', onKey);
   }, [open ]);
+
+  // GT-313: keep a dragged launcher inside the viewport on resize.
+  useEffect(() => {
+    const onResize = () => {
+      setLauncherPos((pos) => {
+        if (!pos) return pos;
+        const next = clampLauncherPos(pos.x, pos.y);
+        sessionLauncherPos = next;
+        return next;
+      });
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  /*
+    GT-313: launcher drag handlers. Pointer capture keeps the drag on
+    the button even when the pointer moves fast, and the click that
+    follows a real drag is swallowed once, so the panel never opens
+    by accident at the end of a drag.
+  */
+  const onLauncherPointerDown = (
+    event: ReactPointerEvent<HTMLButtonElement>,
+  ) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    launcherDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: rect.left,
+      originY: rect.top,
+      moved: false,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const onLauncherPointerMove = (
+    event: ReactPointerEvent<HTMLButtonElement>,
+  ) => {
+    const drag = launcherDragRef.current;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (!drag.moved && Math.hypot(dx, dy) < LAUNCHER_DRAG_THRESHOLD_PX) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      setLauncherDragging(true);
+    }
+    const next = clampLauncherPos(drag.originX + dx, drag.originY + dy);
+    sessionLauncherPos = next;
+    setLauncherPos(next);
+  };
+
+  const onLauncherPointerEnd = (
+    event: ReactPointerEvent<HTMLButtonElement>,
+  ) => {
+    const drag = launcherDragRef.current;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    launcherDragRef.current = null;
+    setLauncherDragging(false);
+    if (drag.moved) launcherSuppressClickRef.current = true;
+  };
+
+  const onLauncherClick = () => {
+    if (launcherSuppressClickRef.current) {
+      launcherSuppressClickRef.current = false;
+      return;
+    }
+    if (open) {
+      setOpen(false);
+    } else {
+      openPanel();
+    }
+  };
 
   const markGreetingSeen = () => {
     setGreetingVisible(false);
@@ -523,13 +657,30 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
         </div>
       )}
 
-      {/* Floating front desk button */}
+      {/* Floating front desk button. GT-313: draggable anywhere on
+          screen (see the GT-313 note above); the default corner
+          classes apply only until the visitor first drags it. */}
       <button
         type="button"
-        onClick={() => (open ? setOpen(false) : openPanel())}
+        onClick={onLauncherClick}
+        onPointerDown={onLauncherPointerDown}
+        onPointerMove={onLauncherPointerMove}
+        onPointerUp={onLauncherPointerEnd}
+        onPointerCancel={onLauncherPointerEnd}
+        style={
+          launcherPos
+            ? { left: launcherPos.x, top: launcherPos.y }
+            : undefined
+        }
         aria-label={open ? copy.closeLabel : copy.openLabel}
         aria-expanded={open}
-        className={`fixed bottom-5 right-4 sm:right-5 z-50 inline-flex h-14 w-14 items-center justify-center active:translate-y-[1px] active:scale-[0.97] transition-[filter,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
+        className={`fixed z-50 inline-flex h-14 w-14 touch-none items-center justify-center transition-[filter,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
+          launcherPos ? '' : 'bottom-5 right-4 sm:right-5'
+        } ${
+          launcherDragging
+            ? ''
+            : 'active:translate-y-[1px] active:scale-[0.97]'
+        } ${
           open
             ? 'rounded-full bg-accent text-white shadow-[0_18px_44px_-10px_rgba(28,27,24,0.28),0_10px_32px_-8px_rgba(28,27,24,0.30)] hover:bg-accent-hover'
             : 'bg-transparent hover:brightness-[1.05]'

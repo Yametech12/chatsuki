@@ -6,7 +6,7 @@ import {
   MAX_RAW_MESSAGE_CHARS,
   validateMessagesPayload,
   validatePartySize,
-} from './validate-core';
+} from './_validateCore';
 import {
   RATE_LIMIT_TIMEOUT_MS,
   SHEET_TIMEOUT_MS,
@@ -116,6 +116,24 @@ describe('GT-257 Phase 1: pricing clarity and grounding in the Gemini instructio
     assert.ok(instruction.includes('Deposit rule: when asked about the deposit, state ₱2,750 as the deposit'));
     assert.ok(instruction.includes('₱5,500 may only ever be named as the total pilot price, never as the deposit'));
     assert.ok(instruction.includes('Never present a figure and then correct it'));
+  });
+
+  it('GT-313: static block states there is no monthly fee or subscription', () => {
+    assert.ok(STATIC_PRICE_BLOCK.includes('no monthly fee and no subscription'));
+    assert.ok(STATIC_PRICE_BLOCK.includes('one-time payments only'));
+  });
+
+  it('GT-313: instruction answers the monthly fee question directly, never as unpublished', () => {
+    const instruction = buildSystemInstruction(STATIC_PRICE_BLOCK);
+    assert.ok(instruction.includes('Monthly fee: there is none'));
+    assert.ok(instruction.includes('Never say the monthly fee is not published'));
+  });
+
+  it('GT-313: instruction leads refund answers with the no-policy-published line', () => {
+    const instruction = buildSystemInstruction(STATIC_PRICE_BLOCK);
+    assert.ok(
+      instruction.includes('state plainly that Chatsuki has not published a refund or cancellation policy'),
+    );
   });
 
   it('instruction routes cancellation and post-pilot pricing to the email, unpublished', () => {

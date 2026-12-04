@@ -167,10 +167,7 @@ test('GT-257: cancellation routes to its own answer, before the broad how match,
 
 test('GT-257: post-pilot pricing questions get the not-published answer, never an invented figure', () => {
   const questions: Array<[string, 'en' | 'tl']> = [
-    ['How much per month after the pilot?', 'en'],
     ['Do you offer a discount?', 'en'],
-    ['Can I get a refund?', 'en'],
-    ['Magkano ang buwanan?', 'tl'],
     ['May diskwento ba pagkatapos ng pilot?', 'tl'],
   ];
   for (const [question, lang] of questions) {
@@ -180,6 +177,35 @@ test('GT-257: post-pilot pricing questions get the not-published answer, never a
     assert.equal(answer.text.includes('1,800'), false, `question: ${question}`);
     assert.equal(answer.text.includes('18,000'), false, `question: ${question}`);
   }
+});
+
+test('GT-313: monthly fee and subscription questions get the direct no-fee answer', () => {
+  const en = answerQuestion('Is there a monthly fee or subscription?', 'en');
+  assert.equal(en.topic, 'fees');
+  assert.ok(en.text.includes('no monthly fee and no subscription'));
+  assert.ok(en.text.includes('₱5,500'));
+  assert.ok(en.text.includes('₱12,000'));
+  assert.equal(en.text.toLowerCase().includes('not published'), false);
+
+  assert.equal(answerQuestion('How much per month after the pilot?', 'en').topic, 'fees');
+
+  const tl = answerQuestion('Magkano ang buwanan?', 'tl');
+  assert.equal(tl.topic, 'fees');
+  assert.ok(tl.text.includes('Walang buwanang bayad'));
+  assert.ok(tl.text.includes('₱5,500'));
+  assert.equal(tl.text.includes('—'), false);
+});
+
+test('GT-313: refund questions lead with the locked no-policy-published line', () => {
+  const en = answerQuestion('Can I get a refund?', 'en');
+  assert.equal(en.topic, 'cancel');
+  assert.ok(en.text.startsWith('Chatsuki has not published a refund or cancellation policy.'));
+  assert.ok(en.text.includes('epimetheus.support@gmail.com'));
+
+  const tl = answerQuestion('Pwede bang mag-refund?', 'tl');
+  assert.equal(tl.topic, 'cancel');
+  assert.ok(tl.text.includes('patakaran sa refund o pagkansela'));
+  assert.ok(tl.text.includes('epimetheus.support@gmail.com'));
 });
 
 test('GT-257: prices and process answers state the walkthrough balance and carry no timeline claim', () => {

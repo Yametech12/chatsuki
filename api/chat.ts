@@ -33,7 +33,7 @@ import {
   langForReply,
   parseLangStrict,
   validateMessagesPayload,
-} from './validate-core.js';
+} from './_validateCore.js';
 import {
   PILOT_BALANCE_PHP,
   PILOT_DEPOSIT_PHP,
@@ -295,7 +295,7 @@ export async function checkDurableThrottle(
   and every other surface quote the same numbers.
 */
 export const STATIC_PRICE_BLOCK =
-  `Prices, exact, and the only ones you may quote: the deposit to start the pilot is ${formatPesoNumber(PILOT_DEPOSIT_PHP)} pesos, which is half of the ${formatPesoNumber(PILOT_PRICE_PHP)} pesos total pilot price; the pilot setup is ${formatPesoNumber(PILOT_PRICE_PHP)} pesos one time in total; the remaining ${formatPesoNumber(PILOT_BALANCE_PHP)} pesos is due at the live walkthrough; regular setup ${formatPesoNumber(REGULAR_PRICE_PHP)} pesos. Logging in and connecting accounts is free. Never invent another price, discount, retainer, or fee.`;
+  `Prices, exact, and the only ones you may quote: the deposit to start the pilot is ${formatPesoNumber(PILOT_DEPOSIT_PHP)} pesos, which is half of the ${formatPesoNumber(PILOT_PRICE_PHP)} pesos total pilot price; the pilot setup is ${formatPesoNumber(PILOT_PRICE_PHP)} pesos one time in total; the remaining ${formatPesoNumber(PILOT_BALANCE_PHP)} pesos is due at the live walkthrough; regular setup ${formatPesoNumber(REGULAR_PRICE_PHP)} pesos. There is no monthly fee and no subscription: the pilot and the regular setup are one-time payments only. Logging in and connecting accounts is free. Never invent another price, discount, retainer, or fee.`;
 
 const INSTRUCTION_HEAD = [
   'You are Chatsuki, the front desk assistant of the Chatsuki website. You are a bot, and you never claim to be human.',
@@ -309,7 +309,8 @@ const INSTRUCTION_TAIL = [
   `Pilot process: the owner part takes about 15 minutes (send the price list and business hours, then sign in with their own accounts); our part is to load the price list, connect the accounts, and test real bookings on their Page; then a live walkthrough together, and the remaining ${formatPesoNumber(PILOT_BALANCE_PHP)} pesos is due only at that walkthrough.`,
   `Paying the deposit: the deposit to start is ${formatPeso(PILOT_DEPOSIT_PHP)}. The customer pays it to the account the Chatsuki team confirms with them during setup, and then records the payment reference number in their dashboard so the team can match the payment to the order. No payment channel, account number, or account name is published here: never name one, and never tell a customer to send a deposit to an account the team has not confirmed with them.`,
   `Deposit rule: when asked about the deposit, state ${formatPeso(PILOT_DEPOSIT_PHP)} as the deposit. ${formatPeso(PILOT_PRICE_PHP)} may only ever be named as the total pilot price, never as the deposit. Never present a figure and then correct it: state the correct deposit figure the first time.`,
-  `Cancellation and after the pilot: no cancellation policy and no post-pilot pricing are published here. If a visitor asks about cancelling, stopping, or ending the service, or about monthly or yearly rates, discounts, refunds, or terms after the pilot, do not invent an answer or a figure: say it is not published and give the email ${SUPPORT_EMAIL}. Disconnecting a Facebook Page, Google account, or Telegram is not cancelling the service; never describe disconnecting as cancelling.`,
+  `Monthly fee: there is none. If a visitor asks about a monthly fee or a subscription, answer directly and first: there is no monthly fee and no subscription, because the pilot and the regular setup are one-time payments. Never say the monthly fee is not published, and never route a monthly fee question to the email instead of answering it.`,
+  `Cancellation, refunds, and after the pilot: no cancellation policy, no refund policy, and no post-pilot pricing are published here. If a visitor asks about cancelling, stopping, or ending the service, or about refunds, discounts, yearly rates, or terms after the pilot, do not invent an answer or a figure: state plainly that Chatsuki has not published a refund or cancellation policy, then give the email ${SUPPORT_EMAIL} for their specific case. Disconnecting a Facebook Page, Google account, or Telegram is not cancelling the service; never describe disconnecting as cancelling.`,
   `Contact: ${SUPPORT_EMAIL}. To start, the visitor taps Start a pilot and logs in with Google.`,
   'Rules: answer only from this sheet. If a question is outside this sheet, say you do not have that information and offer the email or the setup call. Never invent prices, services, timelines, or guarantees. Keep answers short and warm, like a good front desk. You may guide a visitor who wants to start: ask for their full name, then mobile number, then business type, then preferred schedule for the setup call, one question at a time. Always write peso amounts with the peso sign, like ₱5,500, never spelled out as "5,500 pesos". Never use the em dash character.',
 ];
@@ -796,7 +797,7 @@ export function createChatHandler(deps: ChatHandlerDeps = {}) {
   }
 
   /*
-    GT-292: strict payload validation (api/validate-core.ts). Before
+    GT-292: strict payload validation (api/_validateCore.ts). Before
     this pass, sanitizeMessages silently dropped malformed entries,
     defaulted any lang to English, and accepted a body of any size.
     Now a malformed payload is a clean 400 before any upstream call.

@@ -33,6 +33,7 @@ export type SiteBotTopic =
   | 'contact'
   | 'start'
   | 'cancel'
+  | 'fees'
   | 'afterPilot';
 
 export interface SiteBotAnswer {
@@ -56,9 +57,11 @@ const ANSWERS: Record<SiteLanguage, Record<SiteBotTopic | 'fallback', string>> =
     start:
       'Let us book your setup call. I will ask for four things, the same way Chatsuki collects a booking: your full name, mobile number, business type, and preferred schedule.',
     cancel:
-      `I do not have a published cancellation policy in my sheet, and disconnecting your Facebook Page, Google account, or Telegram is not the same as cancelling. For cancellation, please email ${SUPPORT_EMAIL} and a person will help you.`,
+      `Chatsuki has not published a refund or cancellation policy. For payment questions, email ${SUPPORT_EMAIL} and the support team will help you directly. Disconnecting your Facebook Page, Google account, or Telegram is not the same as cancelling.`,
+    fees:
+      `There is no monthly fee and no subscription. The pilot setup is ${formatPeso(PILOT_PRICE_PHP)} one time in total and the regular setup is ${formatPeso(REGULAR_PRICE_PHP)} one time, so nothing recurs monthly or yearly.`,
     afterPilot:
-      `Pricing after the pilot is not published in my sheet, so I cannot quote a monthly or yearly rate, a discount, or a refund. For post-pilot pricing, email ${SUPPORT_EMAIL} and a person will reply.`,
+      `Pricing after the pilot is not published in my sheet, so I cannot quote a rate or a discount for after the pilot. For post-pilot pricing, email ${SUPPORT_EMAIL} and a person will reply.`,
     fallback:
       `I do not have that in my sheet yet. I can answer about prices, how Chatsuki works, who it is for, and the pilot process. For anything else, email ${SUPPORT_EMAIL} and a person will reply.`,
   },
@@ -77,9 +80,11 @@ const ANSWERS: Record<SiteLanguage, Record<SiteBotTopic | 'fallback', string>> =
     start:
       'Mag-book na tayo ng setup call mo. Apat na bagay ang hihingin ko, gaya ng pagkolekta ni Chatsuki ng booking: buong pangalan mo, mobile number, uri ng negosyo, at gustong schedule.',
     cancel:
-      `Wala akong nakalathalang patakaran sa pagkansela sa sheet ko, at ang pag-disconnect ng Facebook Page, Google account, o Telegram mo ay hindi katumbas ng pagkansela. Para sa pagkansela, mag-email sa ${SUPPORT_EMAIL} at tao ang tutulong sa iyo.`,
+      `Hindi pa naglalathala si Chatsuki ng patakaran sa refund o pagkansela. Para sa mga tanong tungkol sa bayad, mag-email sa ${SUPPORT_EMAIL} at tutulungan ka ng support team nang direkta. Ang pag-disconnect ng Facebook Page, Google account, o Telegram mo ay hindi katumbas ng pagkansela.`,
+    fees:
+      `Walang buwanang bayad at walang subscription. Ang pilot setup ay ${formatPeso(PILOT_PRICE_PHP)} isang beses lang sa kabuuan at ang regular setup ay ${formatPeso(REGULAR_PRICE_PHP)} isang beses lang, kaya walang umuulit na buwanan o taunang singil.`,
     afterPilot:
-      `Hindi nakalathala sa sheet ko ang presyo pagkatapos ng pilot, kaya hindi ako makakapagbanggit ng buwanan o taunang rate, diskwento, o refund. Para sa presyo pagkatapos ng pilot, mag-email sa ${SUPPORT_EMAIL} at tao ang sasagot.`,
+      `Hindi nakalathala sa sheet ko ang presyo pagkatapos ng pilot, kaya hindi ako makakapagbanggit ng rate o diskwento para pagkatapos ng pilot. Para sa presyo pagkatapos ng pilot, mag-email sa ${SUPPORT_EMAIL} at tao ang sasagot.`,
     fallback:
       `Wala pa iyan sa sheet ko. Kaya kong sagutin ang tungkol sa presyo, paano gumagana si Chatsuki, para kanino ito, at ang proseso ng pilot. Para sa iba pa, mag-email sa ${SUPPORT_EMAIL} at tao ang sasagot.`,
   },
@@ -94,21 +99,36 @@ const ANSWERS: Record<SiteLanguage, Record<SiteBotTopic | 'fallback', string>> =
   per month?" lands on the honest not-published answer instead of the
   price list. Then prices, so "how much is the deposit" lands on prices,
   and start last, so "how does booking work" lands on how.
+  GT-313: refund questions land on the cancel topic now, whose answer
+  leads with the locked line that no refund or cancellation policy is
+  published, and monthly or yearly fee and subscription questions land
+  on the new fees topic, which answers directly (there is no monthly
+  fee; the setups are one-time payments) instead of routing them to
+  the not-published answer. afterPilot keeps only post-pilot pricing
+  and discount questions.
 */
 const KEYWORDS: Array<{ topic: SiteBotTopic; words: string[] }> = [
   {
     topic: 'cancel',
     words: [
       'cancel', 'cancellation', 'kansela', 'pagkansela', 'stop the service',
-      'end the service', 'terminate', 'unsubscribe',
+      'end the service', 'terminate', 'unsubscribe', 'refund', 'money back',
+      'ibalik ang bayad',
+    ],
+  },
+  {
+    topic: 'fees',
+    words: [
+      'monthly fee', 'monthly', 'per month', 'subscription', 'subscribe',
+      'buwanan', 'yearly fee', 'yearly', 'per year', 'annual', 'taunan',
+      'renew', 'renewal',
     ],
   },
   {
     topic: 'afterPilot',
     words: [
-      'monthly', 'per month', 'yearly', 'per year', 'annual', 'buwanan',
-      'taunan', 'discount', 'diskwento', 'refund', 'after the pilot',
-      'pagkatapos ng pilot', 'post-pilot', 'subscription', 'renew',
+      'discount', 'diskwento', 'after the pilot',
+      'pagkatapos ng pilot', 'post-pilot',
     ],
   },
   {
