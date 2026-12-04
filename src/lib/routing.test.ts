@@ -1,0 +1,101 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/*
+  GT-320 routing pins (audit item N1, soft 404).
+
+  Background: until GT-320, vercel.json carried an SPA catch-all
+  rewrite that sent every unknown path to /index.html, so a junk URL
+  returned HTTP 200 with the app shell (a soft 404) and the React
+  not-found view rendered inside it. The app has no path-based client
+  routes: login and dashboard are state views that live at the root
+  (see KNOWN_PATHS in src/App.tsx, which knows only "/" and
+  "/index.html"), the OAuth return target is the site origin, and the
+  only externally shared paths are "/" and "/desk/:slug".
+
+  The GT-320 fix removes the catch-all rewrite so genuinely unknown
+  paths fall through to a true 404, and ships a branded static
+  public/404.html, which Vercel serves with a 404 status for
+  unmatched paths. These tests pin that wiring so the catch-all
+  cannot quietly come back, and so the real routes cannot be broken
+  by a future routing edit.
+*/
+
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+function readRepoFile(path: string): string {
+  return readFileSync(join(repoRoot, path), 'utf8');
+}
+
+interface RewriteRule {
+  source: string;
+  destination: string;
+}
+
+interface HeaderRule {
+  source: string;
+  headers: { key: string; value: string }[];
+}
+
+const vercel = JSON.parse(readRepoFile('vercel.json')) as {
+  rewrites?: RewriteRule[];
+  headers?: HeaderRule[];
+};
+
+const rewrites = vercel.rewrites ?? [];
+
+test('GT-320: no rewrite sends unknown paths to the SPA entry (no soft 404 catch-all)', () => {
+  const spaCatchAll = rewrites.filter((rule) => rule.destination === '/index.html');
+  assert.deepEqual(
+    spaCatchAll,
+    [],
+    'a rewrite to /index.html turns junk URLs into HTTP 200 soft 404s; unknown paths must fall through to a true 404',
+  );
+});
+
+test('GT-320: the only rewrites are the two desk routes', () => {
+  assert.deepEqual(
+    rewrites.map((rule) => `${rule.source} -> ${rule.destination}`).sort(),
+    ['/desk -> /desk.html', '/desk/:id -> /desk.html'],
+    'the desk page and desk links are real routes and their rewrites must stay exactly as they are',
+  );
+});
+
+test('GT-320: the security headers stay configured for all routes', () => {
+  const allRoutes = (vercel.headers ?? []).find((rule) => rule.source === '/(.*)');
+  assert.ok(allRoutes, 'a headers block for /(.*) must exist');
+  const keys = allRoutes.headers.map((header) => `${header.key}: ${header.value}`).sort();
+  assert.deepEqual(keys, [
+    'Referrer-Policy: strict-origin-when-cross-origin',
+    'X-Content-Type-Options: nosniff',
+    'X-Frame-Options: SAMEORIGIN',
+  ]);
+});
+
+test('GT-320: the real entry files the router depends on still exist', () => {
+  for (const path of ['index.html', 'public/desk.html', 'public/404.html']) {
+    assert.ok(existsSync(join(repoRoot, path)), `${path} must exist`);
+  }
+});
+
+test('GT-320: the static 404 page is branded, links home, and carries no em dash', () => {
+  const notFound = readRepoFile('public/404.html');
+  assert.ok(notFound.includes('Chatsuki'), 'the 404 page must carry the Chatsuki brand');
+  assert.ok(
+    notFound.includes('This page could not be found'),
+    'the 404 page must use the same heading as the in-app not-found view',
+  );
+  assert.ok(notFound.includes('href="/"'), 'the 404 page must link back to the home page');
+  assert.equal(notFound.includes('—'), false, 'no em dash character anywhere');
+});
+
+test('GT-320: the app still knows only the root as a page path (login and dashboard are state views)', () => {
+  const app = readRepoFile('src/App.tsx');
+  assert.ok(
+    app.includes("const KNOWN_PATHS = new Set(['/', '/index.html']);"),
+    'if real path-based client routes are ever added, this pin and vercel.json must be revisited together',
+  );
+});

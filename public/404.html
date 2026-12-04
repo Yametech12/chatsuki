@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Page not found: Chatsuki</title>
+    <meta
+      name="description"
+      content="This Chatsuki page could not be found. Head back to the Chatsuki home page."
+    />
+    <meta name="theme-color" content="#F8F6F1" />
+    <link rel="icon" href="/favicon.ico?v=3" sizes="any" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/brand/icon-192.png?v=3" />
+    <style>
+      :root {
+        --canvas: #f8f6f1;
+        --paper: #faf8f5;
+        --ink: #1c1b18;
+        --line: #e2ddd2;
+        --accent: #b83a2d;
+        --muted: #6f6a5e;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        background: var(--paper);
+      }
+      .header-inner {
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: 0.75rem 1.5rem;
+        display: flex;
+        align-items: center;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.625rem;
+        min-height: 44px;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 1.125rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--ink);
+        text-decoration: none;
+      }
+      .brand img {
+        width: 2rem;
+        height: 2rem;
+        object-fit: contain;
+      }
+      main {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4rem 1.5rem;
+      }
+      .card {
+        width: 100%;
+        max-width: 28rem;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 1.5rem;
+        padding: 2rem;
+        text-align: center;
+        box-shadow: 0 28px 72px -16px rgba(28, 27, 24, 0.26);
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.875rem;
+        font-weight: 600;
+        line-height: 1.2;
+      }
+      p {
+        margin: 0.75rem 0 0;
+        font-size: 0.875rem;
+        line-height: 1.6;
+        color: var(--muted);
+      }
+      .home-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 48px;
+        margin-top: 1.5rem;
+        padding: 0.75rem 1.5rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #ffffff;
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .home-link:hover {
+        background: #983021;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="header-inner">
+        <a class="brand" href="/">
+          <img src="/brand/icon-192.png" alt="" width="192" height="192" />
+          Chatsuki
+        </a>
+      </div>
+    </header>
+    <main>
+      <div class="card">
+        <h1>This page could not be found</h1>
+        <p>The link may be old, or the page may have moved. Head back to the Chatsuki home page.</p>
+        <a class="home-link" href="/">Back to site</a>
+      </div>
+    </main>
+  </body>
+</html>
