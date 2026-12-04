@@ -1063,15 +1063,14 @@ export type SignatureCheck = 'verified' | 'invalid' | 'not_configured';
   When the secret IS set, the HMAC is computed for real and compared in
   constant time.
 
-  Known stub limit: the handler verifies against the raw body only
-  when the platform provides it as a string; with Vercel's default JSON
-  body parsing it falls back to a re-serialized body, which is not
-  byte-identical to what Meta signed. The production wiring (raw body
-  config on the function) lands with the real adapter step and is
-  called out in the GT-260 report.
+  Raw body: api/messenger.ts reads the exact bytes Meta signed through
+  api/_rawBody.ts and passes them here as a Buffer, so non-ASCII
+  payloads verify. The re-serialized fallback in the handler is kept
+  only for hosts and tests that expose no raw stream; it is not
+  byte-identical to what Meta signed and can reject genuine payloads.
 */
 export function verifyPayloadSignature(
-  rawBody: string,
+  rawBody: string | Buffer,
   signatureHeader: string | undefined,
   appSecret: string | undefined,
 ): SignatureCheck {

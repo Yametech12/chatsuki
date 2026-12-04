@@ -65,6 +65,7 @@ import {
   type ReplyAdapter,
 } from './_messengerCore.js';
 import { checkDurableThrottle, type FetchLike } from './chat.js';
+import { readRawBody } from './_rawBody.js';
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -141,18 +142,48 @@ export function createMessengerHandler(deps: MessengerHandlerDeps = {}) {
       return;
     }
 
-    let body: unknown = req.body;
-    if (typeof body === 'string') {
+    /*
+      Audit fix: verify the signature over the exact bytes Meta signed.
+      Order of preference: a rawBody the host already provides (tests,
+      other hosts), then the raw bytes replayed by the Vercel Node
+      runtime (api/_rawBody.ts), then, as a last resort only, a
+      re-serialized body (can reject genuine non-ASCII payloads, see
+      the note on verifyPayloadSignature). This read must happen once,
+      before anything else touches the request stream.
+    */
+    const rawBytes: Buffer | string | null =
+      typeof req.rawBody === 'string'
+        ? req.rawBody
+        : await readRawBody(req as Parameters<typeof readRawBody>[0]);
+
+    /*
+      Parse the same bytes that were verified, not the runtime copy.
+      req.body is only touched when no raw bytes exist: on Vercel it
+      is a lazy getter that throws on malformed JSON.
+    */
+    let body: unknown = null;
+    if (rawBytes !== null) {
       try {
-        body = JSON.parse(body);
+        body = JSON.parse(
+          typeof rawBytes === 'string' ? rawBytes : rawBytes.toString('utf8'),
+        );
       } catch {
         body = null;
+      }
+    } else {
+      body = req.body;
+      if (typeof body === 'string') {
+        try {
+          body = JSON.parse(body);
+        } catch {
+          body = null;
+        }
       }
     }
 
     const signature = verifyPayloadSignature(
-      typeof req.rawBody === 'string'
-        ? req.rawBody
+      rawBytes !== null
+        ? rawBytes
         : typeof req.body === 'string'
           ? req.body
           : JSON.stringify(req.body ?? ''),
