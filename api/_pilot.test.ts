@@ -10,6 +10,11 @@ import { createPilotHandler } from './pilot';
   the auth and ownership gates write nothing, the happy path writes
   exactly the specified rows, and a missing subscriptions relation
   is an honest 503.
+
+  GT-316: the idempotency check runs before any write and keys on
+  the business (orders.business_id), with the pre-column fallbacks
+  covered below; the subscriptions_unavailable mapping is narrowed
+  to genuine relation-missing errors.
 */
 
 const ENV = {
@@ -115,6 +120,39 @@ function writeCalls(calls: RecordedCall[]): RecordedCall[] {
   );
 }
 
+/*
+  GT-316: wrap a base mock fetch with a URL/method/body interceptor.
+  The wrapper records every call itself (the base gets a throwaway
+  record list), and a non-null interceptor result short-circuits the
+  base. Used for the orders.business_id shapes the flat makeFetch
+  router cannot express.
+*/
+function wrapFetch(
+  calls: RecordedCall[],
+  base: FetchLike,
+  intercept: (
+    url: string,
+    method: string,
+    body: Record<string, unknown> | null,
+  ) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> } | null>,
+): FetchLike {
+  return async (url, init) => {
+    const method = init?.method ?? 'GET';
+    const body = init?.body
+      ? (JSON.parse(init.body) as Record<string, unknown>)
+      : null;
+    calls.push({ url, method, headers: init?.headers ?? {}, body });
+    const hit = await intercept(url, method, body);
+    if (hit) return hit;
+    return base(url, init);
+  };
+}
+
+const MISSING_BUSINESS_ID_BODY = {
+  code: 'PGRST204',
+  message: "Could not find the 'business_id' column of 'orders' in the schema cache",
+};
+
 async function postPilot(
   handler: ReturnType<typeof createPilotHandler>,
   headers: Record<string, string>,
@@ -190,6 +228,8 @@ describe('createPilotHandler', () => {
     );
     assert.ok(order);
     assert.equal(order.body?.owner_id, USER_ID);
+    /* GT-316: the insert links the order to its business. */
+    assert.equal(order.body?.business_id, BUSINESS_ID);
     assert.equal(order.body?.plan, 'pilot');
     assert.equal(order.body?.plan_price, 5500);
     assert.equal(order.body?.deposit_due, 2750);
@@ -216,11 +256,18 @@ describe('createPilotHandler', () => {
     const payload = res.body as { error?: string; message?: string };
     assert.equal(payload.error, 'subscriptions_unavailable');
     assert.ok(payload.message && payload.message.length > 0);
-    // The order insert must not run when the subscription failed.
-    assert.equal(calls.some((call) => call.url.includes('/rest/v1/orders')), false);
+    /* The order insert must not run when the subscription failed.
+       (GT-316: the idempotency GET on orders runs before the upsert
+       by design; only POSTs count as writes here.) */
+    assert.equal(
+      calls.some(
+        (call) => call.url.includes('/rest/v1/orders') && call.method === 'POST',
+      ),
+      false,
+    );
   });
 
-  it('GT-308: a repeat confirm returns the existing open order without inserting', async () => {
+  it('GT-316: a repeat confirm returns the existing open order and writes nothing', async () => {
     const calls: RecordedCall[] = [];
     const handler = createPilotHandler({
       env: ENV,
@@ -228,6 +275,7 @@ describe('createPilotHandler', () => {
         existingOrder: {
           id: 'order-9',
           owner_id: USER_ID,
+          business_id: BUSINESS_ID,
           plan: 'pilot',
           status: 'new',
           source: 'api-pilot',
@@ -236,17 +284,199 @@ describe('createPilotHandler', () => {
     });
     const res = await postPilot(handler, AUTH, { businessId: BUSINESS_ID, plan: 'pilot' });
     assert.equal(res.code, 200);
-    const payload = res.body as { ok?: boolean; order?: { id?: string } };
+    const payload = res.body as {
+      ok?: boolean;
+      subscription?: unknown;
+      order?: { id?: string };
+    };
     assert.equal(payload.ok, true);
     assert.equal(payload.order?.id, 'order-9');
-    /* The subscription upsert still runs (it is idempotent on
-       business_id); the order insert must not. */
-    assert.equal(
-      calls.some(
-        (call) => call.url.includes('/rest/v1/orders') && call.method === 'POST',
-      ),
-      false,
+    assert.equal(payload.subscription, null);
+    /* GT-316 regression guard: the check runs BEFORE the upsert, so
+       a repeat confirm of an already-active business must not reset
+       its subscription to pilot_pending. No writes at all. */
+    assert.equal(writeCalls(calls).length, 0);
+  });
+
+  it('GT-316: an owner with two businesses gets the second business its own order', async () => {
+    const calls: RecordedCall[] = [];
+    const fetchFn = wrapFetch(calls, makeFetch([]), async (url, method) => {
+      if (url.includes('/rest/v1/orders') && method === 'GET') {
+        if (url.includes('business_id=eq.biz-2')) {
+          return { ok: true, status: 200, json: async () => [] };
+        }
+        if (url.includes('business_id=is.null')) {
+          return { ok: true, status: 200, json: async () => [] };
+        }
+        if (!url.includes('business_id')) {
+          /* The trap: a purely owner-keyed lookup (the pre-GT-316
+             shape) would find the FIRST business's open order here
+             and wrongly return it for biz-2. */
+          return {
+            ok: true,
+            status: 200,
+            json: async () => [
+              {
+                id: 'order-biz-1',
+                owner_id: USER_ID,
+                business_id: 'biz-1',
+                plan: 'pilot',
+                status: 'new',
+                source: 'api-pilot',
+              },
+            ],
+          };
+        }
+      }
+      return null;
+    });
+    const handler = createPilotHandler({ env: ENV, fetchFn });
+    const res = await postPilot(handler, AUTH, { businessId: 'biz-2', plan: 'pilot' });
+    assert.equal(res.code, 200);
+    const payload = res.body as { order?: { id?: string } };
+    assert.equal(payload.order?.id, 'order-1');
+    const insert = calls.find(
+      (call) => call.url.includes('/rest/v1/orders') && call.method === 'POST',
     );
+    assert.ok(insert);
+    assert.equal(insert.body?.business_id, 'biz-2');
+  });
+
+  it('GT-316: a legacy open order with business_id NULL still dedupes', async () => {
+    const calls: RecordedCall[] = [];
+    const fetchFn = wrapFetch(calls, makeFetch([]), async (url, method) => {
+      if (url.includes('/rest/v1/orders') && method === 'GET') {
+        if (url.includes('business_id=eq.')) {
+          return { ok: true, status: 200, json: async () => [] };
+        }
+        if (url.includes('business_id=is.null')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => [
+              {
+                id: 'order-legacy',
+                owner_id: USER_ID,
+                business_id: null,
+                plan: 'pilot',
+                status: 'new',
+                source: 'api-pilot',
+              },
+            ],
+          };
+        }
+      }
+      return null;
+    });
+    const handler = createPilotHandler({ env: ENV, fetchFn });
+    const res = await postPilot(handler, AUTH, { businessId: BUSINESS_ID, plan: 'pilot' });
+    assert.equal(res.code, 200);
+    const payload = res.body as { order?: { id?: string } };
+    assert.equal(payload.order?.id, 'order-legacy');
+    assert.equal(writeCalls(calls).length, 0);
+  });
+
+  it('GT-316: without the business_id column, dedupe falls back to the owner-keyed match', async () => {
+    const calls: RecordedCall[] = [];
+    const legacy = {
+      id: 'order-old',
+      owner_id: USER_ID,
+      plan: 'pilot',
+      status: 'new',
+      source: 'api-pilot',
+    };
+    const fetchFn = wrapFetch(
+      calls,
+      makeFetch([], { existingOrder: legacy }),
+      async (url, method) => {
+        if (
+          url.includes('/rest/v1/orders') &&
+          method === 'GET' &&
+          url.includes('business_id')
+        ) {
+          return { ok: false, status: 400, json: async () => MISSING_BUSINESS_ID_BODY };
+        }
+        return null;
+      },
+    );
+    const handler = createPilotHandler({ env: ENV, fetchFn });
+    const res = await postPilot(handler, AUTH, { businessId: BUSINESS_ID, plan: 'pilot' });
+    assert.equal(res.code, 200);
+    const payload = res.body as { order?: { id?: string } };
+    assert.equal(payload.order?.id, 'order-old');
+    assert.equal(writeCalls(calls).length, 0);
+  });
+
+  it('GT-316: when the missing column surfaces only at insert time, the insert retries in the pre-column shape', async () => {
+    /* The dedupe reads succeed here (empty results), so the handler
+       learns about the missing column from the insert itself and
+       must retry without business_id. (When the dedupe read hits
+       the error first, the flag carries over and the first insert
+       already goes out in the pre-column shape; that path is the
+       fallback test above.) */
+    const calls: RecordedCall[] = [];
+    const fetchFn = wrapFetch(calls, makeFetch([]), async (url, method, body) => {
+      if (
+        url.includes('/rest/v1/orders') &&
+        method === 'POST' &&
+        body &&
+        'business_id' in body
+      ) {
+        return { ok: false, status: 400, json: async () => MISSING_BUSINESS_ID_BODY };
+      }
+      return null;
+    });
+    const handler = createPilotHandler({ env: ENV, fetchFn });
+    const res = await postPilot(handler, AUTH, { businessId: BUSINESS_ID, plan: 'pilot' });
+    assert.equal(res.code, 200);
+    const posts = calls.filter(
+      (call) => call.url.includes('/rest/v1/orders') && call.method === 'POST',
+    );
+    assert.equal(posts.length, 2);
+    assert.equal(posts[0].body?.business_id, BUSINESS_ID);
+    assert.equal(posts[1].body && 'business_id' in posts[1].body, false);
+    const payload = res.body as { order?: { id?: string } };
+    assert.equal(payload.order?.id, 'order-1');
+  });
+
+  it('GT-316: a non-relation upsert failure mentioning subscriptions is a 502, not a 503', async () => {
+    const calls: RecordedCall[] = [];
+    const handler = createPilotHandler({
+      env: ENV,
+      fetchFn: makeFetch(calls, {
+        subscriptionsError: {
+          status: 500,
+          body: {
+            code: '23505',
+            message: 'duplicate key value violates unique constraint "subscriptions_pkey"',
+          },
+        },
+      }),
+    });
+    const res = await postPilot(handler, AUTH, { businessId: BUSINESS_ID, plan: 'pilot' });
+    assert.equal(res.code, 502);
+    const payload = res.body as { error?: string };
+    assert.equal(payload.error, 'subscription_write_failed');
+  });
+
+  it('GT-316: a 42P01 upsert error still maps to subscriptions_unavailable', async () => {
+    const calls: RecordedCall[] = [];
+    const handler = createPilotHandler({
+      env: ENV,
+      fetchFn: makeFetch(calls, {
+        subscriptionsError: {
+          status: 400,
+          body: {
+            code: '42P01',
+            message: 'relation "public.subscriptions" does not exist',
+          },
+        },
+      }),
+    });
+    const res = await postPilot(handler, AUTH, { businessId: BUSINESS_ID, plan: 'pilot' });
+    assert.equal(res.code, 503);
+    const payload = res.body as { error?: string };
+    assert.equal(payload.error, 'subscriptions_unavailable');
   });
 
   it('GT-308: the eleventh request from one IP inside a minute is a 429', async () => {

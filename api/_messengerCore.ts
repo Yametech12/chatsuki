@@ -182,10 +182,20 @@ export class SupabaseConnectionStore implements ConnectionStore {
 
   async findConnectionByPageId(pageId: string): Promise<PageConnection | null> {
     try {
+      /*
+        GT-316: order by created_at ascending so the OLDEST matching
+        connection wins deterministically. Before this, the lookup had
+        no ordering, so if two rows ever carried the same Page ID the
+        winner was whatever Postgres happened to return first. The
+        unique index in database/018 makes duplicates impossible once
+        the owner applies it; this ordering is the defense in depth
+        for the window before that.
+      */
       const query =
         'select=business_id,external_id,status,external_label' +
         '&type=eq.facebook_page' +
         `&external_id=eq.${encodeURIComponent(pageId)}` +
+        '&order=created_at.asc' +
         '&limit=1';
       const res = await this.fetchFn(`${this.base}/rest/v1/connections?${query}`, {
         headers: this.headers(),
@@ -477,6 +487,135 @@ export class SupabaseHistoryStore implements ConversationHistoryStore {
 }
 
 /* ------------------------------------------------------------------ */
+/* Processed-message dedupe (GT-316)                                   */
+/* ------------------------------------------------------------------ */
+
+/*
+  Meta retries webhook deliveries it does not see acknowledged fast
+  enough, and the same inbound message (same mid) can also arrive in
+  two separate deliveries. Without dedupe, a retry costs a second
+  grounded answer, sends the customer a duplicate reply, and writes a
+  second booking draft for one request. This store records the mids
+  the pipeline has fully processed, per Page, so a redelivery is
+  acknowledged and skipped.
+
+  Contract, deliberately fail-open like the history store: a read
+  failure reports "not processed" (the message is handled normally)
+  and a write failure is ignored. A dedupe outage can therefore cause
+  a duplicate reply, never a dropped customer message.
+*/
+export interface ProcessedMessageStore {
+  hasProcessed(pageId: string, messageId: string): Promise<boolean>;
+  markProcessed(pageId: string, messageId: string): Promise<void>;
+}
+
+function processedKey(pageId: string, messageId: string): string {
+  return `${pageId}::${messageId}`;
+}
+
+/*
+  Best-effort per-instance store, used when no durable store is
+  configured. It survives exactly as long as the function instance,
+  which still absorbs the common retry burst (Meta retries cluster in
+  the first minutes, usually against the same warm instance). The set
+  is capped: once it grows past the cap the oldest entries are
+  evicted, so a long-lived instance cannot grow it without bound.
+*/
+export const IN_MEMORY_DEDUPE_CAP = 1000;
+
+export class InMemoryProcessedMessageStore implements ProcessedMessageStore {
+  private readonly seen = new Set<string>();
+  private readonly cap: number;
+
+  constructor(cap: number = IN_MEMORY_DEDUPE_CAP) {
+    this.cap = cap;
+  }
+
+  async hasProcessed(pageId: string, messageId: string): Promise<boolean> {
+    return this.seen.has(processedKey(pageId, messageId));
+  }
+
+  async markProcessed(pageId: string, messageId: string): Promise<void> {
+    const key = processedKey(pageId, messageId);
+    if (this.seen.has(key)) return;
+    this.seen.add(key);
+    while (this.seen.size > this.cap) {
+      const oldest = this.seen.values().next().value;
+      if (oldest === undefined) break;
+      this.seen.delete(oldest);
+    }
+  }
+}
+
+/*
+  The durable store: plain fetch against the Supabase REST API with
+  the service role key, same pattern as the other stores here. Table:
+  public.messenger_processed_messages (its migration is a follow-up
+  step; until that table exists, reads fail soft to "not processed"
+  and writes fail soft to nothing, exactly the fail-open contract
+  above, and the in-memory store remains the working dedupe).
+*/
+export class SupabaseProcessedMessageStore implements ProcessedMessageStore {
+  private readonly base: string;
+  private readonly key: string;
+  private readonly fetchFn: StoreFetch;
+
+  constructor(env: SheetEnv, fetchFn: StoreFetch) {
+    this.base = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+    this.key = env.SUPABASE_SERVICE_ROLE_KEY || '';
+    this.fetchFn = fetchFn;
+  }
+
+  static fromEnv(
+    env: SheetEnv,
+    fetchFn: StoreFetch,
+  ): SupabaseProcessedMessageStore | null {
+    const base = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+    if (!base || !env.SUPABASE_SERVICE_ROLE_KEY) return null;
+    return new SupabaseProcessedMessageStore(env, fetchFn);
+  }
+
+  private headers(): Record<string, string> {
+    return { apikey: this.key, Authorization: `Bearer ${this.key}` };
+  }
+
+  async hasProcessed(pageId: string, messageId: string): Promise<boolean> {
+    try {
+      const query =
+        'select=message_id' +
+        `&page_id=eq.${encodeURIComponent(pageId)}` +
+        `&message_id=eq.${encodeURIComponent(messageId)}` +
+        '&limit=1';
+      const res = await this.fetchFn(
+        `${this.base}/rest/v1/messenger_processed_messages?${query}`,
+        { headers: this.headers() },
+      );
+      if (!res.ok) return false;
+      const rows = (await res.json()) as unknown;
+      return Array.isArray(rows) && rows.length > 0;
+    } catch {
+      return false;
+    }
+  }
+
+  async markProcessed(pageId: string, messageId: string): Promise<void> {
+    try {
+      await this.fetchFn(`${this.base}/rest/v1/messenger_processed_messages`, {
+        method: 'POST',
+        headers: {
+          ...this.headers(),
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=ignore-duplicates',
+        },
+        body: JSON.stringify({ page_id: pageId, message_id: messageId }),
+      });
+    } catch {
+      /* Fail soft by contract: a lost mark only risks a duplicate. */
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Booking drafts and hold expiry (GT-261)                             */
 /* ------------------------------------------------------------------ */
 
@@ -699,6 +838,7 @@ export type ProcessOutcome =
         | 'unknown_page'
         | 'page_not_connected'
         | 'empty_message'
+        | 'duplicate_delivery'
         | 'answer_failed'
         | 'send_failed';
       detail?: string;
@@ -731,6 +871,14 @@ export interface ProcessDeps {
     with a clear booking intent and a date or time creates one draft.
   */
   bookingStore?: BookingDraftStore;
+  /*
+    GT-316: optional processed-message dedupe store. When injected, a
+    redelivery of an already processed inbound mid is acknowledged
+    without answering or drafting again; when omitted, the pipeline
+    keeps its pre-GT-316 behavior exactly (the webhook handler wires
+    a store in production; see api/messenger.ts).
+  */
+  dedupeStore?: ProcessedMessageStore;
   /* Hold window for new booking drafts, in minutes. */
   holdMinutes?: number;
 }
@@ -750,6 +898,24 @@ export async function processPageMessage(
   const current = sanitizeMessages([{ role: 'user', text: event.text }]);
   if (current.length === 0) {
     return { handled: false, reason: 'empty_message' };
+  }
+
+  /*
+    GT-316: duplicate delivery check, before any answering work, so a
+    Meta retry costs no Gemini call, sends no second reply, and writes
+    no second booking draft. Events without a mid cannot be deduped
+    and are always processed. The mark is written only after the reply
+    send succeeds (below), so a delivery that failed mid-pipeline is
+    still processed when Meta retries it.
+  */
+  if (deps.dedupeStore && event.messageId) {
+    const alreadySeen = await deps.dedupeStore.hasProcessed(
+      event.pageId,
+      event.messageId,
+    );
+    if (alreadySeen) {
+      return { handled: false, reason: 'duplicate_delivery' };
+    }
   }
 
   /*
@@ -794,6 +960,16 @@ export async function processPageMessage(
       reason: 'send_failed',
       detail: sent.error ?? 'adapter_error',
     };
+  }
+
+  /*
+    GT-316: the reply is out, so this delivery counts as processed.
+    Marking here (before the best-effort draft write, whose failure
+    never un-answers the customer) means a redelivery is skipped even
+    if everything after the send failed.
+  */
+  if (deps.dedupeStore && event.messageId) {
+    await deps.dedupeStore.markProcessed(event.pageId, event.messageId);
   }
 
   if (deps.historyStore) {
@@ -849,6 +1025,19 @@ export async function processPageMessage(
   hub.challenge. Returns the challenge to echo back when the mode and
   token match the configured verify token, otherwise null.
 */
+/*
+  GT-316: constant-time string comparison for shared secrets, the
+  same pattern verifyPayloadSignature uses for the HMAC. The length
+  guard comes first because timingSafeEqual throws on unequal
+  lengths; a length mismatch is a mismatch, never an exception.
+*/
+export function timingSafeStringEqual(given: string, expected: string): boolean {
+  const givenBytes = Buffer.from(given, 'utf8');
+  const expectedBytes = Buffer.from(expected, 'utf8');
+  if (givenBytes.length !== expectedBytes.length) return false;
+  return timingSafeEqual(givenBytes, expectedBytes);
+}
+
 export function verifyWebhookSubscription(
   query: Record<string, string | string[] | undefined>,
   expectedToken: string | undefined,
@@ -857,7 +1046,9 @@ export function verifyWebhookSubscription(
     (Array.isArray(value) ? value[0] : value) ?? '';
   if (!expectedToken) return null;
   if (first(query['hub.mode']) !== 'subscribe') return null;
-  if (first(query['hub.verify_token']) !== expectedToken) return null;
+  if (!timingSafeStringEqual(first(query['hub.verify_token']), expectedToken)) {
+    return null;
+  }
   const challenge = first(query['hub.challenge']);
   return challenge ? challenge : null;
 }

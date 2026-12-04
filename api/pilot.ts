@@ -18,7 +18,13 @@
     "regular". Anything else is a 400.
   - The business must exist (404 when it does not) and belong to the
     verified user (403 when it belongs to someone else).
-  - The subscription is upserted on business_id with status
+  - GT-316: the open-order idempotency check runs BEFORE any write
+    (it used to run after the subscription upsert, so re-confirming
+    an already-active business reset its subscription row back to
+    "pilot_pending"). When an open order already exists for this
+    business and plan, it is returned as-is and the subscription is
+    not touched at all.
+  - Otherwise the subscription is upserted on business_id with status
     "pilot_pending". When the subscriptions relation is not
     provisioned yet, the answer is an honest 503 with error
     "subscriptions_unavailable" instead of a generic failure; other
@@ -40,6 +46,19 @@
   401, and the confirm is idempotent: when an open order (status
   "new") already exists for this owner and plan from this
   endpoint, it is returned instead of inserting a duplicate.
+
+  GT-316: the idempotency check now keys on the business, not only
+  the owner (an owner with two businesses used to get the first
+  business's open order back for the second). The orders table
+  gains a business_id column in the audit-hardening migration
+  (database/019_orders_business_id.sql, owner-applied); until that column exists
+  live, every business-scoped step below detects the missing-column
+  error and falls back to the GT-308 owner-keyed behavior, so this
+  endpoint behaves exactly as before on an un-migrated database.
+  The "subscriptions_unavailable" mapping is also narrowed: only a
+  404 or an explicit relation-missing error (PostgREST PGRST205,
+  Postgres 42P01) maps to it; any other upsert failure whose text
+  merely mentions subscriptions is a plain 502.
 
   No em dash characters in this file.
 */
@@ -154,6 +173,24 @@ function firstRow(data: unknown): Record<string, unknown> | null {
     return isPlainRecord(first) ? first : null;
   }
   return isPlainRecord(data) ? data : null;
+}
+
+/*
+  GT-316: detect the PostgREST/Postgres "orders.business_id does
+  not exist yet" failure, which is the signal that the
+  audit-hardening migration (database/019_orders_business_id.sql) has not been
+  applied to the live database yet. PostgREST reports a missing
+  column as PGRST204 (schema cache) and Postgres itself as 42703
+  (undefined_column); the message text names the column in both
+  shapes, so all three signals are accepted, and nothing else is.
+*/
+function isMissingBusinessIdColumn(errorBody: unknown): boolean {
+  const text = JSON.stringify(errorBody ?? '');
+  return (
+    text.includes('PGRST204') ||
+    text.includes('42703') ||
+    (text.includes('business_id') && text.includes('column'))
+  );
 }
 
 export function createPilotHandler(deps: PilotHandlerDeps = {}) {
@@ -277,6 +314,92 @@ export function createPilotHandler(deps: PilotHandlerDeps = {}) {
 
     const setupFee = plan === 'pilot' ? PILOT_PRICE_PHP : REGULAR_PRICE_PHP;
 
+    /*
+      GT-316: idempotency FIRST, before any write. GT-308 ran this
+      check after the subscription upsert, so a repeat confirm of an
+      already-active business rewrote its subscription row back to
+      "pilot_pending" on the way to discovering the existing order.
+      Now an existing open order returns immediately and the
+      subscription is never touched.
+
+      The check keys on the business (orders.business_id, added by
+      database/019_orders_business_id.sql).
+      Three shapes are handled:
+      - Column present, business match: that order is the answer.
+      - Column present, no business match: legacy rows written
+        before the column existed carry business_id NULL; an open
+        order owned by this user with a NULL business_id, this plan,
+        and this source still counts (the GT-308 match, narrowed to
+        rows that cannot belong to another business).
+      - Column missing entirely (the migration is not applied yet):
+        the business-scoped query fails with the missing-column
+        error, and the check falls back to the exact GT-308
+        owner-keyed query, so behavior is unchanged.
+    */
+    let businessIdColumnMissing = false;
+    let existingOrder: Record<string, unknown> | null = null;
+    const orderSelect = 'select=id,owner_id,business_id,plan,status,source';
+    try {
+      const existingRes = await fetchWithTimeout(
+        `${base}/rest/v1/orders?${orderSelect}` +
+          `&business_id=eq.${encodeURIComponent(businessId)}` +
+          `&source=eq.api-pilot&plan=eq.${plan}&status=eq.new&limit=1`,
+        { headers: serviceHeaders },
+        SHEET_TIMEOUT_MS,
+        fetchFn,
+      );
+      if (existingRes.ok) {
+        existingOrder = firstRow(await readJsonSafe(existingRes));
+      } else if (isMissingBusinessIdColumn(await readJsonSafe(existingRes))) {
+        businessIdColumnMissing = true;
+      }
+    } catch {
+      existingOrder = null;
+    }
+    if (!existingOrder && !businessIdColumnMissing) {
+      try {
+        const legacyRes = await fetchWithTimeout(
+          `${base}/rest/v1/orders?${orderSelect}` +
+            `&owner_id=eq.${encodeURIComponent(userId)}` +
+            `&business_id=is.null&source=eq.api-pilot&plan=eq.${plan}&status=eq.new&limit=1`,
+          { headers: serviceHeaders },
+          SHEET_TIMEOUT_MS,
+          fetchFn,
+        );
+        if (legacyRes.ok) {
+          existingOrder = firstRow(await readJsonSafe(legacyRes));
+        }
+      } catch {
+        existingOrder = null;
+      }
+    }
+    if (!existingOrder && businessIdColumnMissing) {
+      try {
+        const legacyRes = await fetchWithTimeout(
+          `${base}/rest/v1/orders?select=id,owner_id,plan,status,source` +
+            `&owner_id=eq.${encodeURIComponent(userId)}` +
+            `&source=eq.api-pilot&plan=eq.${plan}&status=eq.new&limit=1`,
+          { headers: serviceHeaders },
+          SHEET_TIMEOUT_MS,
+          fetchFn,
+        );
+        if (legacyRes.ok) {
+          existingOrder = firstRow(await readJsonSafe(legacyRes));
+        }
+      } catch {
+        existingOrder = null;
+      }
+    }
+    if (existingOrder) {
+      /*
+        Nothing was written on this path, so there is no fresh
+        subscription row to return; the client contract
+        (src/lib/pilotConfirm.ts) reads only ok and the order.
+      */
+      res.status(200).json({ ok: true, subscription: null, order: existingOrder });
+      return;
+    }
+
     /* Upsert the subscription on business_id. */
     let subscription: Record<string, unknown> | null = null;
     let upsertStatus = 0;
@@ -311,10 +434,17 @@ export function createPilotHandler(deps: PilotHandlerDeps = {}) {
       upsertOk = false;
     }
     if (!upsertOk) {
+      /*
+        GT-316: narrowed from the GT-303 mapping. The old check also
+        treated ANY error whose text mentioned "subscriptions" as a
+        missing relation, so a unique-violation or permission error
+        on an existing table was misreported as "not provisioned".
+        Only a 404 or an explicit relation-missing code (PostgREST
+        PGRST205, Postgres 42P01) means the table is not there.
+      */
       const bodyText = JSON.stringify(upsertBody ?? '');
       const relationUnavailable =
         upsertStatus === 404 ||
-        bodyText.includes('subscriptions') ||
         bodyText.includes('PGRST205') ||
         bodyText.includes('42P01');
       if (relationUnavailable) {
@@ -330,38 +460,16 @@ export function createPilotHandler(deps: PilotHandlerDeps = {}) {
     }
 
     /*
-      GT-308: idempotency. Orders carry no business_id column
-      (database/008), so the open-order check keys on the fields
-      this endpoint itself writes: the owner, source "api-pilot",
-      the plan, and status "new". A repeat confirm (a double tap,
-      a retried request) finds the existing open order and returns
-      it instead of inserting a duplicate pipeline row.
+      GT-316: the insert carries business_id so the order is linked
+      to the business it confirms (the dedupe above keys on it).
+      When the column does not exist yet (migration not applied) the
+      first attempt fails with the missing-column error and the
+      insert retries in the exact pre-column shape, so an
+      un-migrated database still confirms fine.
     */
-    let existingOrder: Record<string, unknown> | null = null;
-    try {
-      const existingRes = await fetchWithTimeout(
-        `${base}/rest/v1/orders?select=id,owner_id,plan,status,source` +
-          `&owner_id=eq.${encodeURIComponent(userId)}` +
-          `&source=eq.api-pilot&plan=eq.${plan}&status=eq.new&limit=1`,
-        { headers: serviceHeaders },
-        SHEET_TIMEOUT_MS,
-        fetchFn,
-      );
-      if (existingRes.ok) {
-        existingOrder = firstRow(await readJsonSafe(existingRes));
-      }
-    } catch {
-      existingOrder = null;
-    }
-    if (existingOrder) {
-      res.status(200).json({ ok: true, subscription, order: existingOrder });
-      return;
-    }
-
-    /* Insert the linked order row (database/008_orders.sql shape). */
-    let orderOk = false;
-    let order: Record<string, unknown> | null = null;
-    try {
+    const insertOrder = async (
+      withBusinessId: boolean,
+    ): Promise<{ ok: boolean; body: unknown }> => {
       const orderRes = await fetchWithTimeout(
         `${base}/rest/v1/orders`,
         {
@@ -373,6 +481,7 @@ export function createPilotHandler(deps: PilotHandlerDeps = {}) {
           },
           body: JSON.stringify({
             owner_id: userId,
+            ...(withBusinessId ? { business_id: businessId } : {}),
             contact_name: null,
             mobile: null,
             business_name: null,
@@ -387,8 +496,23 @@ export function createPilotHandler(deps: PilotHandlerDeps = {}) {
         SHEET_TIMEOUT_MS,
         fetchFn,
       );
-      orderOk = orderRes.ok;
-      if (orderOk) order = firstRow(await readJsonSafe(orderRes));
+      return { ok: orderRes.ok, body: await readJsonSafe(orderRes) };
+    };
+    let orderOk = false;
+    let order: Record<string, unknown> | null = null;
+    try {
+      const first = await insertOrder(!businessIdColumnMissing);
+      if (first.ok) {
+        orderOk = true;
+        order = firstRow(first.body);
+      } else if (!businessIdColumnMissing && isMissingBusinessIdColumn(first.body)) {
+        businessIdColumnMissing = true;
+        const retry = await insertOrder(false);
+        if (retry.ok) {
+          orderOk = true;
+          order = firstRow(retry.body);
+        }
+      }
     } catch {
       orderOk = false;
     }

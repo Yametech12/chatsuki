@@ -3,11 +3,16 @@ import { createHmac } from 'node:crypto';
 import { describe, it } from 'node:test';
 import {
   DryRunReplyAdapter,
+  InMemoryBookingDraftStore,
+  InMemoryHistoryStore,
+  InMemoryProcessedMessageStore,
   SupabaseConnectionStore,
+  SupabaseProcessedMessageStore,
   isDryRun,
   isMessengerEnabled,
   parseWebhookPayload,
   processPageMessage,
+  timingSafeStringEqual,
   verifyPayloadSignature,
   verifyWebhookSubscription,
   type ConnectionStore,
@@ -104,6 +109,22 @@ describe('verifyWebhookSubscription', () => {
     );
     assert.equal(verifyWebhookSubscription(query, undefined), null);
     assert.equal(verifyWebhookSubscription(query, ''), null);
+  });
+
+  it('GT-316: rejects a same-length wrong token through the constant-time compare', () => {
+    /* Same length as the real token, so the length guard passes and
+       timingSafeEqual itself makes the call. */
+    assert.equal(
+      verifyWebhookSubscription(
+        { ...query, 'hub.verify_token': 'token-abd' },
+        'token-abc',
+      ),
+      null,
+    );
+    assert.equal(timingSafeStringEqual('token-abc', 'token-abc'), true);
+    assert.equal(timingSafeStringEqual('token-abc', 'token-abd'), false);
+    assert.equal(timingSafeStringEqual('token-abc', 'token-ab'), false);
+    assert.equal(timingSafeStringEqual('', ''), true);
   });
 });
 
@@ -225,6 +246,17 @@ describe('SupabaseConnectionStore', () => {
       null,
     );
     assert.ok(SupabaseConnectionStore.fromEnv(STORE_ENV, fakeStoreFetch({})));
+  });
+
+  it('GT-316: the Page lookup orders by created_at ascending so the oldest row wins', async () => {
+    let seenUrl = '';
+    const store = new SupabaseConnectionStore(STORE_ENV, async (url: string) => {
+      seenUrl = url;
+      return { ok: true, json: async () => [] };
+    });
+    await store.findConnectionByPageId('page-7');
+    assert.ok(seenUrl.includes('order=created_at.asc'));
+    assert.ok(seenUrl.includes('limit=1'));
   });
 });
 
@@ -358,6 +390,121 @@ describe('processPageMessage', () => {
       },
     );
     assert.deepEqual(outcome, { handled: false, reason: 'empty_message' });
+  });
+});
+
+describe('GT-316 processed-message dedupe', () => {
+  const CONNECTED = {
+    businessId: 'biz-1',
+    pageId: 'page-1',
+    status: 'connected' as const,
+    externalLabel: null,
+  };
+
+  it('InMemoryProcessedMessageStore keys by page and mid and evicts past the cap', async () => {
+    const store = new InMemoryProcessedMessageStore(2);
+    assert.equal(await store.hasProcessed('page-1', 'm1'), false);
+    await store.markProcessed('page-1', 'm1');
+    assert.equal(await store.hasProcessed('page-1', 'm1'), true);
+    /* Same mid on another Page is a different delivery. */
+    assert.equal(await store.hasProcessed('page-2', 'm1'), false);
+    await store.markProcessed('page-1', 'm2');
+    await store.markProcessed('page-1', 'm3');
+    /* Cap 2: the oldest entry (m1) was evicted. */
+    assert.equal(await store.hasProcessed('page-1', 'm1'), false);
+    assert.equal(await store.hasProcessed('page-1', 'm3'), true);
+  });
+
+  it('a redelivered mid is skipped: no second answer, no second send', async () => {
+    const adapter = new DryRunReplyAdapter();
+    let answers = 0;
+    const deps = {
+      store: stubStore(CONNECTED),
+      adapter,
+      dedupeStore: new InMemoryProcessedMessageStore(),
+      answer: async () => {
+        answers += 1;
+        return { ok: true, reply: 'hi' } as const;
+      },
+    };
+    const first = await processPageMessage(EVENT, deps);
+    assert.equal(first.handled, true);
+    const second = await processPageMessage(EVENT, deps);
+    assert.deepEqual(second, { handled: false, reason: 'duplicate_delivery' });
+    assert.equal(answers, 1);
+    assert.equal(adapter.sent.length, 1);
+  });
+
+  it('a failed send is not marked, so the Meta retry is processed', async () => {
+    const dedupeStore = new InMemoryProcessedMessageStore();
+    const brokenAdapter = {
+      name: 'broken',
+      sendText: async () => ({ ok: false, messageId: null, error: 'boom' }),
+    };
+    const failed = await processPageMessage(EVENT, {
+      store: stubStore(CONNECTED),
+      adapter: brokenAdapter,
+      dedupeStore,
+      answer: async () => ({ ok: true, reply: 'hi' }),
+    });
+    assert.equal(failed.handled, false);
+    assert.equal(await dedupeStore.hasProcessed('page-1', 'm1'), false);
+
+    const adapter = new DryRunReplyAdapter();
+    const retried = await processPageMessage(EVENT, {
+      store: stubStore(CONNECTED),
+      adapter,
+      dedupeStore,
+      answer: async () => ({ ok: true, reply: 'hi' }),
+    });
+    assert.equal(retried.handled, true);
+    assert.equal(adapter.sent.length, 1);
+  });
+
+  it('events without a mid are never deduped', async () => {
+    const adapter = new DryRunReplyAdapter();
+    const deps = {
+      store: stubStore(CONNECTED),
+      adapter,
+      dedupeStore: new InMemoryProcessedMessageStore(),
+      answer: async () => ({ ok: true, reply: 'hi' } as const),
+    };
+    const noMid = { ...EVENT, messageId: null };
+    assert.equal((await processPageMessage(noMid, deps)).handled, true);
+    assert.equal((await processPageMessage(noMid, deps)).handled, true);
+    assert.equal(adapter.sent.length, 2);
+  });
+
+  it('SupabaseProcessedMessageStore reads, writes, and fails soft', async () => {
+    const calls: Array<{ url: string; method?: string }> = [];
+    const store = new SupabaseProcessedMessageStore(
+      STORE_ENV,
+      async (url: string, init?: { method?: string }) => {
+        calls.push({ url, method: init?.method });
+        if (url.includes('messenger_processed_messages') && init?.method !== 'POST') {
+          return { ok: true, json: async () => [{ message_id: 'm1' }] };
+        }
+        return { ok: true, json: async () => null };
+      },
+    );
+    assert.equal(await store.hasProcessed('page-1', 'm1'), true);
+    await store.markProcessed('page-1', 'm1');
+    const post = calls.find((call) => call.method === 'POST');
+    assert.ok(post);
+    assert.ok(post.url.includes('messenger_processed_messages'));
+
+    const failing = new SupabaseProcessedMessageStore(STORE_ENV, async () => {
+      throw new Error('network down');
+    });
+    /* Fail open by contract: an outage reads as "not processed". */
+    assert.equal(await failing.hasProcessed('page-1', 'm1'), false);
+    await failing.markProcessed('page-1', 'm1');
+    assert.equal(
+      SupabaseProcessedMessageStore.fromEnv({}, async () => {
+        throw new Error('unused');
+      }),
+      null,
+    );
   });
 });
 
@@ -595,6 +742,12 @@ describe('createMessengerHandler', () => {
     const raw = JSON.stringify(PAGE_PAYLOAD);
     const handler = createMessengerHandler({
       env: { ...ENABLED_ENV, META_APP_SECRET: 'app-secret' },
+      /* GT-316: a fail-fast fetch keeps this test hermetic. The
+         handler's per-sender throttle probe (and the Supabase
+         stores) would otherwise aim the real fetch at the
+         placeholder Supabase URL; every call failing here makes the
+         throttle fail open, which is all this signature test needs. */
+      fetchFn: (async () => ({ ok: false, json: async () => null })) as never,
       store: stubStore(null),
       adapter: new DryRunReplyAdapter(),
     });
@@ -685,5 +838,131 @@ describe('createMessengerHandler', () => {
     const res = mockRes();
     await handler({ method: 'PUT', headers: {}, body: {} }, res);
     assert.equal(res.statusCode, 405);
+  });
+
+  it('GT-316: the same delivery POSTed twice yields one reply and one booking draft', async () => {
+    const adapter = new DryRunReplyAdapter();
+    const bookingStore = new InMemoryBookingDraftStore(() => 1_000_000);
+    const fetchFn = async (url: string) => {
+      if (url.includes('/price_sheet_items?')) {
+        return {
+          ok: true,
+          json: async () => [{ name: 'Haircut', price: 350, unit: null }],
+        };
+      }
+      if (url.includes('generativelanguage.googleapis.com')) {
+        return {
+          ok: true,
+          json: async () => ({
+            candidates: [{ content: { parts: [{ text: 'Noted po' }] } }],
+          }),
+        };
+      }
+      return { ok: false, json: async () => null };
+    };
+    const handler = createMessengerHandler({
+      /* No Supabase env: the durable dedupe store cannot build, so
+         the handler must fall back to its per-instance in-memory
+         store, which is what this test exercises. */
+      env: {
+        MESSENGER_ENGINE_ENABLED: 'true',
+        META_WEBHOOK_VERIFY_TOKEN: 'verify-me',
+        META_APP_SECRET: 'app-secret',
+        GEMINI_API_KEY: 'test-key',
+      },
+      fetchFn: fetchFn as never,
+      store: stubStore({
+        businessId: 'biz-handler-1',
+        pageId: 'page-1',
+        status: 'connected',
+        externalLabel: null,
+      }),
+      adapter,
+      historyStore: new InMemoryHistoryStore(),
+      bookingStore,
+      now: () => 1_000_000,
+    });
+    const payload = {
+      object: 'page',
+      entry: [
+        {
+          id: 'page-1',
+          messaging: [
+            {
+              sender: { id: 'psid-1' },
+              timestamp: 1,
+              message: {
+                mid: 'm-book-1',
+                text: 'I want to book a haircut tomorrow at 3pm',
+              },
+            },
+          ],
+        },
+      ],
+    };
+    const raw = JSON.stringify(payload);
+    const sig =
+      'sha256=' + createHmac('sha256', 'app-secret').update(raw).digest('hex');
+    const request = {
+      method: 'POST',
+      headers: { 'x-hub-signature-256': sig },
+      body: payload,
+      rawBody: raw,
+    };
+
+    const first = mockRes();
+    await handler(request, first);
+    assert.equal(first.statusCode, 200);
+    assert.deepEqual(
+      (first.payload as { outcomes: unknown[] }).outcomes,
+      [{ handled: true, businessId: 'biz-handler-1' }],
+    );
+    assert.equal(adapter.sent.length, 1);
+    assert.equal(bookingStore.drafts.length, 1);
+
+    const second = mockRes();
+    await handler(request, second);
+    assert.equal(second.statusCode, 200);
+    assert.deepEqual(
+      (second.payload as { outcomes: unknown[] }).outcomes,
+      [{ handled: false, reason: 'duplicate_delivery' }],
+    );
+    assert.equal(adapter.sent.length, 1);
+    assert.equal(bookingStore.drafts.length, 1);
+  });
+
+  it('GT-316: a sender over the durable rate limit is throttled before any answering', async () => {
+    const adapter = new DryRunReplyAdapter();
+    const fetchFn = async (url: string) => {
+      if (url.includes('/rpc/rate_limit_hit')) {
+        return { ok: true, json: async () => true };
+      }
+      return { ok: false, json: async () => null };
+    };
+    const handler = createMessengerHandler({
+      env: { ...ENABLED_ENV, META_APP_SECRET: 'app-secret' },
+      fetchFn: fetchFn as never,
+      store: stubStore({
+        businessId: 'biz-handler-1',
+        pageId: 'page-1',
+        status: 'connected',
+        externalLabel: null,
+      }),
+      adapter,
+    });
+    const raw = JSON.stringify(PAGE_PAYLOAD);
+    const sig =
+      'sha256=' + createHmac('sha256', 'app-secret').update(raw).digest('hex');
+    const res = mockRes();
+    await handler(
+      { method: 'POST', headers: { 'x-hub-signature-256': sig }, body: PAGE_PAYLOAD, rawBody: raw },
+      res,
+    );
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(
+      (res.payload as { outcomes: unknown[] }).outcomes,
+      [{ handled: false, reason: 'rate_limited' }],
+    );
+    assert.equal(adapter.sent.length, 0);
   });
 });

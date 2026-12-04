@@ -29,13 +29,26 @@
   adapter interface) lives in api/_messengerCore.ts; the grounded
   answering rules live in api/chat.ts and are shared, not copied.
 
+  GT-316: two hardening changes land here.
+  - Duplicate deliveries: the handler wires a processed-message
+    dedupe store into the pipeline (durable when a history store is
+    configured, in-memory per instance otherwise), so a Meta retry
+    of an already answered message is acknowledged, not answered
+    twice.
+  - Per-sender throttle: each event also passes the durable 011
+    rate limit (bucket "messenger", key Page ID + PSID) through the
+    shared checkDurableThrottle helper from api/chat.ts, failing
+    open exactly like /api/chat and /api/pilot do.
+
   No em dash characters in this file.
 */
 
 import {
+  InMemoryProcessedMessageStore,
   SupabaseBookingDraftStore,
   SupabaseConnectionStore,
   SupabaseHistoryStore,
+  SupabaseProcessedMessageStore,
   isDryRun,
   isLiveSendEnabled,
   isMessengerEnabled,
@@ -48,9 +61,10 @@ import {
   type ConnectionStore,
   type ConversationHistoryStore,
   type MessengerEnv,
+  type ProcessedMessageStore,
   type ReplyAdapter,
 } from './_messengerCore.js';
-import type { FetchLike } from './chat.js';
+import { checkDurableThrottle, type FetchLike } from './chat.js';
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -80,6 +94,8 @@ export interface MessengerHandlerDeps {
   /* GT-261 test seams: inject history and booking draft stores. */
   historyStore?: ConversationHistoryStore;
   bookingStore?: BookingDraftStore;
+  /* GT-316 test seam: inject the dedupe store instead of wiring one. */
+  dedupeStore?: ProcessedMessageStore;
 }
 
 function headerValue(
@@ -93,6 +109,12 @@ function headerValue(
 export function createMessengerHandler(deps: MessengerHandlerDeps = {}) {
   const env = deps.env ?? process.env;
   const fetchFn: FetchLike = deps.fetchFn ?? (fetch as unknown as FetchLike);
+  /*
+    GT-316: the per-instance dedupe fallback lives for exactly the
+    life of this handler (in production, one handler per function
+    instance), matching the best-effort contract in _messengerCore.
+  */
+  const inMemoryDedupeStore = new InMemoryProcessedMessageStore();
 
   return async function handler(req: WebhookRequest, res: WebhookResponse) {
     const mEnv: MessengerEnv = env;
@@ -190,6 +212,21 @@ export function createMessengerHandler(deps: MessengerHandlerDeps = {}) {
       deps.historyStore ?? SupabaseHistoryStore.fromEnv(env, fetchFn) ?? undefined;
     const bookingStore =
       deps.bookingStore ?? SupabaseBookingDraftStore.fromEnv(env, fetchFn) ?? undefined;
+    /*
+      GT-316: dedupe store selection. An injected store wins. When a
+      history store is configured (injected, or the Supabase store
+      builds from env), the durable processed-message store is used
+      so dedupe survives across function instances; when the durable
+      store cannot build either, and whenever no history store is
+      configured at all, the per-instance in-memory store is the
+      best-effort fallback.
+    */
+    const dedupeStore: ProcessedMessageStore =
+      deps.dedupeStore ??
+      (historyStore
+        ? (SupabaseProcessedMessageStore.fromEnv(env, fetchFn) ??
+          inMemoryDedupeStore)
+        : inMemoryDedupeStore);
 
     const outcomes: Array<{
       handled: boolean;
@@ -197,6 +234,25 @@ export function createMessengerHandler(deps: MessengerHandlerDeps = {}) {
       businessId?: string;
     }> = [];
     for (const event of events) {
+      /*
+        GT-316: per-sender durable throttle (011), reusing the
+        /api/chat helper. Bucket "messenger", key Page ID + PSID, so
+        one abusive sender cannot make every inbound message cost a
+        Gemini call. The helper fails open (null) whenever the
+        durable layer is unconfigured or down, leaving behavior
+        exactly as before in that case.
+      */
+      const throttled =
+        (await checkDurableThrottle(
+          env,
+          fetchFn,
+          'messenger',
+          `${event.pageId}:${event.senderId}`,
+        )) === true;
+      if (throttled) {
+        outcomes.push({ handled: false, reason: 'rate_limited' });
+        continue;
+      }
       const outcome = await processPageMessage(event, {
         store,
         adapter,
@@ -205,6 +261,7 @@ export function createMessengerHandler(deps: MessengerHandlerDeps = {}) {
         now: deps.now,
         historyStore,
         bookingStore,
+        dedupeStore,
       });
       outcomes.push(
         outcome.handled

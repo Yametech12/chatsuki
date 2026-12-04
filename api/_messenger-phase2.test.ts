@@ -5,6 +5,7 @@ import {
   GraphReplyAdapter,
   InMemoryBookingDraftStore,
   InMemoryHistoryStore,
+  InMemoryProcessedMessageStore,
   SupabaseBookingDraftStore,
   SupabaseHistoryStore,
   detectBookingIntent,
@@ -687,5 +688,76 @@ describe('live send flag gate', () => {
     await dryHandler(signedReq, dryRes);
     assert.equal(dryRes.statusCode, 200);
     assert.equal(graphCalls.length, 1);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* 8. GT-316: duplicate delivery dedupe                                */
+/* ------------------------------------------------------------------ */
+
+describe('GT-316 duplicate deliveries through the pipeline', () => {
+  it('the same mid delivered twice produces one reply and one booking draft', async () => {
+    const bookingStore = new InMemoryBookingDraftStore(() => 1_000_000);
+    const dedupeStore = new InMemoryProcessedMessageStore();
+    const sends: string[] = [];
+    let answers = 0;
+    const deps = {
+      store: stubStore(CONNECTED),
+      adapter: {
+        name: 'stub',
+        sendText: async (input: { text: string }) => {
+          sends.push(input.text);
+          return { ok: true, messageId: 'x' };
+        },
+      },
+      bookingStore,
+      dedupeStore,
+      now: () => 1_000_000,
+      answer: async () => {
+        answers += 1;
+        return { ok: true, reply: 'Noted po.' } as const;
+      },
+    };
+    const event = {
+      ...EVENT,
+      text: 'I want to book a haircut tomorrow at 3pm',
+      messageId: 'mid-dup-1',
+    };
+
+    const first = await processPageMessage(event, deps);
+    assert.equal(first.handled, true);
+    if (first.handled) assert.equal(first.bookingDraftId, 'draft-1');
+
+    const second = await processPageMessage(event, deps);
+    assert.deepEqual(second, { handled: false, reason: 'duplicate_delivery' });
+
+    assert.equal(answers, 1);
+    assert.equal(sends.length, 1);
+    assert.equal(bookingStore.drafts.length, 1);
+  });
+
+  it('a different mid from the same sender is a new message, not a duplicate', async () => {
+    const dedupeStore = new InMemoryProcessedMessageStore();
+    const deps = {
+      store: stubStore(CONNECTED),
+      adapter: {
+        name: 'stub',
+        sendText: async () => ({ ok: true, messageId: 'x' }),
+      },
+      dedupeStore,
+      answer: async () => ({ ok: true, reply: 'hi' } as const),
+    };
+    assert.equal(
+      (await processPageMessage({ ...EVENT, messageId: 'mid-a' }, deps)).handled,
+      true,
+    );
+    assert.equal(
+      (await processPageMessage({ ...EVENT, messageId: 'mid-b' }, deps)).handled,
+      true,
+    );
+    assert.equal(
+      (await processPageMessage({ ...EVENT, messageId: 'mid-a' }, deps)).handled,
+      false,
+    );
   });
 });
