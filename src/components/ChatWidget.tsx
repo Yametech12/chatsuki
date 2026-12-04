@@ -33,7 +33,6 @@ import {
 } from '../utils/chatClient';
 import { deliverLead, canOfferOrder } from '../lib/leadDelivery';
 import { deliverOrder } from '../lib/orderDelivery';
-import { supabaseClient } from '../lib/supabaseClient';
 import {
   computePanelAnchor,
   panelSizeForViewport,
@@ -135,6 +134,13 @@ interface ChatWidgetProps {
   passes animated only when the reducedMotion state (matchMedia,
   read at mount) is false.
 */
+const ANIMATED_CAT_SRC = '/brand/chat-cat-animated.webp?v=1';
+/* GT-317: the animated WebP's own first frame, extracted at 112px
+   (5.8 KB against the animation's 227 KB), painted by the launcher
+   while the animation preloads. Same artwork, same box, so the swap
+   is invisible. */
+const STATIC_CAT_FRAME_SRC = '/brand/chat-cat-static.webp';
+
 function AnimatedMark({
   className = '',
   imgClassName = '',
@@ -146,14 +152,70 @@ function AnimatedMark({
   bob?: boolean;
   animated?: boolean;
 }) {
+  /*
+    GT-317: when the animated mark is requested, the launcher first
+    paints the static first frame and preloads the animation after
+    first paint (idle callback, with a window-load fallback); the
+    animated file swaps in only once it has fully loaded, so the
+    launcher still ends up animated but first paint no longer
+    carries the 227 KB. When animated is false (the panel avatar,
+    and every reduced-motion visitor) nothing preloads and the
+    static badge renders exactly as before.
+  */
+  const [animReady, setAnimReady] = useState(false);
+  useEffect(() => {
+    if (!animated) return;
+    let cancelled = false;
+    const preload = () => {
+      const probe = new Image();
+      probe.onload = () => {
+        if (!cancelled) setAnimReady(true);
+      };
+      probe.src = ANIMATED_CAT_SRC;
+    };
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (
+        callback: () => void,
+        options?: { timeout: number },
+      ) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idleId: number | null = null;
+    let timer: number | null = null;
+    if (typeof idleWindow.requestIdleCallback === 'function') {
+      idleId = idleWindow.requestIdleCallback(preload, { timeout: 2000 });
+    } else if (document.readyState === 'complete') {
+      timer = window.setTimeout(preload, 0);
+    } else {
+      window.addEventListener('load', preload, { once: true });
+    }
+    return () => {
+      cancelled = true;
+      if (idleId !== null && typeof idleWindow.cancelIdleCallback === 'function') {
+        idleWindow.cancelIdleCallback(idleId);
+      }
+      if (timer !== null) window.clearTimeout(timer);
+      window.removeEventListener('load', preload);
+    };
+  }, [animated]);
+
   return (
     <span
       aria-hidden="true"
       className={`relative block ${bob ? 'mark-bob' : ''} ${className}`}
     >
-      {animated ? (
+      {animated && animReady ? (
         <img
-          src="/brand/chat-cat-animated.webp?v=1"
+          src={ANIMATED_CAT_SRC}
+          alt=""
+          width={112}
+          height={112}
+          draggable={false}
+          className={`h-full w-full object-contain ${imgClassName}`}
+        />
+      ) : animated ? (
+        <img
+          src={STATIC_CAT_FRAME_SRC}
           alt=""
           width={112}
           height={112}
@@ -554,6 +616,10 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
       flow is exactly as before and no owner_id is sent.
     */
     let ownerId: string | null = null;
+    /* GT-317: the client loads lazily here, at order time, so the
+       widget chunk ships without supabase-js (the same treatment
+       leadDelivery and orderDelivery give their default client). */
+    const { supabaseClient } = await import('../lib/supabaseClient');
     if (supabaseClient) {
       try {
         const { data } = await supabaseClient.auth.getSession();
