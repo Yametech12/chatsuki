@@ -9,23 +9,18 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test api/_chat.test.ts api/_desk.test.ts api/_messenger.test.ts api/_messenger-phase2.test.ts api/_pilot.test.ts src/lib/businessFacts.test.ts src/utils/demoBot.test.ts src/utils/siteBot.test.ts src/utils/chatClient.test.ts src/lib/supabaseClient.test.ts src/lib/authGuard.test.ts src/lib/data.test.ts src/lib/dashboardModel.test.ts src/lib/deskSlug.test.ts src/lib/leadDelivery.test.ts src/lib/orderDelivery.test.ts src/lib/brandAssets.test.ts src/lib/responsiveFixes.test.ts src/lib/phase2.test.ts src/lib/interactions.test.ts src/lib/launcherDrag.test.ts src/lib/panelAnchor.test.ts"
+    "test": "tsx --test api/_chat.test.ts api/_desk.test.ts api/_messenger.test.ts api/_messenger-phase2.test.ts api/_pilot.test.ts src/lib/businessFacts.test.ts src/utils/demoBot.test.ts src/utils/siteBot.test.ts src/utils/chatClient.test.ts src/lib/supabaseClient.test.ts src/lib/supabaseGate.test.ts src/lib/authGuard.test.ts src/lib/data.test.ts src/lib/dashboardModel.test.ts src/lib/deskSlug.test.ts src/lib/leadDelivery.test.ts src/lib/orderDelivery.test.ts src/lib/brandAssets.test.ts src/lib/responsiveFixes.test.ts src/lib/phase2.test.ts src/lib/interactions.test.ts src/lib/launcherDrag.test.ts src/lib/panelAnchor.test.ts"
   },
   "dependencies": {
-    "@google/genai": "^2.4.0",
     "@supabase/supabase-js": "^2.119.2",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
-    "dotenv": "^17.2.3",
-    "express": "^4.21.2",
     "lucide-react": "^0.546.0",
-    "motion": "^12.23.24",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "vite": "^8.3.0"
   },
   "devDependencies": {
-    "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
