@@ -38,7 +38,7 @@ import '../still-space.css';
 
 const strings: Record<'en', Record<string, string>> = {
   en: {
-    navHow: 'How it works', navDemo: 'Demo', navPricing: 'Pricing', navCta: 'Try the demo',
+    navHow: 'How it works', navDemo: 'Demo', navPricing: 'Pricing', navCta: 'See the demo',
     heroStatement: 'For cafés, salons, clinics, and shops on Messenger.',
     heroEyebrow: 'Messenger front desk for Philippine local businesses',
     heroGloss: 'Answers in seconds, books the table, saves the lead.',
@@ -49,8 +49,8 @@ const strings: Record<'en', Record<string, string>> = {
     footSupport: 'Support', footFaq: 'FAQ', footEmail: SUPPORT_EMAIL,
     footBrand: 'A Messenger front desk for Philippine local businesses.',
     heroH1: 'Every Messenger message, answered.',
-    heroSub: 'Chatsuki answers your customers on Messenger in English or Tagalog, books their table or order, and saves their name and details to your dashboard, while you run your business.',
-    heroCta1: 'Try the demo', heroCta2: 'See pricing',
+    heroSub: 'Chatsuki is a Messenger front desk for Philippine cafés, salons, clinics, and shops. It answers your customers on Messenger, books their table or order, and saves the lead to your dashboard. Your part takes about 15 minutes.',
+    heroCta1: 'See the demo', heroCta2: 'See pricing',
     demoCta: 'See pricing and start',
     howHead: 'How it works',
     howSub: 'Your customer stays on Messenger. Nothing new to install, nothing new to learn.',
@@ -80,7 +80,7 @@ const strings: Record<'en', Record<string, string>> = {
     pilotGet4: 'Dashboard ready for your leads and bookings',
     pilotGet5: 'Free web desk included for browser chats and bookings',
     priceDesc2: `Pay the deposit now to hold your pilot slot. The remaining ${formatPeso(PILOT_BALANCE_PHP)} is due only at the live walkthrough, once you have seen the bot replying on your Page.`,
-    priceDesc3: 'The same setup as the pilot, at the regular price: Page connected, hours, prices, and bookings loaded, dashboard ready, paid once in full.',
+    priceDesc3: 'Page connected, hours, prices, and bookings loaded, dashboard ready, paid once in full.',
     priceCta1: `Start the ${formatPeso(PILOT_PRICE_PHP)} pilot`, priceCta2: 'Reserve my slot', priceCta3: 'Book regular setup',
     faqHead: 'Frequently asked questions',
     faqSub: 'Short answers on what Chatsuki is, what it costs, and how to start.',
