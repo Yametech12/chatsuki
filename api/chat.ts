@@ -834,7 +834,24 @@ export function createChatHandler(deps: ChatHandlerDeps = {}) {
     return;
   }
 
-  const result = await generateGroundedReply(messages, lang, { env, fetchFn, now });
+  /*
+    GT-323: one bounded retry of the grounded reply. GT-319 probe 8
+    and the first GT-320 deposit probe each hit a single transient
+    upstream fallback that cleared on a manual retry, so when the
+    first attempt fails upstream (HTTP error, thrown fetch, timeout)
+    or comes back empty, the same request is attempted exactly once
+    more before the friendly fallback below is answered. The retry
+    never loops past that one extra call and changes no grounded
+    wording. not_configured keeps its immediate 503: a missing key
+    does not fix itself between calls. Malformed requests return 400
+    above and never reach this call, so they are never retried. The
+    desk and Messenger surfaces call generateGroundedReply directly
+    and are unchanged by this handler-level retry.
+  */
+  let result = await generateGroundedReply(messages, lang, { env, fetchFn, now });
+  if (!result.ok && result.error !== 'not_configured') {
+    result = await generateGroundedReply(messages, lang, { env, fetchFn, now });
+  }
   if (!result.ok) {
     if (result.error === 'not_configured') {
       res.status(503).json({ error: result.error });

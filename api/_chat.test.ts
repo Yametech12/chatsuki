@@ -11,6 +11,7 @@ import {
   RATE_LIMIT_TIMEOUT_MS,
   SHEET_TIMEOUT_MS,
   STATIC_PRICE_BLOCK,
+  UPSTREAM_FALLBACK_REPLY,
   UPSTREAM_TIMEOUT_MS,
   buildSystemInstruction,
   checkDurableThrottle,
@@ -224,9 +225,14 @@ describe('GT-257 Phase 1: upstream deadlines', () => {
       reply:
         'Sorry, I could not get an answer just now. Please try again in a moment, or email epimetheus.support@gmail.com and a person will help you.',
     });
+    /*
+      GT-323: the handler retries a failed upstream call exactly once,
+      so a hung upstream is now cut at the deadline twice before the
+      fallback is answered. The bound below is two deadlines, not one.
+    */
     assert.ok(
-      elapsed >= UPSTREAM_TIMEOUT_MS - 500 && elapsed < UPSTREAM_TIMEOUT_MS + 5000,
-      `expected the cut near ${UPSTREAM_TIMEOUT_MS}ms, took ${elapsed}ms`,
+      elapsed >= 2 * UPSTREAM_TIMEOUT_MS - 500 && elapsed < 2 * UPSTREAM_TIMEOUT_MS + 5000,
+      `expected two cuts near ${2 * UPSTREAM_TIMEOUT_MS}ms, took ${elapsed}ms`,
     );
   });
 });
@@ -1364,5 +1370,193 @@ describe('GT-306: structured failure logging', () => {
     assert.ok(instruction.includes('confirms with them during setup'));
     assert.equal(instruction.toLowerCase().includes('gcash'), false);
     assert.equal(instruction.toLowerCase().includes('maya'), false);
+  });
+});
+
+/*
+  GT-323: one bounded retry of a failed upstream call. GT-319 probe 8
+  and the first GT-320 deposit probe each hit a single transient
+  fallback that cleared on a manual retry, so the handler now retries
+  a failed grounded reply exactly once before answering with the
+  friendly fallback. These tests pin the three shapes: fail then
+  succeed returns the real answer, fail then fail returns the
+  unchanged fallback text, and a first-try success is never retried.
+*/
+describe('GT-323: one bounded retry of a failed upstream call', () => {
+  function makeRes() {
+    const box = { code: 0, payload: null as unknown };
+    const res = {
+      status(code: number) {
+        box.code = code;
+        return res;
+      },
+      json(body: unknown) {
+        box.payload = body;
+      },
+    };
+    return { box, res };
+  }
+
+  const RECOVERED = {
+    candidates: [{ content: { parts: [{ text: 'Recovered grounded reply' }] } }],
+  };
+
+  it('a failed first call followed by a success returns the real answer', async () => {
+    let geminiCalls = 0;
+    const fetchFn = async (url: string) => {
+      if (url.includes('generativelanguage.googleapis.com')) {
+        geminiCalls += 1;
+        if (geminiCalls === 1) {
+          return { ok: false, status: 503, json: async () => ({}) };
+        }
+        return { ok: true, status: 200, json: async () => RECOVERED };
+      }
+      return { ok: false, status: 404, json: async () => null };
+    };
+    const handler = createChatHandler({
+      fetchFn: fetchFn as never,
+      env: { GEMINI_API_KEY: 'test-key' },
+    });
+    const { box, res } = makeRes();
+    await handler(
+      {
+        method: 'POST',
+        headers: {},
+        body: {
+          messages: [{ role: 'user', text: 'How much is the deposit?' }],
+          lang: 'en',
+        },
+      },
+      res,
+    );
+    assert.equal(box.code, 200);
+    assert.deepEqual(box.payload, { reply: 'Recovered grounded reply' });
+    assert.equal(geminiCalls, 2, 'exactly one retry may reach the upstream');
+  });
+
+  it('a thrown first call followed by a success also returns the real answer', async () => {
+    let geminiCalls = 0;
+    const fetchFn = async (url: string) => {
+      if (url.includes('generativelanguage.googleapis.com')) {
+        geminiCalls += 1;
+        if (geminiCalls === 1) {
+          throw new Error('socket reset');
+        }
+        return { ok: true, status: 200, json: async () => RECOVERED };
+      }
+      return { ok: false, status: 404, json: async () => null };
+    };
+    const handler = createChatHandler({
+      fetchFn: fetchFn as never,
+      env: { GEMINI_API_KEY: 'test-key' },
+    });
+    const { box, res } = makeRes();
+    await handler(
+      {
+        method: 'POST',
+        headers: {},
+        body: {
+          messages: [{ role: 'user', text: 'How much is the deposit?' }],
+          lang: 'en',
+        },
+      },
+      res,
+    );
+    assert.equal(box.code, 200);
+    assert.deepEqual(box.payload, { reply: 'Recovered grounded reply' });
+    assert.equal(geminiCalls, 2, 'exactly one retry may reach the upstream');
+  });
+
+  it('an empty first reply followed by a success returns the real answer', async () => {
+    let geminiCalls = 0;
+    const fetchFn = async (url: string) => {
+      if (url.includes('generativelanguage.googleapis.com')) {
+        geminiCalls += 1;
+        if (geminiCalls === 1) {
+          return { ok: true, status: 200, json: async () => ({ candidates: [] }) };
+        }
+        return { ok: true, status: 200, json: async () => RECOVERED };
+      }
+      return { ok: false, status: 404, json: async () => null };
+    };
+    const handler = createChatHandler({
+      fetchFn: fetchFn as never,
+      env: { GEMINI_API_KEY: 'test-key' },
+    });
+    const { box, res } = makeRes();
+    await handler(
+      {
+        method: 'POST',
+        headers: {},
+        body: {
+          messages: [{ role: 'user', text: 'How much is the deposit?' }],
+          lang: 'en',
+        },
+      },
+      res,
+    );
+    assert.equal(box.code, 200);
+    assert.deepEqual(box.payload, { reply: 'Recovered grounded reply' });
+    assert.equal(geminiCalls, 2, 'exactly one retry may reach the upstream');
+  });
+
+  it('two failed calls return the unchanged friendly fallback', async () => {
+    let geminiCalls = 0;
+    const fetchFn = async (url: string) => {
+      if (url.includes('generativelanguage.googleapis.com')) {
+        geminiCalls += 1;
+        return { ok: false, status: 503, json: async () => ({}) };
+      }
+      return { ok: false, status: 404, json: async () => null };
+    };
+    const handler = createChatHandler({
+      fetchFn: fetchFn as never,
+      env: { GEMINI_API_KEY: 'test-key' },
+    });
+    const { box, res } = makeRes();
+    await handler(
+      {
+        method: 'POST',
+        headers: {},
+        body: {
+          messages: [{ role: 'user', text: 'How much is the deposit?' }],
+          lang: 'en',
+        },
+      },
+      res,
+    );
+    assert.equal(box.code, 200);
+    assert.deepEqual(box.payload, { reply: UPSTREAM_FALLBACK_REPLY.en });
+    assert.equal(geminiCalls, 2, 'the retry is bounded at exactly one extra call');
+  });
+
+  it('a first-call success is never retried', async () => {
+    let geminiCalls = 0;
+    const fetchFn = async (url: string) => {
+      if (url.includes('generativelanguage.googleapis.com')) {
+        geminiCalls += 1;
+        return { ok: true, status: 200, json: async () => RECOVERED };
+      }
+      return { ok: false, status: 404, json: async () => null };
+    };
+    const handler = createChatHandler({
+      fetchFn: fetchFn as never,
+      env: { GEMINI_API_KEY: 'test-key' },
+    });
+    const { box, res } = makeRes();
+    await handler(
+      {
+        method: 'POST',
+        headers: {},
+        body: {
+          messages: [{ role: 'user', text: 'How much is the deposit?' }],
+          lang: 'en',
+        },
+      },
+      res,
+    );
+    assert.equal(box.code, 200);
+    assert.deepEqual(box.payload, { reply: 'Recovered grounded reply' });
+    assert.equal(geminiCalls, 1, 'a healthy upstream sees exactly one call');
   });
 });
