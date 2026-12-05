@@ -69,6 +69,8 @@ test('GT-320: the security headers stay configured for all routes', () => {
   assert.ok(allRoutes, 'a headers block for /(.*) must exist');
   const keys = allRoutes.headers.map((header) => `${header.key}: ${header.value}`).sort();
   assert.deepEqual(keys, [
+    "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://mojbuyhrhezrtgzljpnh.supabase.co wss://mojbuyhrhezrtgzljpnh.supabase.co; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+    'Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
     'Referrer-Policy: strict-origin-when-cross-origin',
     'X-Content-Type-Options: nosniff',
     'X-Frame-Options: SAMEORIGIN',
