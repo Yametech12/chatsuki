@@ -600,6 +600,9 @@ function RealWorkbench({
   /* GT-306: the deposit instructions and payment reference entry,
      shown once the owner has an order of their own (from /api/pilot). */
   const depositPanel = <DepositPanel copy={copy} client={client} userId={userId} />;
+  /* GT-328: the Agent API signpost rides with the other setup
+     panels (aside on desktop, the setup stacks on mobile). */
+  const agentApiPanel = <AgentApiPanel copy={copy} />;
   const connectionsView = (
     <ConnectionsWire
       copy={copy}
@@ -664,6 +667,7 @@ function RealWorkbench({
       {sheetView}
       {confirmPanel}
       {depositPanel}
+      {agentApiPanel}
     </div>
   ) : (
     <div className="space-y-4">
@@ -674,6 +678,7 @@ function RealWorkbench({
         onSelectConnections={() => onViewChange('connections')}
       />
       {bookingsView}
+      {agentApiPanel}
     </div>
   );
 
@@ -710,6 +715,7 @@ function RealWorkbench({
             {view !== 'sheet' && sheetEditor}
             {confirmPanel}
             {depositPanel}
+            {agentApiPanel}
           </aside>
         )}
       </div>
@@ -1686,6 +1692,28 @@ function DeskLinkPanel({
           <p className="mt-2 text-sm text-muted">{deskCopy.slugSavedNote}</p>
         )}
       </div>
+    </section>
+  );
+}
+
+/*
+  GT-328: the Agent API panel. A small signpost, not a console: it
+  names the Agent API and the MCP connector and links to the public
+  Developers page. Keys stay operator-issued (the v1 model in
+  docs/agent-api.md), so there is deliberately no key UI here.
+*/
+function AgentApiPanel({ copy }: { copy: DashCopy }) {
+  const agentCopy = copy.real.agentApi;
+  return (
+    <section aria-label={agentCopy.heading} className={panelClass}>
+      <h2 className="text-lg font-semibold text-ink">{agentCopy.heading}</h2>
+      <p className="mt-2 text-sm leading-relaxed text-muted">{agentCopy.body}</p>
+      <a
+        href="/developers"
+        className={`${ghostBtnClass} mt-4 inline-flex items-center`}
+      >
+        {agentCopy.linkLabel}
+      </a>
     </section>
   );
 }

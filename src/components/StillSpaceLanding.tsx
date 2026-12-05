@@ -45,7 +45,7 @@ const strings: Record<'en', Record<string, string>> = {
     heroNoteA: 'Pilot:', heroNoteB: 'one-time. No monthly fee.',
     secLabel1: 'Three steps', secLabel2: 'Demo', secLabel3: 'One-time', secLabel4: 'Questions',
     footSignoff: 'Start with the pilot. One Page, one setup, paid once.',
-    footProduct: 'Product', footLegal: 'Legal',
+    footProduct: 'Product', footDevelopers: 'Developers', footLegal: 'Legal',
     footSupport: 'Support', footFaq: 'FAQ', footEmail: SUPPORT_EMAIL,
     footBrand: 'A Messenger front desk for Philippine local businesses.',
     heroH1: 'Every Messenger message, answered.',
@@ -520,6 +520,10 @@ export function StillSpaceLanding({
                 <a href="#how">{t.navHow}</a>
                 <a href="#demo">{t.navDemo}</a>
                 <a href="#pricing">{t.navPricing}</a>
+                {/* GT-328: the Developers page is a real path route
+                    (public/developers.html), so this is a plain
+                    anchor, not a section link. */}
+                <a href="/developers">{t.footDevelopers}</a>
               </div>
               {/* GT-295: the Support column completes the footer
                   link groups (product, support, legal). The FAQ

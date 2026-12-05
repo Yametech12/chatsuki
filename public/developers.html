@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#F8F6F1" />
+    <title>Developers · Chatsuki</title>
+    <meta
+      name="description"
+      content="The Chatsuki Agent API and MCP connector: let your own AI agent read your business's availability, bookings, orders, and leads, and create booking requests."
+    />
+    <link rel="canonical" href="https://chatsuki.vercel.app/developers" />
+    <link rel="icon" href="/favicon.ico?v=3" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png?v=3" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/brand/icon-192.png?v=3" />
+    <link rel="icon" type="image/jpeg" sizes="512x512" href="/brand/icon-512.jpg?v=3" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png?v=3" />
+    <style>
+      /* GT-328: the developers page carries the GT-293 Still Space
+         tokens and the same self-hosted typefaces as the desk page,
+         so it reads as one product with the landing and dashboard. */
+      @font-face {
+        font-family: "Fraunces";
+        src: url("/fonts/fraunces-500.woff2") format("woff2");
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Fraunces";
+        src: url("/fonts/fraunces-600.woff2") format("woff2");
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Plus Jakarta Sans";
+        src: url("/fonts/jakarta-400.woff2") format("woff2");
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Plus Jakarta Sans";
+        src: url("/fonts/jakarta-500.woff2") format("woff2");
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Plus Jakarta Sans";
+        src: url("/fonts/jakarta-600.woff2") format("woff2");
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "JetBrains Mono";
+        src: url("/fonts/jetbrains-400.woff2") format("woff2");
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "JetBrains Mono";
+        src: url("/fonts/jetbrains-500.woff2") format("woff2");
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+      }
+      :root {
+        --canvas: #f8f6f1;
+        --paper: #faf8f5;
+        --step: #edeae2;
+        --ink: #1c1b18;
+        --line: #e2ddd2;
+        --accent: #b83a2d;
+        --accent-deep: #983021;
+        --muted: #635b50;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        background: var(--paper);
+      }
+      .header-inner {
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: 0.75rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.625rem;
+        min-height: 44px;
+        font-family: "Fraunces", Georgia, "Times New Roman", serif;
+        font-size: 1.125rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--ink);
+        text-decoration: none;
+      }
+      .brand img {
+        width: 2rem;
+        height: 2rem;
+        object-fit: contain;
+      }
+      .header-home {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--accent);
+        text-decoration: none;
+      }
+      .header-home:hover {
+        color: var(--accent-deep);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      main {
+        flex: 1;
+        width: 100%;
+        max-width: 56rem;
+        margin: 0 auto;
+        padding: 3rem 1.5rem 4rem;
+      }
+      .eyebrow {
+        margin: 0;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      h1 {
+        margin: 0.75rem 0 0;
+        font-family: "Fraunces", Georgia, "Times New Roman", serif;
+        font-size: 2.25rem;
+        font-weight: 600;
+        line-height: 1.15;
+        letter-spacing: -0.01em;
+      }
+      .lede {
+        margin: 1rem 0 0;
+        font-size: 1rem;
+        line-height: 1.7;
+        color: var(--muted);
+        max-width: 42rem;
+      }
+      section {
+        margin-top: 2.5rem;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 1.25rem;
+        padding: 1.75rem;
+      }
+      h2 {
+        margin: 0;
+        font-family: "Fraunces", Georgia, "Times New Roman", serif;
+        font-size: 1.375rem;
+        font-weight: 600;
+        line-height: 1.25;
+      }
+      section p {
+        margin: 0.75rem 0 0;
+        font-size: 0.9375rem;
+        line-height: 1.7;
+        color: var(--muted);
+      }
+      section p strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      code {
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+        background: var(--step);
+        border-radius: 0.375rem;
+        padding: 0.1rem 0.35rem;
+        color: var(--ink);
+      }
+      pre {
+        margin: 1rem 0 0;
+        background: var(--step);
+        border: 1px solid var(--line);
+        border-radius: 0.75rem;
+        padding: 1rem 1.125rem;
+        overflow-x: auto;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+        font-size: 0.8125rem;
+        line-height: 1.65;
+      }
+      .endpoint-list {
+        margin: 1rem 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .endpoint-list li {
+        padding: 0.875rem 0;
+      }
+      .endpoint-list li + li {
+        border-top: 1px solid var(--line);
+      }
+      .endpoint-path {
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--ink);
+      }
+      .endpoint-desc {
+        margin: 0.375rem 0 0;
+        font-size: 0.875rem;
+        line-height: 1.65;
+        color: var(--muted);
+      }
+      .error-list {
+        margin: 1rem 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .error-list li {
+        padding: 0.5rem 0;
+        font-size: 0.875rem;
+        line-height: 1.6;
+        color: var(--muted);
+      }
+      .error-list li + li {
+        border-top: 1px solid var(--line);
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        background: var(--paper);
+      }
+      .footer-inner {
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: 1.25rem 1.5rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+      .footer-inner a {
+        color: var(--accent);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .footer-inner a:hover {
+        color: var(--accent-deep);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      @media (max-width: 640px) {
+        h1 {
+          font-size: 1.75rem;
+        }
+        section {
+          padding: 1.25rem;
+        }
+        main {
+          padding-top: 2rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="header-inner">
+        <a class="brand" href="/">
+          <img src="/brand/icon-192.png" alt="" width="192" height="192" />
+          Chatsuki
+        </a>
+        <a class="header-home" href="/">Back to site</a>
+      </div>
+    </header>
+    <main>
+      <p class="eyebrow">Developers</p>
+      <h1>Connect your own AI agent to Chatsuki</h1>
+      <p class="lede">
+        The Chatsuki Agent API lets your own AI agent work with your
+        business's Chatsuki data. It can read your availability,
+        bookings, orders, and leads, and create booking requests for
+        your customers. Every API key belongs to exactly one business,
+        and the API only ever returns that business's data.
+      </p>
+      <p class="lede">
+        Base URL: <code>https://chatsuki.vercel.app</code>. All requests
+        and responses are JSON.
+      </p>
+
+      <section aria-labelledby="key-title">
+        <h2 id="key-title">Getting a key</h2>
+        <p>
+          Keys are issued by the Chatsuki team on request. There is no
+          self-serve key page yet: tell the team you want agent access
+          for your business, and they will set it up with you.
+        </p>
+        <p>
+          Each key is <strong>generated</strong> by a secure random
+          generator, at 32 or more random characters. Keys are never
+          chosen by hand. Chatsuki stores only a hash of your key, and
+          the raw key is handed to you once, so keep it somewhere safe.
+          If a key is lost, the team revokes it and issues a new one;
+          revoking takes effect on the next request.
+        </p>
+      </section>
+
+      <section aria-labelledby="auth-title">
+        <h2 id="auth-title">Authentication</h2>
+        <p>Send your key on every request, as a Bearer token:</p>
+        <pre><code>Authorization: Bearer &lt;your key&gt;</code></pre>
+        <p>
+          A request with a missing, unknown, or revoked key gets a
+          <code>401</code> response on every endpoint. Each key can
+          make up to 60 requests per minute; past that, the API
+          answers <code>429</code> until the minute resets. Every
+          authenticated call is recorded in an audit log.
+        </p>
+      </section>
+
+      <section aria-labelledby="endpoints-title">
+        <h2 id="endpoints-title">Endpoints</h2>
+        <ul class="endpoint-list">
+          <li>
+            <span class="endpoint-path">GET /api/agent/availability</span>
+            <p class="endpoint-desc">
+              Your opening hours and timezone, plus your upcoming
+              booked times (pending and confirmed bookings with a
+              scheduled time). Chatsuki bookings are requests you
+              confirm, so there is no fixed slot grid: use the booked
+              times to avoid asking for a time that is already taken.
+            </p>
+          </li>
+          <li>
+            <span class="endpoint-path">GET /api/agent/bookings</span>
+            <p class="endpoint-desc">
+              Your most recent bookings. Optional
+              <code>limit</code> query parameter: an integer from 1
+              to 200, default 50.
+            </p>
+          </li>
+          <li>
+            <span class="endpoint-path">POST /api/agent/bookings</span>
+            <p class="endpoint-desc">
+              Create a booking request for your business. It lands as
+              pending; you confirm the time. The fields
+              <code>name</code>, <code>contact</code>,
+              <code>service</code>, and <code>preferred</code> (the
+              customer's preferred schedule, in words or as a date and
+              time) are required. <code>partySize</code> (an integer
+              from 1 to 200) and <code>notes</code> are optional.
+            </p>
+          </li>
+          <li>
+            <span class="endpoint-path">GET /api/agent/orders</span>
+            <p class="endpoint-desc">
+              Your most recent orders. Same <code>limit</code>
+              parameter as bookings.
+            </p>
+          </li>
+          <li>
+            <span class="endpoint-path">GET /api/agent/leads</span>
+            <p class="endpoint-desc">
+              The most recent leads linked to your business. Same
+              <code>limit</code> parameter as bookings. Leads collected
+              by the Chatsuki site widget belong to Chatsuki itself
+              and are never returned here.
+            </p>
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="examples-title">
+        <h2 id="examples-title">Examples</h2>
+        <p>Read your availability:</p>
+        <pre><code>curl -s https://chatsuki.vercel.app/api/agent/availability \
+  -H "Authorization: Bearer &lt;your key&gt;"</code></pre>
+        <p>Create a booking request:</p>
+        <pre><code>curl -s -X POST https://chatsuki.vercel.app/api/agent/bookings \
+  -H "Authorization: Bearer &lt;your key&gt;" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Ana Santos",
+    "contact": "0917 000 0000",
+    "service": "Haircut",
+    "preferred": "2026-12-25 18:30",
+    "partySize": 2
+  }'</code></pre>
+        <p>
+          A successful create answers
+          <code>201 { "ok": true, "booking_id": "...", "status": "pending" }</code>.
+        </p>
+      </section>
+
+      <section aria-labelledby="mcp-title">
+        <h2 id="mcp-title">MCP connector</h2>
+        <p>
+          The same key also unlocks the Chatsuki MCP connector, a
+          remote MCP server (streamable HTTP, JSON-RPC) at
+          <code>https://chatsuki.vercel.app/api/agent/mcp</code>. It
+          offers the same five operations as tools:
+          <code>get_availability</code>, <code>list_bookings</code>,
+          <code>create_booking</code>, <code>list_orders</code>, and
+          <code>list_leads</code>.
+        </p>
+        <p>
+          If your AI tool supports remote MCP servers with a custom
+          Authorization header, connect it with a configuration like
+          this:
+        </p>
+        <pre><code>{
+  "mcpServers": {
+    "chatsuki": {
+      "url": "https://chatsuki.vercel.app/api/agent/mcp",
+      "headers": {
+        "Authorization": "Bearer &lt;your key&gt;"
+      }
+    }
+  }
+}</code></pre>
+        <p>
+          Without the key, the MCP endpoint answers 401 like every
+          other path. There is no way to list or call tools without
+          one.
+        </p>
+      </section>
+
+      <section aria-labelledby="errors-title">
+        <h2 id="errors-title">Errors</h2>
+        <ul class="error-list">
+          <li><code>400 invalid_booking</code>: a booking field failed validation; the response names the field.</li>
+          <li><code>400 business_mismatch</code>: the booking body named a different business than the key's.</li>
+          <li><code>400 invalid_request</code>: the limit parameter was not an integer from 1 to 200.</li>
+          <li><code>400 payload_too_large</code>: the request body was too large.</li>
+          <li><code>401 unauthorized</code>: missing, unknown, or revoked key.</li>
+          <li><code>404 not_found</code>: no such path under /api/agent.</li>
+          <li><code>405 method_not_allowed</code>: the path exists, but not for that method.</li>
+          <li><code>429 rate_limited</code>: over 60 requests in a minute for this key.</li>
+          <li><code>502 upstream_unavailable</code>: the data store did not answer; retry later.</li>
+        </ul>
+      </section>
+    </main>
+    <footer>
+      <div class="footer-inner">
+        <span>Chatsuki, a Messenger front desk for Philippine local businesses.</span>
+        <a href="/">Back to site</a>
+      </div>
+    </footer>
+  </body>
+</html>

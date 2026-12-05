@@ -56,11 +56,11 @@ test('GT-320: no rewrite sends unknown paths to the SPA entry (no soft 404 catch
   );
 });
 
-test('GT-320: the only rewrites are the two desk routes', () => {
+test('GT-320: the only rewrites are the desk routes and the developers route', () => {
   assert.deepEqual(
     rewrites.map((rule) => `${rule.source} -> ${rule.destination}`).sort(),
-    ['/desk -> /desk.html', '/desk/:id -> /desk.html'],
-    'the desk page and desk links are real routes and their rewrites must stay exactly as they are',
+    ['/desk -> /desk.html', '/desk/:id -> /desk.html', '/developers -> /developers.html'],
+    'the desk page, desk links, and developers page are real routes and their rewrites must stay exactly as they are (GT-328 added the developers route and revisited this pin with it, as the GT-320 note requires)',
   );
 });
 
@@ -78,7 +78,7 @@ test('GT-320: the security headers stay configured for all routes', () => {
 });
 
 test('GT-320: the real entry files the router depends on still exist', () => {
-  for (const path of ['index.html', 'public/desk.html', 'public/404.html']) {
+  for (const path of ['index.html', 'public/desk.html', 'public/404.html', 'public/developers.html']) {
     assert.ok(existsSync(join(repoRoot, path)), `${path} must exist`);
   }
 });
@@ -92,6 +92,48 @@ test('GT-320: the static 404 page is branded, links home, and carries no em dash
   );
   assert.ok(notFound.includes('href="/"'), 'the 404 page must link back to the home page');
   assert.equal(notFound.includes('—'), false, 'no em dash character anywhere');
+});
+
+test('GT-328: the developers page presents the Agent API and MCP connector, with no em dash and no pricing claim', () => {
+  const page = readRepoFile('public/developers.html');
+  assert.ok(page.includes('Chatsuki'), 'the developers page must carry the Chatsuki brand');
+  for (const endpoint of [
+    'GET /api/agent/availability',
+    'GET /api/agent/bookings',
+    'POST /api/agent/bookings',
+    'GET /api/agent/orders',
+    'GET /api/agent/leads',
+    'https://chatsuki.vercel.app/api/agent/mcp',
+    'get_availability',
+    'create_booking',
+    'Authorization: Bearer',
+  ]) {
+    assert.ok(page.includes(endpoint), `the developers page must name ${endpoint}`);
+  }
+  assert.equal(page.includes('—'), false, 'no em dash character anywhere');
+  /* The owner has not decided whether the Agent API is included in
+     a setup price or an add-on, so the page must make no pricing
+     claim about it at all. */
+  for (const claim of ['included in the', 'free API', '₱', 'add-on price']) {
+    assert.equal(
+      page.includes(claim),
+      false,
+      `the developers page must not carry the pricing claim fragment "${claim}"`,
+    );
+  }
+});
+
+test('GT-328: the landing footer and the client dashboard both link to the developers page', () => {
+  const landing = readRepoFile('src/components/StillSpaceLanding.tsx');
+  assert.ok(
+    landing.includes('href="/developers"'),
+    'the landing footer must link to /developers',
+  );
+  const dashboard = readRepoFile('src/components/dashboard/RealDashboard.tsx');
+  assert.ok(
+    dashboard.includes('href="/developers"'),
+    'the dashboard Agent API panel must link to /developers',
+  );
 });
 
 test('GT-320: the app still knows only the root as a page path (login and dashboard are state views)', () => {

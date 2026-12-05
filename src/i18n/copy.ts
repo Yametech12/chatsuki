@@ -296,6 +296,11 @@ export interface SiteCopy {
         slugSaveError: string;
         slugSavedNote: string;
       };
+      agentApi: {
+        heading: string;
+        body: string;
+        linkLabel: string;
+      };
       deposit: {
         heading: string;
         body: string;
@@ -709,6 +714,11 @@ export const EN_COPY: SiteCopy = {
         slugTakenError: 'That desk name is already taken. Please pick another one.',
         slugSaveError: 'We could not save the desk name just now. Please try again.',
         slugSavedNote: 'Saved. Your desk link above now uses this name; the old link keeps working too.',
+      },
+      agentApi: {
+        heading: 'Agent API and MCP',
+        body: "Have your own AI agent? With a key from the Chatsuki team, it can read your availability, bookings, orders, and leads, and create booking requests, through the Agent API or the MCP connector. The key only ever sees your business's data.",
+        linkLabel: 'Read the developer guide',
       },
       deposit: {
         heading: 'Your pilot deposit',
