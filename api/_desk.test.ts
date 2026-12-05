@@ -983,17 +983,18 @@ describe('GT-292 Phase A: booking partySize', () => {
 
   it('the desk page carries the optional party size field and sends it as a number', () => {
     const html = readFileSync(join(repoRoot, 'public/desk.html'), 'utf8');
+    const js = readFileSync(join(repoRoot, 'public/desk.js'), 'utf8');
     assert.ok(html.includes('Party size or quantity (optional)'));
     assert.ok(html.includes('id="booking-party-size"'));
-    assert.ok(html.includes('booking.partySize = partySizeValue'));
+    assert.ok(js.includes('booking.partySize = partySizeValue'));
     assert.ok(html.includes('it does not reserve a'));
     assert.ok(!html.includes('\u2014'));
   });
 
   it('GT-302: the desk page session cap matches the server (30th message is sent)', () => {
-    const html = readFileSync(join(repoRoot, 'public/desk.html'), 'utf8');
-    assert.ok(html.includes('if (userCount > SESSION_USER_CAP)'));
-    assert.ok(!html.includes('if (userCount >= SESSION_USER_CAP)'));
+    const js = readFileSync(join(repoRoot, 'public/desk.js'), 'utf8');
+    assert.ok(js.includes('if (userCount > SESSION_USER_CAP)'));
+    assert.ok(!js.includes('if (userCount >= SESSION_USER_CAP)'));
   });
 });
 
