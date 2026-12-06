@@ -199,6 +199,7 @@ export interface SiteCopy {
         bookings: string;
         priceSheet: string;
         connections: string;
+        agentAccess: string;
       };
       wireCounterSuffix: string;
       confirmReasonPrefix: string;
@@ -301,6 +302,27 @@ export interface SiteCopy {
         heading: string;
         body: string;
         linkLabel: string;
+        keysHeading: string;
+        keysEmpty: string;
+        labelLabel: string;
+        labelPlaceholder: string;
+        createBtn: string;
+        createdHeading: string;
+        createdWarning: string;
+        copyLabel: string;
+        copiedLabel: string;
+        doneBtn: string;
+        createdLabel: string;
+        lastUsedLabel: string;
+        neverUsedLabel: string;
+        statusActiveLabel: string;
+        statusRevokedLabel: string;
+        revokeBtn: string;
+        revokeConfirmBtn: string;
+        cancelBtn: string;
+        untitledKeyLabel: string;
+        mcpHeading: string;
+        mcpBody: string;
       };
       deposit: {
         heading: string;
@@ -614,6 +636,7 @@ export const EN_COPY: SiteCopy = {
         bookings: 'Bookings',
         priceSheet: 'Price sheet',
         connections: 'Connections',
+        agentAccess: 'AI Agent Access',
       },
       wireCounterSuffix: 'OF 3 CONNECTED',
       confirmReasonPrefix: 'Enables at 3 of 3 connected. Connect ',
@@ -719,8 +742,31 @@ export const EN_COPY: SiteCopy = {
       },
       agentApi: {
         heading: 'Agent API and MCP',
-        body: "Have your own AI agent? With a key from the Chatsuki team, it can read your availability, bookings, orders, and leads, and create booking requests, through the Agent API or the MCP connector. The key only ever sees your business's data.",
+        body: "Have your own AI agent? Create a key for it in the AI Agent Access tab, and it can read your availability, bookings, orders, and leads, and create booking requests, through the Agent API or the MCP connector. The key only ever sees your business's data.",
         linkLabel: 'Read the developer guide',
+        keysHeading: 'Your keys',
+        keysEmpty: 'No keys yet. Create one below to let your AI agent connect.',
+        labelLabel: 'Key label (optional)',
+        labelPlaceholder: 'e.g. My booking agent',
+        createBtn: 'Create key',
+        createdHeading: 'Your new key',
+        createdWarning:
+          'Copy this key now and keep it somewhere safe. It is shown only this once and cannot be shown again. If you lose it, revoke it here and create a new one.',
+        copyLabel: 'Copy key',
+        copiedLabel: 'Copied',
+        doneBtn: 'Done',
+        createdLabel: 'Created',
+        lastUsedLabel: 'Last used',
+        neverUsedLabel: 'Never used',
+        statusActiveLabel: 'Active',
+        statusRevokedLabel: 'Revoked',
+        revokeBtn: 'Revoke',
+        revokeConfirmBtn: 'Confirm revoke',
+        cancelBtn: 'Cancel',
+        untitledKeyLabel: 'Untitled key',
+        mcpHeading: 'Connect with MCP',
+        mcpBody:
+          'The same key also unlocks the Chatsuki MCP connector. If your AI tool supports remote MCP servers with a custom Authorization header, connect it with a configuration like this, pasting your key where the placeholder is:',
       },
       deposit: {
         heading: 'Your pilot deposit',

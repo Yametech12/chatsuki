@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
-import { Bot, CalendarCheck, Cable, CheckCircle2, LogOut, ReceiptText, Sparkles } from 'lucide-react';
+import { Bot, CalendarCheck, Cable, CheckCircle2, KeyRound, LogOut, ReceiptText, Sparkles } from 'lucide-react';
 import type { LoginPlan, SiteCopy } from '../../i18n/copy';
 import type { BookingStatus } from '../../lib/data';
 
@@ -13,7 +13,7 @@ import type { BookingStatus } from '../../lib/data';
 */
 
 export type DashCopy = SiteCopy['dashboard'];
-export type DashboardView = 'bookings' | 'sheet' | 'connections' | 'testbot';
+export type DashboardView = 'bookings' | 'sheet' | 'connections' | 'testbot' | 'agentAccess';
 
 /* The one breakpoint: at 1280 CSS px and above the dashboard is the
    three-zone desk; below it, the three-tab pattern. */
@@ -473,7 +473,10 @@ export function StatusStamp({ status, label }: { status: BookingStatus; label: s
 /* GT-296: the testbot item is real-mode only. DemoWorkbench has no
    business id, no Supabase client, and no /api/desk caller, so it has
    no sandbox to point the tab at; RailNav and TabBar exclude the item
-   unless showTestBot is passed, which only RealDashboard does. */
+   unless showTestBot is passed, which only RealDashboard does.
+   GT-331: the agentAccess item is gated the same way, behind
+   showAgentAccess: the AI Agent Access section administers real API
+   keys for a real business, which demo mode does not have. */
 const NAV_ITEMS: Array<{
   view: DashboardView;
   label: (copy: DashCopy) => string;
@@ -483,7 +486,16 @@ const NAV_ITEMS: Array<{
   { view: 'sheet', label: (copy) => copy.real.nav.priceSheet, Icon: ReceiptText },
   { view: 'testbot', label: (copy) => copy.real.sandbox.title, Icon: Bot },
   { view: 'connections', label: (copy) => copy.real.nav.connections, Icon: Cable },
+  { view: 'agentAccess', label: (copy) => copy.real.nav.agentAccess, Icon: KeyRound },
 ];
+
+function visibleNavItems(showTestBot: boolean, showAgentAccess: boolean) {
+  return NAV_ITEMS.filter(
+    (item) =>
+      (item.view !== 'testbot' || showTestBot) &&
+      (item.view !== 'agentAccess' || showAgentAccess),
+  );
+}
 
 export function RailNav({
   copy,
@@ -494,6 +506,7 @@ export function RailNav({
   userEmail,
   onLogout,
   showTestBot = false,
+  showAgentAccess = false,
 }: {
   copy: DashCopy;
   view: DashboardView;
@@ -504,8 +517,10 @@ export function RailNav({
   onLogout: () => void;
   /* GT-296: real-mode only; see the NAV_ITEMS note above. */
   showTestBot?: boolean;
+  /* GT-331: real-mode only; see the NAV_ITEMS note above. */
+  showAgentAccess?: boolean;
 }) {
-  const navItems = showTestBot ? NAV_ITEMS : NAV_ITEMS.filter((item) => item.view !== 'testbot');
+  const navItems = visibleNavItems(showTestBot, showAgentAccess);
   return (
     <aside className="sticky top-6 hidden max-h-[calc(100vh-3rem)] w-[232px] shrink-0 flex-col self-start min-[1280px]:flex">
       <div className="flex items-center gap-2.5">
@@ -570,20 +585,29 @@ export function TabBar({
   view,
   onViewChange,
   showTestBot = false,
+  showAgentAccess = false,
 }: {
   copy: DashCopy;
   view: DashboardView;
   onViewChange: (view: DashboardView) => void;
   /* GT-296: real-mode only; see the NAV_ITEMS note above. */
   showTestBot?: boolean;
+  /* GT-331: real-mode only; see the NAV_ITEMS note above. */
+  showAgentAccess?: boolean;
 }) {
-  const navItems = showTestBot ? NAV_ITEMS : NAV_ITEMS.filter((item) => item.view !== 'testbot');
+  const navItems = visibleNavItems(showTestBot, showAgentAccess);
+  const gridClass =
+    navItems.length >= 5
+      ? 'grid grid-cols-5'
+      : navItems.length === 4
+        ? 'grid grid-cols-4'
+        : 'grid grid-cols-3';
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card min-[1280px]:hidden"
       aria-label={copy.heading}
     >
-      <div className={showTestBot ? 'grid grid-cols-4' : 'grid grid-cols-3'}>
+      <div className={gridClass}>
         {navItems.map(({ view: itemView, label, Icon }) => {
           const active = view === itemView;
           return (

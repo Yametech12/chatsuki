@@ -58,6 +58,12 @@ import {
 } from '../../lib/dashboardModel';
 import { formatPhpPrice } from '../../utils/demoBot';
 import { confirmPilotViaApi } from '../../lib/pilotConfirm';
+import {
+  createAgentKey,
+  listAgentKeys,
+  revokeAgentKey,
+  type AgentApiKeyRow,
+} from '../../lib/agentKeys';
 import { deskUrlFor, isValidDeskSlug, suggestDeskSlug } from '../../lib/deskSlug';
 import {
   ConfirmPilotPanel,
@@ -100,7 +106,13 @@ const smallBtnClass =
   'min-h-[44px] rounded-md border border-line bg-card px-3 py-2 text-xs font-semibold text-ink hover:border-accent/60 active:scale-[0.98] transition-[border-color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 disabled:cursor-not-allowed';
 const panelClass = 'border border-line bg-card p-5 sm:p-6';
 
-type SectionKind = 'profile' | 'connections' | 'priceSheet' | 'bookings' | 'pipeline';
+type SectionKind =
+  | 'profile'
+  | 'connections'
+  | 'priceSheet'
+  | 'bookings'
+  | 'pipeline'
+  | 'agentAccess';
 
 /*
   GT-292 Phase A: loading now renders the section skeleton that
@@ -131,6 +143,8 @@ function SectionStatus({
         return <RegisterSkeleton />;
       case 'pipeline':
         return <PipelineSkeleton />;
+      case 'agentAccess':
+        return <PriceSheetSkeleton />;
     }
   }
   if (state === 'error') {
@@ -633,6 +647,12 @@ function RealWorkbench({
     />
   );
 
+  /* GT-331: the AI Agent Access view: the owner's own Agent API
+     keys and the MCP connect details. */
+  const agentAccessView = (
+    <AgentAccessSection copy={copy} client={client} businessId={business.id} />
+  );
+
   const bookingsView = (
     <div className="space-y-10">
       <DeskLinkPanel copy={copy} client={client} business={business} />
@@ -655,11 +675,15 @@ function RealWorkbench({
       sheetView
     ) : view === 'testbot' ? (
       testbotView
+    ) : view === 'agentAccess' ? (
+      agentAccessView
     ) : (
       bookingsView
     )
   ) : view === 'connections' ? (
     connectionsView
+  ) : view === 'agentAccess' ? (
+    agentAccessView
   ) : view === 'testbot' ? (
     testbotView
   ) : view === 'sheet' ? (
@@ -695,6 +719,7 @@ function RealWorkbench({
             userEmail={userEmail}
             onLogout={onLogout}
             showTestBot
+            showAgentAccess
           />
         )}
         <div className="min-w-0 flex-1">
@@ -719,7 +744,7 @@ function RealWorkbench({
           </aside>
         )}
       </div>
-      <TabBar copy={copy} view={view} onViewChange={onViewChange} showTestBot />
+      <TabBar copy={copy} view={view} onViewChange={onViewChange} showTestBot showAgentAccess />
     </div>
   );
 }
@@ -1697,10 +1722,11 @@ function DeskLinkPanel({
 }
 
 /*
-  GT-328: the Agent API panel. A small signpost, not a console: it
-  names the Agent API and the MCP connector and links to the public
-  Developers page. Keys stay operator-issued (the v1 model in
-  docs/agent-api.md), so there is deliberately no key UI here.
+  GT-328: the Agent API panel. A small signpost: it names the Agent
+  API and the MCP connector and links to the public Developers page.
+  GT-331: key management itself now lives in the AI Agent Access
+  section below (AgentAccessSection); this signpost stays as the
+  short introduction beside the other setup panels.
 */
 function AgentApiPanel({ copy }: { copy: DashCopy }) {
   const agentCopy = copy.real.agentApi;
@@ -1715,6 +1741,271 @@ function AgentApiPanel({ copy }: { copy: DashCopy }) {
         {agentCopy.linkLabel}
       </a>
     </section>
+  );
+}
+
+/*
+  GT-331: the AI Agent Access section. The signed-in owner creates
+  and revokes Agent API keys for their own business here
+  (src/lib/agentKeys.ts, scoped by database/022). A created key's
+  raw value exists in this component's state only until the owner
+  dismisses it: it is rendered once, in a read-only field with a
+  copy button, next to the warning that it will not be shown again.
+  The MCP block reuses the exact server URL and configuration shape
+  published on the Developers page (public/developers.html), with
+  the placeholder where the owner pastes their key.
+*/
+const MCP_CONFIG_SNIPPET = `{
+  "mcpServers": {
+    "chatsuki": {
+      "url": "https://chatsuki.vercel.app/api/agent/mcp",
+      "headers": {
+        "Authorization": "Bearer <your key>"
+      }
+    }
+  }
+}`;
+
+function AgentAccessSection({
+  copy,
+  client,
+  businessId,
+}: {
+  copy: DashCopy;
+  client: SupabaseClient;
+  businessId: string;
+}) {
+  const [state, setState] = useState<LoadState>('loading');
+  const [keys, setKeys] = useState<AgentApiKeyRow[]>([]);
+  const [labelInput, setLabelInput] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [rawKey, setRawKey] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState(false);
+  const agentCopy = copy.real.agentApi;
+  const guardRef = useRef<GenerationGuard | null>(null);
+  if (!guardRef.current) guardRef.current = createGenerationGuard();
+
+  const load = useCallback(async () => {
+    const guard = guardRef.current as GenerationGuard;
+    const token = guard.begin();
+    setState('loading');
+    try {
+      const rows = await withTimeout(listAgentKeys(client, businessId));
+      if (!guard.isLatest(token)) return;
+      setKeys(rows);
+      setState('ready');
+    } catch {
+      if (guard.isLatest(token)) setState('error');
+    }
+  }, [client, businessId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    const guard = guardRef.current as GenerationGuard;
+    return () => guard.invalidate();
+  }, []);
+
+  const handleCreate = async () => {
+    if (creating) return;
+    setCreating(true);
+    setActionError(false);
+    setRawKey(null);
+    setCopied(false);
+    try {
+      const created = await withTimeout(
+        createAgentKey(client, businessId, labelInput.trim() || null),
+      );
+      setKeys((rows) => [created.key, ...rows]);
+      setRawKey(created.rawKey);
+      setLabelInput('');
+    } catch {
+      setActionError(true);
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleCopyRawKey = async () => {
+    if (!rawKey) return;
+    try {
+      await navigator.clipboard.writeText(rawKey);
+      setCopied(true);
+    } catch {
+      // Clipboard can be unavailable in restricted contexts; the key
+      // itself stays visible in the read-only field either way.
+      setCopied(false);
+    }
+  };
+
+  const handleRevoke = async (key: AgentApiKeyRow) => {
+    if (busyId) return;
+    setBusyId(key.id);
+    setActionError(false);
+    try {
+      const updated = await withTimeout(revokeAgentKey(client, key.id));
+      setKeys((rows) => rows.map((row) => (row.id === updated.id ? updated : row)));
+      setConfirmRevokeId(null);
+    } catch {
+      setActionError(true);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <section aria-label={agentCopy.keysHeading} className={panelClass}>
+        <h2 className="text-lg font-semibold text-ink">{agentCopy.keysHeading}</h2>
+        <SectionStatus
+          state={state}
+          copy={copy}
+          onRetry={() => void load()}
+          section="agentAccess"
+        />
+        <ActionErrorBanner show={actionError} copy={copy} />
+        {state === 'ready' && (
+          <div className="mt-2">
+            {keys.length === 0 && (
+              <p className="py-3 text-sm text-muted">{agentCopy.keysEmpty}</p>
+            )}
+            {keys.map((key) => {
+              const revoked = key.revoked_at !== null;
+              return (
+                <div key={key.id} className="border-t border-line py-4 first:border-t-0">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-ink">
+                        {key.label ?? agentCopy.untitledKeyLabel} ·{' '}
+                        {revoked ? agentCopy.statusRevokedLabel : agentCopy.statusActiveLabel}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {agentCopy.createdLabel} · {formatScheduledFor(key.created_at)}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {agentCopy.lastUsedLabel} ·{' '}
+                        {key.last_used_at
+                          ? formatScheduledFor(key.last_used_at)
+                          : agentCopy.neverUsedLabel}
+                      </p>
+                    </div>
+                    {!revoked &&
+                      (confirmRevokeId === key.id ? (
+                        <div className="flex shrink-0 flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void handleRevoke(key)}
+                            disabled={busyId === key.id}
+                            className={smallBtnClass}
+                          >
+                            {agentCopy.revokeConfirmBtn}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmRevokeId(null)}
+                            disabled={busyId === key.id}
+                            className={smallBtnClass}
+                          >
+                            {agentCopy.cancelBtn}
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmRevokeId(key.id)}
+                          disabled={busyId === key.id}
+                          className={`${smallBtnClass} shrink-0`}
+                        >
+                          {agentCopy.revokeBtn}
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              );
+            })}
+
+            <div className="mt-5">
+              <label htmlFor="agent-key-label-input" className={labelClass}>
+                {agentCopy.labelLabel}
+              </label>
+              <input
+                id="agent-key-label-input"
+                type="text"
+                value={labelInput}
+                onChange={(e) => setLabelInput(e.target.value)}
+                placeholder={agentCopy.labelPlaceholder}
+                className={inputClass}
+              />
+            </div>
+            <div className="mt-2">
+              <button
+                type="button"
+                onClick={() => void handleCreate()}
+                disabled={creating}
+                className={smallBtnClass}
+              >
+                {agentCopy.createBtn}
+              </button>
+            </div>
+
+            {rawKey && (
+              <div className="mt-5 border border-line bg-canvas p-4">
+                <h3 className="text-sm font-semibold text-ink">{agentCopy.createdHeading}</h3>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={rawKey}
+                    aria-label={agentCopy.createdHeading}
+                    onFocus={(e) => e.target.select()}
+                    className="min-h-[44px] min-w-0 flex-1 rounded-md border border-line bg-card px-3 py-2 font-mono text-sm text-ink focus:border-accent focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyRawKey()}
+                    className={smallBtnClass}
+                  >
+                    {copied ? agentCopy.copiedLabel : agentCopy.copyLabel}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRawKey(null);
+                      setCopied(false);
+                    }}
+                    className={smallBtnClass}
+                  >
+                    {agentCopy.doneBtn}
+                  </button>
+                </div>
+                <p role="alert" className="mt-2 text-sm text-accent">
+                  {agentCopy.createdWarning}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      <section aria-label={agentCopy.mcpHeading} className={panelClass}>
+        <h2 className="text-lg font-semibold text-ink">{agentCopy.mcpHeading}</h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted">{agentCopy.mcpBody}</p>
+        <pre className="mt-3 overflow-x-auto rounded-md border border-line bg-canvas p-3 font-mono text-xs leading-relaxed text-ink">
+          {MCP_CONFIG_SNIPPET}
+        </pre>
+        <a
+          href="/developers"
+          className={`${ghostBtnClass} mt-4 inline-flex items-center`}
+        >
+          {agentCopy.linkLabel}
+        </a>
+      </section>
+    </div>
   );
 }
 

@@ -231,7 +231,7 @@ test('Back to site arrows slide on group hover in dashboard and login', () => {
 test('GT-296: workbench declares the testbot view with the sandbox title as its nav label', () => {
   const workbench = readRepoFile('src/components/dashboard/workbench.tsx');
   assert.ok(
-    workbench.includes("export type DashboardView = 'bookings' | 'sheet' | 'connections' | 'testbot'"),
+    workbench.includes("export type DashboardView = 'bookings' | 'sheet' | 'connections' | 'testbot' | 'agentAccess'"),
     'DashboardView does not declare the testbot view',
   );
   assert.ok(
