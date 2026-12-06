@@ -91,6 +91,9 @@ const strings: Record<'en', Record<string, string>> = {
     pilotGet5: 'Free web desk included for browser chats and bookings',
     priceDesc2: `Pay the deposit now to hold your pilot slot. The remaining ${formatPeso(PILOT_BALANCE_PHP)} is due only at the live walkthrough, once you have seen the bot replying on your Page.`,
     priceDesc3: 'Page connected, hours, prices, and bookings loaded, dashboard ready, paid once in full.',
+    storyPilot: 'For a café, salon, or shop answering its first month of Messenger by hand.',
+    storyDeposit: 'For a business that wants its pilot slot held while it gathers its price list.',
+    storyRegular: 'For a business past the pilot price, or one that never needed it.',
     priceCta1: `Start the ${formatPeso(PILOT_PRICE_PHP)} pilot`, priceCta2: 'Reserve my slot', priceCta3: 'Book regular setup',
     faqHead: 'Frequently asked questions',
     faqSub: 'Short answers on what Chatsuki is, what it costs, and how to start.',
@@ -516,8 +519,10 @@ export function StillSpaceLanding({
             <div className="cards">
               <div className="card featured">
                 <h3>Pilot</h3>
+                <span className="hero-desk-tag">Most popular</span>
                 <p className="price-figure">{formatPeso(PILOT_PRICE_PHP)}</p>
                 <p className="price-kind">one-time</p>
+                <p>{t.storyPilot}</p>
                 <p>{t.priceDesc1}</p>
                 <ul className="price-list">
                   <li>{t.pilotGet1}</li>
@@ -534,6 +539,7 @@ export function StillSpaceLanding({
                 <h3>Deposit</h3>
                 <p className="price-figure">{formatPeso(PILOT_DEPOSIT_PHP)}</p>
                 <p className="price-kind">deposit</p>
+                <p>{t.storyDeposit}</p>
                 <p>{t.priceDesc2}</p>
                 <button className="btn btn-outline" type="button" onClick={() => onStartPilot('deposit')}>
                   {t.priceCta2}
@@ -543,6 +549,7 @@ export function StillSpaceLanding({
                 <h3>Regular setup</h3>
                 <p className="price-figure">{formatPeso(REGULAR_PRICE_PHP)}</p>
                 <p className="price-kind">one-time</p>
+                <p>{t.storyRegular}</p>
                 <p>{t.priceDesc3}</p>
                 <button className="btn btn-outline" type="button" onClick={() => onStartPilot('regular')}>
                   {t.priceCta3}
