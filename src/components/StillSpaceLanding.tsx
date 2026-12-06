@@ -148,7 +148,7 @@ export function StillSpaceLanding({
   /* Mission 12 improvement 1: the demo composer. The visitor's own
      words join the scripted exchange, answered by the same siteBot
      path the widget uses (answerQuestion), scoped to the Kape Kalma
-     demo sheet. The reply keeps the scripted 1,800 ms beat. */
+     demo sheet. The reply keeps the scripted 1800 ms beat. */
   const [demoInput, setDemoInput] = useState('');
   const [demoExchanges, setDemoExchanges] = useState<
     Array<{ id: number; question: string; answer: string }>
