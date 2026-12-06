@@ -220,6 +220,10 @@
     opacity: 1;
     color: var(--seal);
   }
+/* Mission 12 improvement 5: the phone menu and its button. Both are
+   hidden above 640px; the nav-links row above is the desktop menu. */
+.ss .mobile-nav { display: none; }
+.ss .nav-menu-btn { display: none; }
 /* GT-275: the nav links' animated underline is removed (owner's
    decorative-line ban). Hover keeps the icon color shift. */
 .ss .nav-toggles {
@@ -665,6 +669,19 @@
      each at the 44px floor. */
   .ss .nav-inner { flex-wrap: nowrap; row-gap: 0; gap: 8px; }
   .ss .nav-links { display: none; }
+  /* Mission 12 improvement 5: the phone menu. The button joins the
+     single 65px row; the nav opens as a full-width column under the
+     bar. With five items in the row the wordmark text steps out
+     first (the GT-277 step-out precedent), never the Menu button. */
+  .ss .nav-menu-btn { display: inline-flex; min-height: 44px; }
+  .ss header .wordmark-text { display: none; }
+  .ss .mobile-nav { display: flex; flex-direction: column; padding-top: 8px; padding-bottom: 8px; }
+  .ss .mobile-nav[hidden] { display: none; }
+  .ss .mobile-nav a {
+      display: flex; align-items: center; min-height: 44px;
+      font-family: var(--font-label); font-size: 15px; font-weight: 500; color: var(--ink);
+    }
+  .ss .mobile-nav a:hover { color: var(--seal); }
   /* The row is sized to the 375px rail in both languages: the
      wordmark steps down, the CTA drops its arrow (the label stays
      whole), and the paddings tighten. Measured fit is in the

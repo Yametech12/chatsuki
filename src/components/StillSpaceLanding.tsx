@@ -150,6 +150,9 @@ export function StillSpaceLanding({
   >([]);
   const demoExchangeId = useRef(0);
 
+  /* Mission 12 improvement 5: the phone menu. */
+  const [menuOpen, setMenuOpen] = useState(false);
+
   const handleDemoSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const question = demoInput.trim();
@@ -279,6 +282,17 @@ export function StillSpaceLanding({
             {/* GT-277: Log in stays in the bar at every width
                 (owner order); on phones it shares the single row
                 with the brand tile and the demo CTA. */}
+            {/* Mission 12 improvement 5: the phone menu button, before
+                the Log in pill. Visible only at 640px and below. */}
+            <button
+              className="toggle-btn utility-pill nav-menu-btn"
+              type="button"
+              aria-expanded={menuOpen}
+              aria-controls="mobile-nav"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              Menu
+            </button>
             <button
               className="toggle-btn utility-pill pill-login"
               type="button"
@@ -312,6 +326,22 @@ export function StillSpaceLanding({
               />
             </a>
           </div>
+          {/* Mission 12 improvement 5: the phone menu, directly under
+              the nav bar. Tapping any link closes it. */}
+          <nav id="mobile-nav" className="mobile-nav wrap" aria-label="Sections" hidden={!menuOpen}>
+            <a href="#how" onClick={() => setMenuOpen(false)}>
+              {t.navHow}
+            </a>
+            <a href="#demo" onClick={() => setMenuOpen(false)}>
+              {t.navDemo}
+            </a>
+            <a href="#pricing" onClick={() => setMenuOpen(false)}>
+              {t.navPricing}
+            </a>
+            <a href="#faq" onClick={() => setMenuOpen(false)}>
+              {t.navFaq}
+            </a>
+          </nav>
         </div>
       </header>
 
