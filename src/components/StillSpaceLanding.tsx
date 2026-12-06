@@ -1,4 +1,10 @@
-import { useEffect, useRef } from 'react';
+import {
+  Fragment,
+  type FormEvent,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   ArrowRight,
   Compass,
@@ -16,6 +22,7 @@ import {
   SUPPORT_EMAIL,
   formatPeso,
 } from '../lib/businessFacts';
+import { answerQuestion } from '../utils/siteBot';
 import '../still-space.css';
 
 /*
@@ -58,7 +65,9 @@ const strings: Record<'en', Record<string, string>> = {
     step2Title: 'Answer', step2b: "Hours, prices, and bookings, in English or Tagalog. It asks for the customer's name, mobile number, party size, and preferred schedule.",
     step3Title: 'Save the lead', step3b: 'Name, order, and booking, ready for you to follow up the same day.',
     demoHead: 'See a demo conversation',
-    demoSub: 'This is a scripted demo chat with Chatsuki, using our fictional demo café, Kape Kalma. A customer asks the hours, books a table, and Chatsuki saves the lead.',
+    demoSub: 'This demo chat starts scripted, using our fictional demo café, Kape Kalma. Type your own question below and the desk answers from the café price sheet.',
+    demoPlaceholder: 'Ask Kape Kalma something, try the hours, a price, or a booking',
+    demoSend: 'Send',
     chatHead: 'Kape Kalma · Messenger',
     demoTag: 'Demo',
     whoCustomer: 'Customer', whoChatsuki: 'Chatsuki',
@@ -130,6 +139,33 @@ export function StillSpaceLanding({
 }: StillSpaceLandingProps) {
   const t = strings.en;
   const rootRef = useRef<HTMLDivElement>(null);
+  /* Mission 12 improvement 1: the demo composer. The visitor's own
+     words join the scripted exchange, answered by the same siteBot
+     path the widget uses (answerQuestion), scoped to the Kape Kalma
+     demo sheet. The reply keeps the scripted 1,800 ms beat. */
+  const [demoInput, setDemoInput] = useState('');
+  const [demoExchanges, setDemoExchanges] = useState<
+    Array<{ id: number; question: string; answer: string }>
+  >([]);
+  const demoExchangeId = useRef(0);
+
+  const handleDemoSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const question = demoInput.trim();
+    if (!question) return;
+    const answer = answerQuestion(question, language).text;
+    const id = demoExchangeId.current + 1;
+    demoExchangeId.current = id;
+    setDemoExchanges((prev) => [...prev, { id, question, answer: '' }]);
+    setDemoInput('');
+    window.setTimeout(() => {
+      setDemoExchanges((prev) =>
+        prev.map((exchange) =>
+          exchange.id === id ? { ...exchange, answer } : exchange,
+        ),
+      );
+    }, 1800);
+  };
   /* GT-277: the Motion toggle is removed by owner order and the
      presentation is pinned to Calm. The calm class drives the
      existing still presentation (static hero exchange, no mascot
@@ -397,6 +433,32 @@ export function StillSpaceLanding({
                 </p>
                 <div className="bubble">{t.bubble6}</div>
               </div>
+              {demoExchanges.map((exchange) => (
+                <Fragment key={exchange.id}>
+                  <div className="chat-row customer typed">
+                    <p className="who">{t.whoCustomer}</p>
+                    <div className="bubble">{exchange.question}</div>
+                  </div>
+                  {exchange.answer ? (
+                    <div className="chat-row chatsuki typed">
+                      <p className="who">{t.whoChatsuki}</p>
+                      <div className="bubble">{exchange.answer}</div>
+                    </div>
+                  ) : null}
+                </Fragment>
+              ))}
+              <form className="chat-composer" onSubmit={handleDemoSubmit}>
+                <input
+                  type="text"
+                  value={demoInput}
+                  onChange={(event) => setDemoInput(event.target.value)}
+                  placeholder={t.demoPlaceholder}
+                  aria-label="Ask the demo desk a question"
+                />
+                <button className="btn btn-solid" type="submit">
+                  {t.demoSend}
+                </button>
+              </form>
               <p className="chat-caption">{t.chatCaption}</p>
             </div>
             <p className="lead-note">{t.leadNote}</p>
