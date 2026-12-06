@@ -383,7 +383,7 @@ export function StillSpaceLanding({
                 </div>
                 <div className="mascot-shadow" />
               </div>
-              <div className="hero-desk" aria-hidden="true">
+              <div className="hero-desk" role="group" aria-label="Demo exchange: a customer asks the hours, and Chatsuki answers">
                 <p className="hero-desk-label">
                   <span>{t.chatHead}</span>
                   <span className="hero-desk-tag">{t.demoTag}</span>
