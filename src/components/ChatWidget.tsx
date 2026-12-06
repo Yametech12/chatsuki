@@ -27,8 +27,10 @@ import {
   type OrderStep,
 } from '../utils/siteBot';
 import {
+  buildReplyTimingSample,
   CHAT_SESSION_CAP,
   getBotReply,
+  sendReplyTimingSample,
   type ChatTurn,
 } from '../utils/chatClient';
 import { deliverLead, canOfferOrder } from '../lib/leadDelivery';
@@ -320,6 +322,11 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
   const interactedRef = useRef(false);
+  // Improvement 17 (Mission 13, widget half): armed by sendText just
+  // before the live reply request goes out, read by the render effect
+  // below when the reply text lands. Null everywhere else, so the
+  // scripted demo, the lead flow, and the order flow are never sampled.
+  const pendingReplyTimingRef = useRef<{ t0: number } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   // GT-313: launcher drag state (null position = the default corner).
@@ -349,6 +356,24 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
       setMessages([{ role: 'bot', text: copy.greeting }]);
     }
   }, [copy.greeting]);
+
+  /*
+    Improvement 17 (Mission 13, widget half): t1 is performance.now()
+    when the first visible reply text renders. This effect runs after
+    React commits the messages render, so a bot message appended by
+    the live reply path is the render itself, not the request resolving
+    and not the typing dots appearing. Clearing the ref first keeps
+    one sample per reply even if the effect runs twice.
+  */
+  useEffect(() => {
+    const pending = pendingReplyTimingRef.current;
+    if (!pending) return;
+    const last = messages[messages.length - 1];
+    if (!last || last.role !== 'bot') return;
+    pendingReplyTimingRef.current = null;
+    const sample = buildReplyTimingSample(pending.t0, performance.now(), 'widget');
+    void sendReplyTimingSample(sample);
+  }, [messages]);
 
   // Greeting bubble: once per session. GT-243 timing fix: the bubble
   // no longer appears 1.2 seconds after load, where it landed on top of
@@ -713,6 +738,10 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
     }
 
     setSending(true);
+    // Improvement 17: t0 is performance.now() at send, just before
+    // the live reply request goes out. The render effect above takes
+    // t1 when the reply text renders.
+    pendingReplyTimingRef.current = { t0: performance.now() };
     const startedAt = Date.now();
     const { text: reply } = await getBotReply(history, language, undefined);
     if (!reducedMotion) {
