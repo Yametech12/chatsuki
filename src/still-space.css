@@ -548,6 +548,14 @@
    that the credit line below it is removed by owner order. */
 .ss .foot-signoff { text-align: center; margin-top: 48px; }
 .ss .foot-signoff p { font-family: var(--font-display); font-weight: 500; font-size: 22px; }
+/* Mission 12 improvement 3: the footer close frame, seal plus
+   wordmark, and the return link under the signoff. */
+.ss .foot-close { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 24px; }
+.ss .foot-close-seal { width: 56px; height: 56px; object-fit: contain; display: block; }
+.ss .foot-close-wordmark { font-family: var(--font-display); font-weight: 500; font-size: 28px; line-height: 1; letter-spacing: -0.015em; color: var(--ink); }
+.ss .foot-close-wordmark .dot { color: var(--seal); }
+.ss .foot-signoff a { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; font-size: 15px; transition: color 0.2s var(--ease-out); }
+.ss .foot-signoff a:hover { color: var(--seal); }
 @keyframes riseIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 /* Section headers reveal as a curtain: a named reveal system, not a
    fade-up. The clip opens downward while the header settles 10px.

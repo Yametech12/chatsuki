@@ -51,7 +51,7 @@ const strings: Record<'en', Record<string, string>> = {
     heroGloss: 'Answers in seconds, books the table, saves the lead.',
     heroNoteA: 'Pilot:', heroNoteB: 'one-time. No monthly fee.',
     secLabel1: 'Three steps', secLabel2: 'Demo', secLabel3: 'One-time', secLabel4: 'Questions',
-    footSignoff: 'Start with the pilot. One Page, one setup, paid once.',
+    footSignoff: 'Every message answered. Start with the pilot.',
     footProduct: 'Product', footDevelopers: 'Developers', footLegal: 'Legal',
     footSupport: 'Support', footFaq: 'FAQ', footEmail: SUPPORT_EMAIL,
     footBrand: 'A Messenger front desk for Philippine local businesses.',
@@ -621,8 +621,23 @@ export function StillSpaceLanding({
               </div>
             </div>
           </div>
+          {/* Mission 12 improvement 3: the closing frame, seal plus
+              wordmark, settling the page the way the header opens it. */}
+          <div className="foot-close">
+            <img
+              src={brandIconSrc}
+              alt=""
+              width={192}
+              height={192}
+              className="foot-close-seal"
+            />
+            <span className="foot-close-wordmark">
+              Chatsuki<span className="dot">.</span>
+            </span>
+          </div>
           <div className="foot-signoff">
             <p>{t.footSignoff}</p>
+            <a href="#top">Back to top</a>
           </div>
           {/* GT-277: the owner credit line is removed by owner order. */}
         </div>
