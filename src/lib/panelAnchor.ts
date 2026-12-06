@@ -8,11 +8,13 @@
   the live viewport size.
 
   The panel dimensions mirror the panel's own classes in
-  ChatWidget: below the sm breakpoint (640px) the panel is a
-  near-full-width sheet (left-3 right-3, so 12px margins) with
-  height min(600px, 82dvh); at sm and up it is 380px wide with
-  height min(560px, 78dvh). Keep these numbers in step with those
-  classes.
+  ChatWidget: below the sm breakpoint (640px) the docked panel is
+  a full-bleed bottom sheet (inset-x-0) with height
+  min(640px, 92dvh); when it is anchored after a drag it keeps
+  12px margins, so the anchored model below that breakpoint is
+  viewport width minus 2 * PANEL_EDGE_PX. At sm and up the panel
+  is 380px wide with height min(560px, 78dvh). Keep these numbers
+  in step with those classes.
 */
 
 export const PANEL_GAP_PX = 12;
@@ -33,7 +35,7 @@ export function panelSizeForViewport(
   }
   return {
     width: Math.max(0, viewportWidth - 2 * PANEL_EDGE_PX),
-    height: Math.min(600, 0.82 * viewportHeight),
+    height: Math.min(640, 0.92 * viewportHeight),
   };
 }
 

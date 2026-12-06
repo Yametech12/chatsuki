@@ -53,12 +53,13 @@ test('GT-315: panel size mirrors the panel classes per breakpoint', () => {
     width: 380,
     height: 468,
   });
-  // Phone: near-full width with 12px margins, min(600px, 82dvh).
+  // Phone: anchored model keeps 12px margins (width 351 at 375px);
+  // the sheet height is min(640px, 92dvh).
   const phone = panelSizeForViewport(375, 667);
   assert.equal(phone.width, 351);
   assert.ok(
-    Math.abs(phone.height - 546.94) < 0.001,
-    `phone panel height ${phone.height} should be 82% of 667`,
+    Math.abs(phone.height - 613.64) < 0.001,
+    `phone panel height ${phone.height} should be 92% of 667`,
   );
 });
 
@@ -103,12 +104,14 @@ test('GT-315: the panel is clamped fully inside the viewport at the corners', ()
   }
 });
 
-test('GT-315: on a phone the panel keeps its margins and follows the cat vertically', () => {
+test('GT-315 + GT-329: on a phone the panel keeps its margins and stays fully inside', () => {
   const size = panelSizeForViewport(375, 667);
-  // Cat dragged to the top of a phone screen: panel below it.
+  // Cat dragged to the top of a phone screen: the 92dvh sheet is
+  // taller than the space under the cat, so the panel clamps to the
+  // highest top that keeps it fully inside the viewport.
   const topCat = anchor(160, 8, 375, 667);
   assert.equal(topCat.left, PANEL_EDGE_PX);
-  assert.equal(topCat.top, 8 + LAUNCHER + PANEL_GAP_PX);
+  assert.equal(topCat.top, 41);
   assert.ok(topCat.top + size.height <= 667 - PANEL_EDGE_PX + 1);
   // Cat dragged to the bottom: panel above it, still fully inside.
   const bottomCat = anchor(160, 603, 375, 667);
@@ -139,5 +142,24 @@ test('GT-315: the widget anchors the panel only after a drag', () => {
   assert.ok(
     widget.includes('panelSizeForViewport('),
     'the panel size used for anchoring must come from panelSizeForViewport so it stays in step with the panel classes',
+  );
+});
+
+test('GT-329: the phone chat panel is a full-bleed bottom sheet and the launcher clears the phone safe area', () => {
+  assert.ok(
+    widget.includes('inset-x-0 bottom-0 flex h-[min(640px,92dvh)]'),
+    'the docked phone panel must be a full-bleed bottom sheet at 92dvh',
+  );
+  assert.ok(
+    widget.includes('max-sm:pb-[env(safe-area-inset-bottom)]'),
+    'the phone panel must lift its composer above the phone safe area',
+  );
+  assert.ok(
+    widget.includes('bottom-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.75rem))]'),
+    'the docked launcher must clear the phone safe area instead of sitting at a flat bottom-5',
+  );
+  assert.ok(
+    widget.includes('? { right: PANEL_EDGE_PX }'),
+    'an anchored phone panel must keep its 12px right margin so the anchor width model holds',
   );
 });

@@ -683,7 +683,7 @@ function RealWorkbench({
   );
 
   return (
-    <div className="pb-20 min-[1280px]:pb-0">
+    <div className="pb-28 min-[1280px]:pb-0">
       <div className="min-[1280px]:flex min-[1280px]:items-start min-[1280px]:gap-8">
         {desktop && (
           <RailNav

@@ -37,6 +37,8 @@ import { deliverLead, canOfferOrder } from '../lib/leadDelivery';
 import { deliverOrder } from '../lib/orderDelivery';
 import {
   computePanelAnchor,
+  PANEL_EDGE_PX,
+  PANEL_SM_BREAKPOINT_PX,
   panelSizeForViewport,
 } from '../lib/panelAnchor';
 
@@ -852,7 +854,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
         aria-label={open ? copy.closeLabel : copy.openLabel}
         aria-expanded={open}
         className={`fixed z-50 inline-flex h-14 w-14 touch-none select-none items-center justify-center transition-[filter,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
-          launcherPos ? '' : 'bottom-5 right-4 sm:right-5'
+          launcherPos ? '' : 'bottom-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.75rem))] right-4 sm:right-5'
         } ${
           launcherDragging
             ? ''
@@ -906,10 +908,21 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
           aria-label={copy.title}
           style={
             panelAnchor
-              ? { left: panelAnchor.left, top: panelAnchor.top }
+              ? {
+                  left: panelAnchor.left, top: panelAnchor.top,
+                  /*
+                    GT-329: on phones the docked panel is a full-bleed
+                    bottom sheet (inset-x-0); an anchored panel keeps
+                    the 12px right margin the anchor math assumes, so
+                    its width stays viewport minus both margins.
+                  */
+                  ...(viewportSize.width < PANEL_SM_BREAKPOINT_PX
+                    ? { right: PANEL_EDGE_PX }
+                    : {}),
+                }
               : undefined
           }
-          className="chat-panel bubble-in border-gradient-hairline border-gradient-hairline-surface fixed z-50 left-3 right-3 bottom-3 flex h-[min(600px,82dvh)] flex-col overflow-hidden rounded-3xl bg-surface shadow-modal sm:left-auto sm:right-5 sm:bottom-24 sm:h-[560px] sm:max-h-[78dvh] sm:w-[380px]"
+          className="chat-panel bubble-in border-gradient-hairline border-gradient-hairline-surface fixed z-50 inset-x-0 bottom-0 flex h-[min(640px,92dvh)] flex-col overflow-hidden rounded-3xl max-sm:rounded-b-none bg-surface shadow-modal max-sm:pb-[env(safe-area-inset-bottom)] sm:left-auto sm:right-5 sm:bottom-24 sm:h-[560px] sm:max-h-[78dvh] sm:w-[380px]"
         >
           <header className="flex items-center gap-3 border-b border-line px-5 py-3.5 shadow-[inset_0_1px_0_rgba(248,249,253,0.06)]">
             <span className="relative inline-flex h-11 w-11 shrink-0">
