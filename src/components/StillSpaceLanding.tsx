@@ -8,6 +8,7 @@ import {
 import {
   ArrowRight,
   Compass,
+  MessageCircleQuestion,
   Monitor,
   Store,
   Tag,
@@ -45,7 +46,7 @@ import '../still-space.css';
 
 const strings: Record<'en', Record<string, string>> = {
   en: {
-    navHow: 'How it works', navDemo: 'Demo', navPricing: 'Pricing', navCta: 'See the demo',
+    navHow: 'How it works', navDemo: 'Demo', navPricing: 'Pricing', navFaq: 'Questions', navCta: 'See the demo',
     heroStatement: 'For cafés, salons, clinics, and shops on Messenger.',
     heroEyebrow: 'Messenger front desk for Philippine local businesses',
     heroGloss: 'Answers in seconds, books the table, saves the lead.',
@@ -261,6 +262,10 @@ export function StillSpaceLanding({
             <a href="#pricing">
               <Tag size={15} strokeWidth={1.75} aria-hidden="true" />
               <span>{t.navPricing}</span>
+            </a>
+            <a href="#faq">
+              <MessageCircleQuestion size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span>{t.navFaq}</span>
             </a>
           </nav>
           <div className="nav-toggles">
@@ -525,30 +530,42 @@ export function StillSpaceLanding({
             <h2 id="faq-title">{t.faqHead}</h2>
             <p className="sec-sub">{t.faqSub}</p>
             <div className="faq-list">
-              <div className="faq-item">
-                <h3>{t.faqQ1}</h3>
+              <details className="faq-item" id="faq-what" open>
+                <summary>
+                  <h3>{t.faqQ1}</h3>
+                </summary>
                 <p>{t.faqA1}</p>
-              </div>
-              <div className="faq-item">
-                <h3>{t.faqQ2}</h3>
+              </details>
+              <details className="faq-item" id="faq-cost">
+                <summary>
+                  <h3>{t.faqQ2}</h3>
+                </summary>
                 <p>{t.faqA2}</p>
-              </div>
-              <div className="faq-item">
-                <h3>{t.faqQ3}</h3>
+              </details>
+              <details className="faq-item" id="faq-start">
+                <summary>
+                  <h3>{t.faqQ3}</h3>
+                </summary>
                 <p>{t.faqA3}</p>
-              </div>
-              <div className="faq-item">
-                <h3>{t.faqQ4}</h3>
+              </details>
+              <details className="faq-item" id="faq-desk">
+                <summary>
+                  <h3>{t.faqQ4}</h3>
+                </summary>
                 <p>{t.faqA4}</p>
-              </div>
-              <div className="faq-item">
-                <h3>{t.faqQ5}</h3>
+              </details>
+              <details className="faq-item" id="faq-payments">
+                <summary>
+                  <h3>{t.faqQ5}</h3>
+                </summary>
                 <p>{t.faqA5}</p>
-              </div>
-              <div className="faq-item">
-                <h3>{t.faqQ6}</h3>
+              </details>
+              <details className="faq-item" id="faq-support">
+                <summary>
+                  <h3>{t.faqQ6}</h3>
+                </summary>
                 <p>{t.faqA6}</p>
-              </div>
+              </details>
             </div>
           </div>
         </section>

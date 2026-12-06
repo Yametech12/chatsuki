@@ -500,6 +500,12 @@
 .ss .faq-list { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 48px; margin-top: var(--block-gap); max-width: 960px; }
 .ss .faq-item h3 { margin-bottom: 10px; }
 .ss .faq-item p { max-width: 560px; }
+/* Mission 12 improvement 4: the FAQ accordion. The plus/minus is a
+   character in the seal colour, not a decorative line. */
+.ss .faq-item summary { cursor: pointer; list-style: none; }
+.ss .faq-item summary::-webkit-details-marker { display: none; }
+.ss .faq-item summary h3::after { content: "+"; float: right; color: var(--seal); }
+.ss .faq-item[open] summary h3::after { content: "−"; }
 /* GT-275: the footer's top hairline is removed with the section
    dividers (owner's decorative-line ban). */
 .ss footer { padding: 72px 0 48px; }
