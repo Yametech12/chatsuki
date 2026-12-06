@@ -20,6 +20,64 @@
     <meta name="twitter:image" content="https://chatsuki.vercel.app/brand/og-image.jpg" />
     <meta name="theme-color" content="#F8F6F1" />
     <link rel="canonical" href="https://chatsuki.vercel.app/" />
+    <!-- Mission 12 improvement 4: FAQPage structured data. The answer
+         text is copied verbatim from the rendered FAQ strings. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is Chatsuki?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Chatsuki is a Messenger front desk for Philippine local businesses. It answers customers on your Facebook Page, quotes prices from your own price sheet, and helps collect bookings."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How much does it cost?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The Pilot is ₱5,500 one-time. You can hold a pilot slot with a ₱2,750 deposit. The Regular setup is ₱12,000 one-time."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I start?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Use the Start the ₱5,500 pilot button in Pricing, or the Log in button at the top. Both open the sign-in and pilot signup."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is the free web desk?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Each business also gets a free web desk: a page in the browser where customers can chat with the business front desk, alongside Messenger."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do payments and refunds work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Chatsuki has not published a refund or cancellation policy. For payment questions, email epimetheus.support@gmail.com and the support team will help you directly."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I get support?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Email epimetheus.support@gmail.com for support."
+            }
+          }
+        ]
+      }
+    </script>
     <!-- GT-278: the icon hrefs carry ?v=3 because GT-276 replaced the
          icon bytes at the badge-era URLs and browsers hold favicons in
          a long-lived cache keyed by URL; the version forces a fresh

@@ -115,12 +115,15 @@
     font-family: var(--font-label);
     font-size: 12px; font-weight: 600;
     color: var(--ink);
-    opacity: 0.70;
+    opacity: 0.85;
     letter-spacing: 0.16em;
     text-transform: uppercase;
   }
 .ss h2 { font-family: var(--font-display); font-size: clamp(1.875rem, 1.3rem + 1.7vw, 2.375rem); line-height: 1.15; font-weight: 500; margin-bottom: 16px; text-wrap: balance; }
 .ss .sec-sub { font-size: 17px; max-width: 560px; text-wrap: pretty; }
+/* Mission 12 improvement 23: the pricing terms, defined in place
+   under the pricing sub. */
+.ss .pricing-define { font-size: 15px; color: var(--ink); opacity: 0.85; margin-top: 12px; max-width: 560px; }
 .ss h3 { font-family: var(--font-display); font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.375rem); font-weight: 500; }
 .ss header.nav {
     /* GT-272: sticky on every width, matching the fixed-header feel
@@ -220,6 +223,10 @@
     opacity: 1;
     color: var(--seal);
   }
+/* Mission 12 improvement 5: the phone menu and its button. Both are
+   hidden above 640px; the nav-links row above is the desktop menu. */
+.ss .mobile-nav { display: none; }
+.ss .nav-menu-btn { display: none; }
 /* GT-275: the nav links' animated underline is removed (owner's
    decorative-line ban). Hover keeps the icon color shift. */
 .ss .nav-toggles {
@@ -349,8 +356,11 @@
 .ss h1 { font-family: var(--font-display); font-size: clamp(2.875rem, 2rem + 4.2vw, 3.875rem); line-height: 1.04; font-weight: 600; margin-bottom: 24px; letter-spacing: -0.015em; text-wrap: balance; }
 .ss .hero-sub { font-size: 17px; max-width: 520px; margin-bottom: 24px; text-wrap: pretty; }
 .ss .hero-cta { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
-.ss .hero-note { margin-top: 20px; font-size: 15px; color: var(--ink); opacity: 0.75; }
-.ss .hero-gloss { font-size: 15px; font-style: italic; color: var(--ink); opacity: 0.70; margin-top: 32px; }
+.ss .hero-note { margin-top: 20px; font-size: 15px; color: var(--ink); opacity: 0.85; }
+/* Mission 12 improvement 24: the citation for the hero sub's
+   "15 minutes", in the hero-note treatment beside heroNote. */
+.ss .hero-note.hero-cite { margin-top: 8px; }
+.ss .hero-gloss { font-size: 15px; font-style: italic; color: var(--ink); opacity: 0.85; margin-top: 32px; }
 .ss .hero-note .price { color: var(--seal); }
 /* GT-304 (laptop pass): the side column used to start 84px down,
    which pushed the desk card into the bottom-right corner, into
@@ -380,7 +390,7 @@
     writing-mode: vertical-rl;
     text-orientation: upright;
     font-size: 15px; letter-spacing: 0.35em;
-    color: var(--ink); opacity: 0.55;
+    color: var(--ink); opacity: 0.85;
     padding-top: 12px; white-space: nowrap;
     transition: opacity 0.3s var(--ease-soft), visibility 0.3s var(--ease-soft);
   }
@@ -425,6 +435,9 @@
 .ss .step { padding-top: 20px; }
 .ss .step .num { font-family: var(--font-display); font-weight: 500; font-size: 15px; color: var(--seal); margin-bottom: 12px; }
 .ss .step h3 { margin-bottom: 12px; }
+/* Mission 12 improvement 16: the scroll-fill sentence between How
+   and Demo. Fraunces 500 at the hero-sub size, centred, 680px max. */
+.ss .scroll-fill { max-width: 680px; margin: 0 auto; padding: 0 clamp(24px, 4vw, 48px); text-align: center; font-family: var(--font-display); font-weight: 500; font-size: 17px; line-height: 1.6; }
 .ss #demo { background: var(--sand); }
 .ss .chat-frame {
     max-width: 680px; margin: var(--block-gap) 0 0;
@@ -455,8 +468,20 @@
     line-height: 1.6;
   }
 .ss .chat-caption {
-    margin-top: 28px; font-size: 14px; color: var(--ink); opacity: 0.70; text-align: left;
+    margin-top: 28px; font-size: 14px; color: var(--ink); opacity: 0.85; text-align: left;
   }
+/* Mission 12 improvement 1: the demo composer row, inside the chat
+   frame under the last row. Input and Send button both meet the 44px
+   tap-target floor. */
+.ss .chat-composer { display: flex; gap: 10px; margin-top: 28px; }
+.ss .chat-composer input {
+    flex: 1; min-width: 0; min-height: 44px;
+    padding: 10px 14px;
+    font-family: var(--font-label); font-size: 15px; color: var(--ink);
+    background: #FAF8F5; border: 1px solid var(--hairline); border-radius: 4px;
+  }
+.ss .chat-composer input:focus-visible { outline: 2px solid var(--seal); outline-offset: 3px; }
+.ss .chat-composer .btn { min-height: 44px; flex-shrink: 0; }
 .ss .demo-cta { text-align: left; margin-top: 32px; }
 .ss .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: var(--block-gap); }
 .ss .card {
@@ -488,6 +513,12 @@
 .ss .faq-list { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 48px; margin-top: var(--block-gap); max-width: 960px; }
 .ss .faq-item h3 { margin-bottom: 10px; }
 .ss .faq-item p { max-width: 560px; }
+/* Mission 12 improvement 4: the FAQ accordion. The plus/minus is a
+   character in the seal colour, not a decorative line. */
+.ss .faq-item summary { cursor: pointer; list-style: none; }
+.ss .faq-item summary::-webkit-details-marker { display: none; }
+.ss .faq-item summary h3::after { content: "+"; float: right; color: var(--seal); }
+.ss .faq-item[open] summary h3::after { content: "−"; }
 /* GT-275: the footer's top hairline is removed with the section
    dividers (owner's decorative-line ban). */
 .ss footer { padding: 72px 0 48px; }
@@ -536,6 +567,14 @@
    that the credit line below it is removed by owner order. */
 .ss .foot-signoff { text-align: center; margin-top: 48px; }
 .ss .foot-signoff p { font-family: var(--font-display); font-weight: 500; font-size: 22px; }
+/* Mission 12 improvement 3: the footer close frame, seal plus
+   wordmark, and the return link under the signoff. */
+.ss .foot-close { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 24px; }
+.ss .foot-close-seal { width: 56px; height: 56px; object-fit: contain; display: block; }
+.ss .foot-close-wordmark { font-family: var(--font-display); font-weight: 500; font-size: 28px; line-height: 1; letter-spacing: -0.015em; color: var(--ink); }
+.ss .foot-close-wordmark .dot { color: var(--seal); }
+.ss .foot-signoff a { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; font-size: 15px; transition: color 0.2s var(--ease-out); }
+.ss .foot-signoff a:hover { color: var(--seal); }
 @keyframes riseIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 /* Section headers reveal as a curtain: a named reveal system, not a
    fade-up. The clip opens downward while the header settles 10px.
@@ -554,7 +593,7 @@
 .ss .lead-note { max-width: 680px; margin: 20px 0 0; font-size: 14px; color: var(--indigo); }
 /* GT-301: the privacy line under the demo's Lead captured note,
    muted like the demo's own caption. */
-.ss .privacy-line { max-width: 680px; margin: 8px 0 0; font-size: 13px; color: var(--ink); opacity: 0.70; }
+.ss .privacy-line { max-width: 680px; margin: 8px 0 0; font-size: 13px; color: var(--ink); opacity: 0.85; }
 /* GT-304: the demo rows share the headings' fail-safe. Their hidden
    initial state also applies only under .reveal-armed, so a page
    without the observer shows the full conversation at rest. */
@@ -639,6 +678,19 @@
      each at the 44px floor. */
   .ss .nav-inner { flex-wrap: nowrap; row-gap: 0; gap: 8px; }
   .ss .nav-links { display: none; }
+  /* Mission 12 improvement 5: the phone menu. The button joins the
+     single 65px row; the nav opens as a full-width column under the
+     bar. With five items in the row the wordmark text steps out
+     first (the GT-277 step-out precedent), never the Menu button. */
+  .ss .nav-menu-btn { display: inline-flex; min-height: 44px; }
+  .ss header .wordmark-text { display: none; }
+  .ss .mobile-nav { display: flex; flex-direction: column; padding-top: 8px; padding-bottom: 8px; }
+  .ss .mobile-nav[hidden] { display: none; }
+  .ss .mobile-nav a {
+      display: flex; align-items: center; min-height: 44px;
+      font-family: var(--font-label); font-size: 15px; font-weight: 500; color: var(--ink);
+    }
+  .ss .mobile-nav a:hover { color: var(--seal); }
   /* The row is sized to the 375px rail in both languages: the
      wordmark steps down, the CTA drops its arrow (the label stays
      whole), and the paddings tighten. Measured fit is in the

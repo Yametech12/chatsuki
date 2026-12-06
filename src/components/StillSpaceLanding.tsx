@@ -1,7 +1,14 @@
-import { useEffect, useRef } from 'react';
+import {
+  Fragment,
+  type FormEvent,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   ArrowRight,
   Compass,
+  MessageCircleQuestion,
   Monitor,
   Store,
   Tag,
@@ -16,6 +23,7 @@ import {
   SUPPORT_EMAIL,
   formatPeso,
 } from '../lib/businessFacts';
+import { answerQuestion } from '../utils/siteBot';
 import '../still-space.css';
 
 /*
@@ -38,13 +46,14 @@ import '../still-space.css';
 
 const strings: Record<'en', Record<string, string>> = {
   en: {
-    navHow: 'How it works', navDemo: 'Demo', navPricing: 'Pricing', navCta: 'See the demo',
+    navHow: 'How it works', navDemo: 'Demo', navPricing: 'Pricing', navFaq: 'Questions', navCta: 'See the demo',
     heroStatement: 'For cafés, salons, clinics, and shops on Messenger.',
     heroEyebrow: 'Messenger front desk for Philippine local businesses',
     heroGloss: 'Answers in seconds, books the table, saves the lead.',
     heroNoteA: 'Pilot:', heroNoteB: 'one-time. No monthly fee.',
+    heroCite: 'Your part: send your price list and business hours, then sign in with your own accounts.',
     secLabel1: 'Three steps', secLabel2: 'Demo', secLabel3: 'One-time', secLabel4: 'Questions',
-    footSignoff: 'Start with the pilot. One Page, one setup, paid once.',
+    footSignoff: 'Every message answered. Start with the pilot.',
     footProduct: 'Product', footDevelopers: 'Developers', footLegal: 'Legal',
     footSupport: 'Support', footFaq: 'FAQ', footEmail: SUPPORT_EMAIL,
     footBrand: 'A Messenger front desk for Philippine local businesses.',
@@ -58,7 +67,9 @@ const strings: Record<'en', Record<string, string>> = {
     step2Title: 'Answer', step2b: "Hours, prices, and bookings, in English or Tagalog. It asks for the customer's name, mobile number, party size, and preferred schedule.",
     step3Title: 'Save the lead', step3b: 'Name, order, and booking, ready for you to follow up the same day.',
     demoHead: 'See a demo conversation',
-    demoSub: 'This is a scripted demo chat with Chatsuki, using our fictional demo café, Kape Kalma. A customer asks the hours, books a table, and Chatsuki saves the lead.',
+    demoSub: 'This demo chat starts scripted, using our fictional demo café, Kape Kalma. Type your own question below and the desk answers from the café price sheet.',
+    demoPlaceholder: 'Ask Kape Kalma something, try the hours, a price, or a booking',
+    demoSend: 'Send',
     chatHead: 'Kape Kalma · Messenger',
     demoTag: 'Demo',
     whoCustomer: 'Customer', whoChatsuki: 'Chatsuki',
@@ -73,6 +84,7 @@ const strings: Record<'en', Record<string, string>> = {
     privacyLine: 'Names, contact details, and booking details are saved to the business dashboard for follow-up.',
     pricingHead: 'Pricing',
     pricingSub: 'Pay once. No monthly fee. Pick where to start.',
+    pricingDefine: 'Pilot is your first setup. A deposit holds your pilot slot. Regular is the same setup once the pilot price has passed.',
     priceDesc1: 'Page connected, hours, prices, and bookings loaded, dashboard ready, at the pilot price.',
     pilotGet1: 'Facebook Page connected for you',
     pilotGet2: 'Your hours, prices, and bookings loaded',
@@ -81,6 +93,9 @@ const strings: Record<'en', Record<string, string>> = {
     pilotGet5: 'Free web desk included for browser chats and bookings',
     priceDesc2: `Pay the deposit now to hold your pilot slot. The remaining ${formatPeso(PILOT_BALANCE_PHP)} is due only at the live walkthrough, once you have seen the bot replying on your Page.`,
     priceDesc3: 'Page connected, hours, prices, and bookings loaded, dashboard ready, paid once in full.',
+    storyPilot: 'For a café, salon, or shop answering its first month of Messenger by hand.',
+    storyDeposit: 'For a business that wants its pilot slot held while it gathers its price list.',
+    storyRegular: 'For a business past the pilot price, or one that never needed it.',
     priceCta1: `Start the ${formatPeso(PILOT_PRICE_PHP)} pilot`, priceCta2: 'Reserve my slot', priceCta3: 'Book regular setup',
     faqHead: 'Frequently asked questions',
     faqSub: 'Short answers on what Chatsuki is, what it costs, and how to start.',
@@ -130,6 +145,44 @@ export function StillSpaceLanding({
 }: StillSpaceLandingProps) {
   const t = strings.en;
   const rootRef = useRef<HTMLDivElement>(null);
+  /* Mission 12 improvement 1: the demo composer. The visitor's own
+     words join the scripted exchange, answered by the same siteBot
+     path the widget uses (answerQuestion), scoped to the Kape Kalma
+     demo sheet. The reply keeps the scripted 1800 ms beat. */
+  const [demoInput, setDemoInput] = useState('');
+  const [demoExchanges, setDemoExchanges] = useState<
+    Array<{ id: number; question: string; answer: string }>
+  >([]);
+  const demoExchangeId = useRef(0);
+
+  /* Mission 12 improvement 5: the phone menu. */
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  /* Mission 12 improvement 16: the scroll-fill sentence. Each word
+     fills from 0.30 to full ink as the line travels through the
+     viewport; progress clamps at 1, so the sentence stands fully
+     filled once scrolled past. */
+  const fillWords = 'A customer writes. Chatsuki answers. The table is booked. The lead is saved.'.split(' ');
+  const fillRef = useRef<HTMLParagraphElement>(null);
+  const [fillProgress, setFillProgress] = useState(0);
+
+  const handleDemoSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const question = demoInput.trim();
+    if (!question) return;
+    const answer = answerQuestion(question, language).text;
+    const id = demoExchangeId.current + 1;
+    demoExchangeId.current = id;
+    setDemoExchanges((prev) => [...prev, { id, question, answer: '' }]);
+    setDemoInput('');
+    window.setTimeout(() => {
+      setDemoExchanges((prev) =>
+        prev.map((exchange) =>
+          exchange.id === id ? { ...exchange, answer } : exchange,
+        ),
+      );
+    }, 1800);
+  };
   /* GT-277: the Motion toggle is removed by owner order and the
      presentation is pinned to Calm. The calm class drives the
      existing still presentation (static hero exchange, no mascot
@@ -192,6 +245,34 @@ export function StillSpaceLanding({
     };
   }, []);
 
+  // Mission 12 improvement 16: the scroll-fill sentence tracks its
+  // own scroll progress. A reveal observer would only show the line
+  // whole, so this listens to scroll instead, throttled through
+  // requestAnimationFrame; the fill is scroll-driven, never timed.
+  useEffect(() => {
+    const el = fillRef.current;
+    if (!el) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight || 800;
+      const progress = (vh * 0.85 - rect.top) / (vh * 0.65);
+      setFillProgress(Math.min(1, Math.max(0, progress)));
+    };
+    const schedule = () => {
+      if (!raf) raf = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, []);
+
   return (
     <div ref={rootRef} className={calm ? 'ss calm chatsuki-view-enter' : 'ss chatsuki-view-enter'}>
       <a className="skip-link" href="#main">
@@ -226,6 +307,10 @@ export function StillSpaceLanding({
               <Tag size={15} strokeWidth={1.75} aria-hidden="true" />
               <span>{t.navPricing}</span>
             </a>
+            <a href="#faq">
+              <MessageCircleQuestion size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span>{t.navFaq}</span>
+            </a>
           </nav>
           <div className="nav-toggles">
             {/* GT-277: the EN | TL toggle is removed by owner
@@ -238,6 +323,17 @@ export function StillSpaceLanding({
             {/* GT-277: Log in stays in the bar at every width
                 (owner order); on phones it shares the single row
                 with the brand tile and the demo CTA. */}
+            {/* Mission 12 improvement 5: the phone menu button, before
+                the Log in pill. Visible only at 640px and below. */}
+            <button
+              className="toggle-btn utility-pill nav-menu-btn"
+              type="button"
+              aria-expanded={menuOpen}
+              aria-controls="mobile-nav"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              Menu
+            </button>
             <button
               className="toggle-btn utility-pill pill-login"
               type="button"
@@ -271,6 +367,22 @@ export function StillSpaceLanding({
               />
             </a>
           </div>
+          {/* Mission 12 improvement 5: the phone menu, directly under
+              the nav bar. Tapping any link closes it. */}
+          <nav id="mobile-nav" className="mobile-nav wrap" aria-label="Sections" hidden={!menuOpen}>
+            <a href="#how" onClick={() => setMenuOpen(false)}>
+              {t.navHow}
+            </a>
+            <a href="#demo" onClick={() => setMenuOpen(false)}>
+              {t.navDemo}
+            </a>
+            <a href="#pricing" onClick={() => setMenuOpen(false)}>
+              {t.navPricing}
+            </a>
+            <a href="#faq" onClick={() => setMenuOpen(false)}>
+              {t.navFaq}
+            </a>
+          </nav>
         </div>
       </header>
 
@@ -296,6 +408,7 @@ export function StillSpaceLanding({
               <p className="hero-note">
                 {t.heroNoteA} <span className="price">{formatPeso(PILOT_PRICE_PHP)}</span> {t.heroNoteB}
               </p>
+              <p className="hero-note hero-cite">{t.heroCite}</p>
             </div>
             <div className="hero-side">
               <div className="mascot-wrap" aria-hidden="true">
@@ -312,7 +425,7 @@ export function StillSpaceLanding({
                 </div>
                 <div className="mascot-shadow" />
               </div>
-              <div className="hero-desk" aria-hidden="true">
+              <div className="hero-desk" role="group" aria-label="Demo exchange: a customer asks the hours, and Chatsuki answers">
                 <p className="hero-desk-label">
                   <span>{t.chatHead}</span>
                   <span className="hero-desk-tag">{t.demoTag}</span>
@@ -359,6 +472,29 @@ export function StillSpaceLanding({
           </div>
         </section>
 
+        {/* Mission 12 improvement 16: the scroll-fill sentence. */}
+        <div className="scroll-fill">
+          <p ref={fillRef}>
+            {fillWords.map((word, index) => (
+              <span
+                key={index}
+                style={{
+                  opacity:
+                    0.3 +
+                    0.7 *
+                      Math.min(
+                        1,
+                        Math.max(0, fillProgress * fillWords.length - index),
+                      ),
+                }}
+              >
+                {word}
+                {index < fillWords.length - 1 ? ' ' : ''}
+              </span>
+            ))}
+          </p>
+        </div>
+
         <section id="demo" aria-labelledby="demo-title">
           <div className="wrap">
             <p className="secnum">
@@ -397,6 +533,32 @@ export function StillSpaceLanding({
                 </p>
                 <div className="bubble">{t.bubble6}</div>
               </div>
+              {demoExchanges.map((exchange) => (
+                <Fragment key={exchange.id}>
+                  <div className="chat-row customer typed">
+                    <p className="who">{t.whoCustomer}</p>
+                    <div className="bubble">{exchange.question}</div>
+                  </div>
+                  {exchange.answer ? (
+                    <div className="chat-row chatsuki typed">
+                      <p className="who">{t.whoChatsuki}</p>
+                      <div className="bubble">{exchange.answer}</div>
+                    </div>
+                  ) : null}
+                </Fragment>
+              ))}
+              <form className="chat-composer" onSubmit={handleDemoSubmit}>
+                <input
+                  type="text"
+                  value={demoInput}
+                  onChange={(event) => setDemoInput(event.target.value)}
+                  placeholder={t.demoPlaceholder}
+                  aria-label="Ask the demo desk a question"
+                />
+                <button className="btn btn-solid" type="submit">
+                  {t.demoSend}
+                </button>
+              </form>
               <p className="chat-caption">{t.chatCaption}</p>
             </div>
             <p className="lead-note">{t.leadNote}</p>
@@ -416,11 +578,14 @@ export function StillSpaceLanding({
             </p>
             <h2 id="pricing-title">{t.pricingHead}</h2>
             <p className="sec-sub">{t.pricingSub}</p>
+            <p className="pricing-define">{t.pricingDefine}</p>
             <div className="cards">
               <div className="card featured">
                 <h3>Pilot</h3>
+                <span className="hero-desk-tag">Most popular</span>
                 <p className="price-figure">{formatPeso(PILOT_PRICE_PHP)}</p>
                 <p className="price-kind">one-time</p>
+                <p>{t.storyPilot}</p>
                 <p>{t.priceDesc1}</p>
                 <ul className="price-list">
                   <li>{t.pilotGet1}</li>
@@ -437,6 +602,7 @@ export function StillSpaceLanding({
                 <h3>Deposit</h3>
                 <p className="price-figure">{formatPeso(PILOT_DEPOSIT_PHP)}</p>
                 <p className="price-kind">deposit</p>
+                <p>{t.storyDeposit}</p>
                 <p>{t.priceDesc2}</p>
                 <button className="btn btn-outline" type="button" onClick={() => onStartPilot('deposit')}>
                   {t.priceCta2}
@@ -446,6 +612,7 @@ export function StillSpaceLanding({
                 <h3>Regular setup</h3>
                 <p className="price-figure">{formatPeso(REGULAR_PRICE_PHP)}</p>
                 <p className="price-kind">one-time</p>
+                <p>{t.storyRegular}</p>
                 <p>{t.priceDesc3}</p>
                 <button className="btn btn-outline" type="button" onClick={() => onStartPilot('regular')}>
                   {t.priceCta3}
@@ -463,30 +630,42 @@ export function StillSpaceLanding({
             <h2 id="faq-title">{t.faqHead}</h2>
             <p className="sec-sub">{t.faqSub}</p>
             <div className="faq-list">
-              <div className="faq-item">
-                <h3>{t.faqQ1}</h3>
+              <details className="faq-item" id="faq-what" open>
+                <summary>
+                  <h3>{t.faqQ1}</h3>
+                </summary>
                 <p>{t.faqA1}</p>
-              </div>
-              <div className="faq-item">
-                <h3>{t.faqQ2}</h3>
+              </details>
+              <details className="faq-item" id="faq-cost">
+                <summary>
+                  <h3>{t.faqQ2}</h3>
+                </summary>
                 <p>{t.faqA2}</p>
-              </div>
-              <div className="faq-item">
-                <h3>{t.faqQ3}</h3>
+              </details>
+              <details className="faq-item" id="faq-start">
+                <summary>
+                  <h3>{t.faqQ3}</h3>
+                </summary>
                 <p>{t.faqA3}</p>
-              </div>
-              <div className="faq-item">
-                <h3>{t.faqQ4}</h3>
+              </details>
+              <details className="faq-item" id="faq-desk">
+                <summary>
+                  <h3>{t.faqQ4}</h3>
+                </summary>
                 <p>{t.faqA4}</p>
-              </div>
-              <div className="faq-item">
-                <h3>{t.faqQ5}</h3>
+              </details>
+              <details className="faq-item" id="faq-payments">
+                <summary>
+                  <h3>{t.faqQ5}</h3>
+                </summary>
                 <p>{t.faqA5}</p>
-              </div>
-              <div className="faq-item">
-                <h3>{t.faqQ6}</h3>
+              </details>
+              <details className="faq-item" id="faq-support">
+                <summary>
+                  <h3>{t.faqQ6}</h3>
+                </summary>
                 <p>{t.faqA6}</p>
-              </div>
+              </details>
             </div>
           </div>
         </section>
@@ -559,8 +738,23 @@ export function StillSpaceLanding({
               </div>
             </div>
           </div>
+          {/* Mission 12 improvement 3: the closing frame, seal plus
+              wordmark, settling the page the way the header opens it. */}
+          <div className="foot-close">
+            <img
+              src={brandIconSrc}
+              alt=""
+              width={192}
+              height={192}
+              className="foot-close-seal"
+            />
+            <span className="foot-close-wordmark">
+              Chatsuki<span className="dot">.</span>
+            </span>
+          </div>
           <div className="foot-signoff">
             <p>{t.footSignoff}</p>
+            <a href="#top">Back to top</a>
           </div>
           {/* GT-277: the owner credit line is removed by owner order. */}
         </div>
