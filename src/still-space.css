@@ -357,6 +357,9 @@
 .ss .hero-sub { font-size: 17px; max-width: 520px; margin-bottom: 24px; text-wrap: pretty; }
 .ss .hero-cta { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
 .ss .hero-note { margin-top: 20px; font-size: 15px; color: var(--ink); opacity: 0.85; }
+/* Mission 12 improvement 24: the citation for the hero sub's
+   "15 minutes", in the hero-note treatment beside heroNote. */
+.ss .hero-note.hero-cite { margin-top: 8px; }
 .ss .hero-gloss { font-size: 15px; font-style: italic; color: var(--ink); opacity: 0.85; margin-top: 32px; }
 .ss .hero-note .price { color: var(--seal); }
 /* GT-304 (laptop pass): the side column used to start 84px down,

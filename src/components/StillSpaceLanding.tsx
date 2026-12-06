@@ -51,6 +51,7 @@ const strings: Record<'en', Record<string, string>> = {
     heroEyebrow: 'Messenger front desk for Philippine local businesses',
     heroGloss: 'Answers in seconds, books the table, saves the lead.',
     heroNoteA: 'Pilot:', heroNoteB: 'one-time. No monthly fee.',
+    heroCite: 'Your part: send your price list and business hours, then sign in with your own accounts.',
     secLabel1: 'Three steps', secLabel2: 'Demo', secLabel3: 'One-time', secLabel4: 'Questions',
     footSignoff: 'Every message answered. Start with the pilot.',
     footProduct: 'Product', footDevelopers: 'Developers', footLegal: 'Legal',
@@ -407,6 +408,7 @@ export function StillSpaceLanding({
               <p className="hero-note">
                 {t.heroNoteA} <span className="price">{formatPeso(PILOT_PRICE_PHP)}</span> {t.heroNoteB}
               </p>
+              <p className="hero-note hero-cite">{t.heroCite}</p>
             </div>
             <div className="hero-side">
               <div className="mascot-wrap" aria-hidden="true">
