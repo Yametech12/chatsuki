@@ -1961,7 +1961,7 @@ function BookingsRegister({
     <span className="inline-flex items-center gap-1.5">
       <strong className="text-ink">{label}</strong>
       <span className={delivered ? 'text-accent' : 'text-muted'}>
-        {delivered ? bookingsCopy.delivered : bookingsCopy.pending}
+        {delivered ? bookingsCopy.delivered : bookingsCopy.notSent}
       </span>
     </span>
   );
@@ -2105,6 +2105,10 @@ function BookingsRegister({
                             </span>
                           )}
                         </div>
+                        <p className="mt-1 text-xs text-muted">
+                          Calendar events, sheet rows, and Telegram alerts are not part of the
+                          current setup.
+                        </p>
                         <div className="mt-3 max-w-xs">
                           <label
                             htmlFor={`booking-status-${booking.id}`}
