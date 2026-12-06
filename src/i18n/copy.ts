@@ -279,6 +279,7 @@ export interface SiteCopy {
         telegramLabel: string;
         delivered: string;
         pending: string;
+        notSent: string;
         statusSelectLabel: string;
         notesLabel: string;
       };
@@ -697,6 +698,7 @@ export const EN_COPY: SiteCopy = {
         telegramLabel: 'Telegram',
         delivered: 'Delivered',
         pending: 'Pending',
+        notSent: 'Not sent',
         statusSelectLabel: 'Booking status',
         notesLabel: 'Notes',
       },

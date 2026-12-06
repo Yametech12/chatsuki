@@ -117,3 +117,47 @@ export async function getBotReply(
     return { text: fallbackReply(history, lang), source: 'fallback' };
   }
 }
+
+/*
+  Improvement 17 (Mission 13, widget half): reply-timing harness.
+  Capture only. The store half is pikas follow-up. No frontend
+  store-write path exists for timing samples: recordUsage lives
+  server-side in api/_agentCore.ts and writes agent_api_audit with
+  the service key, and no browser-callable endpoint accepts a timing
+  sample, so this module must not invent a table or an endpoint.
+  The widget records one sample per completed live reply and hands
+  it to sendReplyTimingSample, the hook point pikas wires to the
+  durable store under the same best-effort contract as recordUsage:
+  a failed write never blocks the reply. Until it is wired, the
+  function is a no-op and samples stay in memory only. No number is
+  published from these samples; the 100-sample measurement and the
+  gloss decision come after merge+deploy, not in this mission.
+*/
+
+export type ReplyTimingChannel = 'widget' | 'desk' | 'messenger';
+
+export interface ReplyTimingSample {
+  t0: number;
+  t1: number;
+  ms: number;
+  channel: ReplyTimingChannel;
+  at: string;
+}
+
+export function buildReplyTimingSample(
+  t0: number,
+  t1: number,
+  channel: ReplyTimingChannel,
+): ReplyTimingSample {
+  return { t0, t1, ms: t1 - t0, channel, at: new Date().toISOString() };
+}
+
+/*
+  Hook point for pikas: POST the sample to the durable store here.
+  Callers fire and forget; never await this in the reply path.
+*/
+export async function sendReplyTimingSample(
+  sample: ReplyTimingSample,
+): Promise<void> {
+  void sample;
+}
