@@ -115,7 +115,7 @@
     font-family: var(--font-label);
     font-size: 12px; font-weight: 600;
     color: var(--ink);
-    opacity: 0.70;
+    opacity: 0.85;
     letter-spacing: 0.16em;
     text-transform: uppercase;
   }
@@ -353,8 +353,8 @@
 .ss h1 { font-family: var(--font-display); font-size: clamp(2.875rem, 2rem + 4.2vw, 3.875rem); line-height: 1.04; font-weight: 600; margin-bottom: 24px; letter-spacing: -0.015em; text-wrap: balance; }
 .ss .hero-sub { font-size: 17px; max-width: 520px; margin-bottom: 24px; text-wrap: pretty; }
 .ss .hero-cta { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
-.ss .hero-note { margin-top: 20px; font-size: 15px; color: var(--ink); opacity: 0.75; }
-.ss .hero-gloss { font-size: 15px; font-style: italic; color: var(--ink); opacity: 0.70; margin-top: 32px; }
+.ss .hero-note { margin-top: 20px; font-size: 15px; color: var(--ink); opacity: 0.85; }
+.ss .hero-gloss { font-size: 15px; font-style: italic; color: var(--ink); opacity: 0.85; margin-top: 32px; }
 .ss .hero-note .price { color: var(--seal); }
 /* GT-304 (laptop pass): the side column used to start 84px down,
    which pushed the desk card into the bottom-right corner, into
@@ -384,7 +384,7 @@
     writing-mode: vertical-rl;
     text-orientation: upright;
     font-size: 15px; letter-spacing: 0.35em;
-    color: var(--ink); opacity: 0.55;
+    color: var(--ink); opacity: 0.85;
     padding-top: 12px; white-space: nowrap;
     transition: opacity 0.3s var(--ease-soft), visibility 0.3s var(--ease-soft);
   }
@@ -459,7 +459,7 @@
     line-height: 1.6;
   }
 .ss .chat-caption {
-    margin-top: 28px; font-size: 14px; color: var(--ink); opacity: 0.70; text-align: left;
+    margin-top: 28px; font-size: 14px; color: var(--ink); opacity: 0.85; text-align: left;
   }
 /* Mission 12 improvement 1: the demo composer row, inside the chat
    frame under the last row. Input and Send button both meet the 44px
@@ -584,7 +584,7 @@
 .ss .lead-note { max-width: 680px; margin: 20px 0 0; font-size: 14px; color: var(--indigo); }
 /* GT-301: the privacy line under the demo's Lead captured note,
    muted like the demo's own caption. */
-.ss .privacy-line { max-width: 680px; margin: 8px 0 0; font-size: 13px; color: var(--ink); opacity: 0.70; }
+.ss .privacy-line { max-width: 680px; margin: 8px 0 0; font-size: 13px; color: var(--ink); opacity: 0.85; }
 /* GT-304: the demo rows share the headings' fail-safe. Their hidden
    initial state also applies only under .reveal-armed, so a page
    without the observer shows the full conversation at rest. */
