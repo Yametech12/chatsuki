@@ -156,6 +156,14 @@ export function StillSpaceLanding({
   /* Mission 12 improvement 5: the phone menu. */
   const [menuOpen, setMenuOpen] = useState(false);
 
+  /* Mission 12 improvement 16: the scroll-fill sentence. Each word
+     fills from 0.30 to full ink as the line travels through the
+     viewport; progress clamps at 1, so the sentence stands fully
+     filled once scrolled past. */
+  const fillWords = 'A customer writes. Chatsuki answers. The table is booked. The lead is saved.'.split(' ');
+  const fillRef = useRef<HTMLParagraphElement>(null);
+  const [fillProgress, setFillProgress] = useState(0);
+
   const handleDemoSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const question = demoInput.trim();
@@ -232,6 +240,34 @@ export function StillSpaceLanding({
       revealObserver.disconnect();
       if (mascotObserver) mascotObserver.disconnect();
       root.classList.remove('reveal-armed');
+    };
+  }, []);
+
+  // Mission 12 improvement 16: the scroll-fill sentence tracks its
+  // own scroll progress. A reveal observer would only show the line
+  // whole, so this listens to scroll instead, throttled through
+  // requestAnimationFrame; the fill is scroll-driven, never timed.
+  useEffect(() => {
+    const el = fillRef.current;
+    if (!el) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight || 800;
+      const progress = (vh * 0.85 - rect.top) / (vh * 0.65);
+      setFillProgress(Math.min(1, Math.max(0, progress)));
+    };
+    const schedule = () => {
+      if (!raf) raf = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      if (raf) window.cancelAnimationFrame(raf);
     };
   }, []);
 
@@ -432,6 +468,29 @@ export function StillSpaceLanding({
             </div>
           </div>
         </section>
+
+        {/* Mission 12 improvement 16: the scroll-fill sentence. */}
+        <div className="scroll-fill">
+          <p ref={fillRef}>
+            {fillWords.map((word, index) => (
+              <span
+                key={index}
+                style={{
+                  opacity:
+                    0.3 +
+                    0.7 *
+                      Math.min(
+                        1,
+                        Math.max(0, fillProgress * fillWords.length - index),
+                      ),
+                }}
+              >
+                {word}
+                {index < fillWords.length - 1 ? ' ' : ''}
+              </span>
+            ))}
+          </p>
+        </div>
 
         <section id="demo" aria-labelledby="demo-title">
           <div className="wrap">

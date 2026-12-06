@@ -429,6 +429,9 @@
 .ss .step { padding-top: 20px; }
 .ss .step .num { font-family: var(--font-display); font-weight: 500; font-size: 15px; color: var(--seal); margin-bottom: 12px; }
 .ss .step h3 { margin-bottom: 12px; }
+/* Mission 12 improvement 16: the scroll-fill sentence between How
+   and Demo. Fraunces 500 at the hero-sub size, centred, 680px max. */
+.ss .scroll-fill { max-width: 680px; margin: 0 auto; padding: 0 clamp(24px, 4vw, 48px); text-align: center; font-family: var(--font-display); font-weight: 500; font-size: 17px; line-height: 1.6; }
 .ss #demo { background: var(--sand); }
 .ss .chat-frame {
     max-width: 680px; margin: var(--block-gap) 0 0;
