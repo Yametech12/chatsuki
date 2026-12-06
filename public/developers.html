@@ -76,6 +76,7 @@
         --line: #e2ddd2;
         --accent: #b83a2d;
         --accent-deep: #983021;
+        --indigo: #33506B;
         --muted: #635b50;
       }
       * {
@@ -123,7 +124,7 @@
       .header-home {
         font-size: 0.875rem;
         font-weight: 600;
-        color: var(--accent);
+        color: var(--indigo);
         text-decoration: none;
       }
       .header-home:hover {
@@ -144,7 +145,7 @@
         font-weight: 600;
         letter-spacing: 0.14em;
         text-transform: uppercase;
-        color: var(--accent);
+        color: var(--indigo);
       }
       h1 {
         margin: 0.75rem 0 0;
@@ -261,7 +262,7 @@
         color: var(--muted);
       }
       .footer-inner a {
-        color: var(--accent);
+        color: var(--indigo);
         font-weight: 600;
         text-decoration: none;
       }
@@ -288,7 +289,7 @@
       <div class="header-inner">
         <a class="brand" href="/">
           <img src="/brand/icon-192.png" alt="" width="192" height="192" />
-          Chatsuki
+          Chatsuki<span style="color: var(--accent)">.</span>
         </a>
         <a class="header-home" href="/">Back to site</a>
       </div>
