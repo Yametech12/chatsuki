@@ -76,6 +76,7 @@
         --line: #e2ddd2;
         --accent: #b83a2d;
         --accent-deep: #983021;
+        --indigo: #33506B;
         --muted: #635b50;
       }
       * {
@@ -123,7 +124,7 @@
       .header-home {
         font-size: 0.875rem;
         font-weight: 600;
-        color: var(--accent);
+        color: var(--indigo);
         text-decoration: none;
       }
       .header-home:hover {
@@ -144,7 +145,7 @@
         font-weight: 600;
         letter-spacing: 0.14em;
         text-transform: uppercase;
-        color: var(--accent);
+        color: var(--indigo);
       }
       h1 {
         margin: 0.75rem 0 0;
@@ -160,6 +161,28 @@
         line-height: 1.7;
         color: var(--muted);
         max-width: 42rem;
+      }
+      .contents {
+        margin: 1.5rem 0 0;
+      }
+      .contents ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.5rem;
+      }
+      .contents a {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--indigo);
+        text-decoration: none;
+      }
+      .contents a:hover {
+        color: var(--accent-deep);
+        text-decoration: underline;
+        text-underline-offset: 3px;
       }
       section {
         margin-top: 2.5rem;
@@ -261,7 +284,7 @@
         color: var(--muted);
       }
       .footer-inner a {
-        color: var(--accent);
+        color: var(--indigo);
         font-weight: 600;
         text-decoration: none;
       }
@@ -283,12 +306,12 @@
       }
     </style>
   </head>
-  <body>
+  <body id="top">
     <header>
       <div class="header-inner">
         <a class="brand" href="/">
           <img src="/brand/icon-192.png" alt="" width="192" height="192" />
-          Chatsuki
+          Chatsuki<span style="color: var(--accent)">.</span>
         </a>
         <a class="header-home" href="/">Back to site</a>
       </div>
@@ -307,6 +330,16 @@
         Base URL: <code>https://chatsuki.vercel.app</code>. All requests
         and responses are JSON.
       </p>
+      <nav class="contents" aria-label="On this page">
+        <ul>
+          <li><a href="#key-title">Getting a key</a></li>
+          <li><a href="#auth-title">Authentication</a></li>
+          <li><a href="#endpoints-title">Endpoints</a></li>
+          <li><a href="#examples-title">Examples</a></li>
+          <li><a href="#mcp-title">MCP connector</a></li>
+          <li><a href="#errors-title">Errors</a></li>
+        </ul>
+      </nav>
 
       <section aria-labelledby="key-title">
         <h2 id="key-title">Getting a key</h2>
@@ -464,6 +497,7 @@
       <div class="footer-inner">
         <span>Chatsuki, a Messenger front desk for Philippine local businesses.</span>
         <a href="/">Back to site</a>
+        <a href="#top">Back to top</a>
       </div>
     </footer>
   </body>

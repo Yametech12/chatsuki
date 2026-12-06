@@ -68,6 +68,7 @@
         --muted: #635B50;
         --seal: #B83A2D;
         --seal-deep: #983021;
+        --indigo: #33506B;
       }
       * { box-sizing: border-box; }
       /* GT-275: the desk neutrals are unified with the Still Space
@@ -234,13 +235,32 @@
       input[type="text"]:focus,
       #booking-form input:focus,
       #booking-form textarea:focus { border-color: var(--seal); }
+      /* Improvements 15 + 19: the desk page's return leg. The footer
+         links are indigo (wayfinding), deepening to seal on hover;
+         the line itself is --ink at 0.70 (#1C1B18 at 0.70). */
+      footer {
+        padding: 16px;
+        text-align: center;
+        font-size: 14px;
+        color: rgba(28, 27, 24, 0.7);
+      }
+      footer a {
+        color: var(--indigo);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      footer a:hover {
+        color: var(--seal-deep);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
     </style>
   </head>
-  <body>
+  <body id="top">
     <header>
       <div class="brand-bar">
         <img src="/brand/icon-192.png" alt="" width="28" height="28" />
-        <span>Chatsuki</span>
+        <span>Chatsuki<span style="color: var(--seal)">.</span></span>
       </div>
       <h1 id="business-name">Front desk</h1>
       <p id="business-sub">Ask about prices, services, or bookings.</p>
@@ -318,5 +338,6 @@
     <!-- GT-277: the owner credit line is removed by owner order. -->
     <!-- CSP fix (GT-327): desk logic moved to /desk.js so script-src 'self' allows it. Do NOT add 'unsafe-inline'. -->
     <script src="/desk.js"></script>
+    <footer><a href="https://chatsuki.vercel.app/">Back to Chatsuki</a> · <a href="#top">Back to top</a></footer>
   </body>
 </html>
