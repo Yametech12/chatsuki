@@ -83,6 +83,7 @@ const strings: Record<'en', Record<string, string>> = {
     privacyLine: 'Names, contact details, and booking details are saved to the business dashboard for follow-up.',
     pricingHead: 'Pricing',
     pricingSub: 'Pay once. No monthly fee. Pick where to start.',
+    pricingDefine: 'Pilot is your first setup. A deposit holds your pilot slot. Regular is the same setup once the pilot price has passed.',
     priceDesc1: 'Page connected, hours, prices, and bookings loaded, dashboard ready, at the pilot price.',
     pilotGet1: 'Facebook Page connected for you',
     pilotGet2: 'Your hours, prices, and bookings loaded',
@@ -575,6 +576,7 @@ export function StillSpaceLanding({
             </p>
             <h2 id="pricing-title">{t.pricingHead}</h2>
             <p className="sec-sub">{t.pricingSub}</p>
+            <p className="pricing-define">{t.pricingDefine}</p>
             <div className="cards">
               <div className="card featured">
                 <h3>Pilot</h3>
