@@ -4,6 +4,18 @@
 -- afterwards: it re-grants table-level insert and update on connections and
 -- recreates the permissive owner policies this file replaces.
 --
+-- LIVE APPLICATION NOTE (Dec 6, 2026, GT-330): in the live database,
+-- connections.status is the enum public.connection_status, whose values
+-- were only ('connected', 'disconnected', 'error') - 'pending' was
+-- missing, so this file failed with 22P02 on its first live run and
+-- rolled back cleanly. Before running this file, add the missing value
+-- OUTSIDE any transaction block (ALTER TYPE ADD VALUE cannot run
+-- inside one):
+--   alter type public.connection_status add value if not exists 'pending';
+-- The app code (ConnectionStatus in src/lib/data.ts, GT-308) already
+-- writes 'pending' for a saved-but-unconnected Telegram handle, so the
+-- enum needs the value regardless of this file.
+--
 -- The problem (audit finding 1): migration 012 lets any signed-in owner
 -- insert and update ANY column of their own connections row, including
 -- external_id (the Facebook Page ID the Messenger webhook routes on) and
