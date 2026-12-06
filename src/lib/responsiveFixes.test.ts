@@ -129,14 +129,18 @@ test('R1 (superseded by GT-304): hero CTAs sit in a row at phone widths, no laun
   );
 });
 
-test('GT-304: the phone header keeps the Chatsuki wordmark visible', () => {
+test('GT-304 + Mission 12 improvement 5: the phone header fits the menu button, the wordmark text steps out', () => {
   const css = readRepoFile('src/still-space.css');
   const blockStart = css.indexOf('@media (max-width: 640px)');
   assert.ok(blockStart >= 0, 'the max-width 640px phone block is missing');
   const phoneBlock = css.slice(blockStart);
   assert.ok(
-    !phoneBlock.includes('.wordmark-text { display: none; }'),
-    'the phone header hides the wordmark text again',
+    phoneBlock.includes('.ss .nav-menu-btn { display: inline-flex; min-height: 44px; }'),
+    'the phone menu button is missing from the phone block',
+  );
+  assert.ok(
+    phoneBlock.includes('.ss header .wordmark-text { display: none; }'),
+    'the wordmark text no longer steps out to fit the phone menu button',
   );
 });
 

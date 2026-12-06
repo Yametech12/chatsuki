@@ -200,10 +200,13 @@ test('P2R5: the login brand mark is not a second back button', () => {
   assert.ok(header.includes('{copy.backToSite}'), 'the labeled Back to site button is gone');
 });
 
-test('P2R6 and P2I2: the desk drops its orphan rule and gains a loading note', () => {
+test('P2R6 and P2I2: the desk footer rule backs a real return-leg footer and the desk gains a loading note', () => {
   const desk = readRepoFile('public/desk.html');
   const deskJs = readRepoFile('public/desk.js');
-  assert.ok(!desk.includes('footer {'), 'the orphaned footer rule is still in desk.html');
+  assert.ok(
+    desk.includes('<footer><a href="https://chatsuki.vercel.app/">Back to Chatsuki</a>'),
+    'the desk return-leg footer is gone from desk.html',
+  );
   assert.ok(
     deskJs.includes("addMessage('note', 'Loading this desk...')"),
     'desk.js does not render the loading note on load',
