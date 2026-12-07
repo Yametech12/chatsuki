@@ -87,7 +87,7 @@ type AppView = 'landing' | 'login' | 'dashboard';
 
 /*
   GT-272: branded 404. vercel.json now rewrites unknown paths to the
-  SPA entry (scoped so /api, /desk, and real files never match), so a
+  SPA entry (scoped so /api, /desk, /developers, and real files never match), so a
   direct visit to a path that is not a known view renders the branded
   not-found view below instead of Vercel's platform page. The app's
   own views all live at the root; login and dashboard are state, not
