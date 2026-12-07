@@ -87,16 +87,18 @@ type AppView = 'landing' | 'login' | 'dashboard';
 
 /*
   GT-272: branded 404. vercel.json now rewrites unknown paths to the
-  SPA entry (the catch-all /(.*), last in the array), so a direct
-  visit to a path that is not a known view renders the branded
-  not-found view below instead of Vercel's platform page. The
-  specific rewrites (/desk, /developers, /privacy, /terms) win by
-  first-match order, and /api routes and real files are served
-  before rewrites by Vercel's filesystem check. A bare-group
-  lookahead pattern was tried first and Vercel rejected it
-  (400 invalid_rewrite). The documented named-parameter lookahead
-  form (for example /:path((?!uk/).*)) was not tried. The app's own views
-  all live at the root; login and dashboard are state, not paths.
+  SPA entry (the fallback /:path((?!api/).*), last in the array), so
+  a direct visit to a path that is not a known view renders the
+  branded not-found view below instead of Vercel's platform page.
+  The specific rewrites (/desk, /developers, /privacy, /terms) win
+  by first-match order, and real files are served before rewrites
+  by Vercel's filesystem check. The /api prefix is excluded in the
+  pattern itself, because the dynamic /api/agent route is not
+  matched by the filesystem check: the catch-all /(.*) tried before
+  this swallowed it live (GET /api/agent/bookings returned the SPA
+  shell), and a bare-group lookahead was rejected by Vercel
+  (400 invalid_rewrite). The app's own views all live at the root;
+  login and dashboard are state, not paths.
 */
 const KNOWN_PATHS = new Set(['/', '/index.html']);
 

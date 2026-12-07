@@ -224,7 +224,7 @@ test('GT-332: an unknown OAuth error value falls back to the generic notice, nev
   );
 });
 
-test('GT-332 (D1): the SPA fallback rewrite is last and is the documented catch-all', () => {
+test('GT-332 (D1): the SPA fallback rewrite is last and excludes /api in the pattern', () => {
   const vercel = JSON.parse(readRepoFile('vercel.json')) as {
     rewrites?: { source: string; destination: string }[];
   };
@@ -236,18 +236,22 @@ test('GT-332 (D1): the SPA fallback rewrite is last and is the documented catch-
     '/index.html',
     'the SPA fallback rewrite must be last so the specific rewrites win',
   );
-  /* The fallback is the documented SPA catch-all /(.*). A
-     bare-group lookahead pattern was tried first and Vercel rejected
-     it with 400 invalid_rewrite. The documented named-parameter
-     lookahead form was not tried. The catch-all matches every path
-     routes are protected by first-match order (the specific rewrites
-     sit before it) and by Vercel serving files and functions before
-     rewrites. That protection is verified live after deploy, not
-     here, because this test cannot see Vercel's routing. */
+  /* The fallback is the documented named-parameter lookahead
+     /:path((?!api/).*). A bare-group lookahead was rejected by
+     Vercel with 400 invalid_rewrite, and the documented SPA
+     catch-all /(.*) that replaced it swallowed the dynamic
+     /api/agent route live, because the dynamic route is not matched
+     by the filesystem check. The source contains the path-to-regexp
+     parameter :path, so it is asserted as an exact string below,
+     not exercised as a regex. The /api exclusion is verified live
+     after deploy (fetch a real /api route and confirm JSON, not the
+     SPA shell); the specific rewrites sit before the fallback and
+     win by first-match order, and real files are served before
+     rewrites. */
   assert.equal(
     fallback[0]?.source,
-    '/(.*)',
-    'the fallback source must be the documented SPA catch-all',
+    '/:path((?!api/).*)',
+    'the fallback source must be the documented named-parameter lookahead excluding /api',
   );
   const specific = rewrites.slice(0, -1).map((rule) => `${rule.source} -> ${rule.destination}`);
   for (const entry of ['/desk -> /desk.html', '/desk/:id -> /desk.html', '/developers -> /developers.html', '/privacy -> /privacy.html', '/terms -> /terms.html']) {
