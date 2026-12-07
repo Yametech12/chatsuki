@@ -236,10 +236,10 @@ test('GT-332 (D1): the SPA fallback rewrite is last and is the documented catch-
     '/index.html',
     'the SPA fallback rewrite must be last so the specific rewrites win',
   );
-  /* The fallback is the documented SPA catch-all /(.*). A scoped
-     negative-lookahead pattern was tried first and Vercel rejected
-     it with 400 invalid_rewrite (the source follows path-to-regexp
-     syntax). The catch-all matches every path as a regex; the real
+  /* The fallback is the documented SPA catch-all /(.*). A
+     bare-group lookahead pattern was tried first and Vercel rejected
+     it with 400 invalid_rewrite. The documented named-parameter
+     lookahead form was not tried. The catch-all matches every path
      routes are protected by first-match order (the specific rewrites
      sit before it) and by Vercel serving files and functions before
      rewrites. That protection is verified live after deploy, not

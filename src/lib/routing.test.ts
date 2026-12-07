@@ -31,9 +31,9 @@ import { fileURLToPath } from 'node:url';
   branded in-app 404. That is a deliberate trade against GT-320:
   unknown paths return HTTP 200 with the in-app 404 instead of a
   true 404, and public/404.html is no longer served for them.
-  A scoped negative-lookahead pattern was tried first and Vercel
-  rejected it (400 invalid_rewrite): the source follows
-  path-to-regexp syntax, and the nested alternation form is invalid.
+  A bare-group lookahead pattern was tried first and Vercel
+  rejected it (400 invalid_rewrite). The documented
+  named-parameter lookahead form was not tried.
   The catch-all is safe for the real routes anyway: the specific
   rewrites (/desk, /developers, /privacy, /terms) sit before it and
   win by first-match order, and Vercel serves files and functions

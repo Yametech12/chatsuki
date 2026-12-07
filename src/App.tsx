@@ -92,10 +92,10 @@ type AppView = 'landing' | 'login' | 'dashboard';
   not-found view below instead of Vercel's platform page. The
   specific rewrites (/desk, /developers, /privacy, /terms) win by
   first-match order, and /api routes and real files are served
-  before rewrites by Vercel's filesystem check. A scoped
-  negative-lookahead pattern was tried first and Vercel rejected it
-  (400 invalid_rewrite): the source follows path-to-regexp syntax,
-  and the nested alternation form is invalid. The app's own views
+  before rewrites by Vercel's filesystem check. A bare-group
+  lookahead pattern was tried first and Vercel rejected it
+  (400 invalid_rewrite). The documented named-parameter lookahead
+  form (for example /:path((?!uk/).*)) was not tried. The app's own views
   all live at the root; login and dashboard are state, not paths.
 */
 const KNOWN_PATHS = new Set(['/', '/index.html']);
