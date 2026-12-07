@@ -26,17 +26,21 @@ import { fileURLToPath } from 'node:url';
   GT-332 (D1) revisits this pin on purpose: the Design Auditor found
   the branded in-app 404 view in src/App.tsx never renders, because
   the SPA fallback rewrite its comment claims does not exist. GT-332
-  adds a SCOPED fallback rewrite (negative lookahead, last in the
-  array) so unknown paths reach the SPA entry and render the branded
-  in-app 404. That is a deliberate trade against GT-320: unknown
-  paths return HTTP 200 with the in-app 404 instead of a true 404,
-  and public/404.html is no longer served for them. The scoped
-  pattern is not the old catch-all: /api, /desk, /developers, and
-  real files never match it, so the real routes and assets are
-  unaffected. The /privacy and /terms rewrites sit before the
-  fallback, so first-match ordering sends those paths to their static
-  pages even though the fallback pattern itself would match them.
-  If the true-404 behavior is ever wanted back, remove
+  adds a fallback rewrite (the documented SPA catch-all /(.*), last
+  in the array) so unknown paths reach the SPA entry and render the
+  branded in-app 404. That is a deliberate trade against GT-320:
+  unknown paths return HTTP 200 with the in-app 404 instead of a
+  true 404, and public/404.html is no longer served for them.
+  A scoped negative-lookahead pattern was tried first and Vercel
+  rejected it (400 invalid_rewrite): the source follows
+  path-to-regexp syntax, and the nested alternation form is invalid.
+  The catch-all is safe for the real routes anyway: the specific
+  rewrites (/desk, /developers, /privacy, /terms) sit before it and
+  win by first-match order, and Vercel serves files and functions
+  before applying rewrites, so /api routes and real files never
+  reach the fallback. That last protection is verified live after
+  deploy (fetch a real /api route and confirm JSON, not the SPA
+  shell). If the true-404 behavior is ever wanted back, remove
   the fallback rewrite and restore the GT-320 pins below.
 */
 
@@ -63,7 +67,7 @@ const vercel = JSON.parse(readRepoFile('vercel.json')) as {
 
 const rewrites = vercel.rewrites ?? [];
 
-test('GT-332: the only rewrite to the SPA entry is the scoped fallback, last in the array (no catch-all)', () => {
+test('GT-332: the only rewrite to the SPA entry is the documented SPA catch-all, last in the array', () => {
   const spaRules = rewrites.filter((rule) => rule.destination === '/index.html');
   assert.equal(spaRules.length, 1, 'exactly one rewrite must send paths to the SPA entry');
   assert.equal(
@@ -72,28 +76,37 @@ test('GT-332: the only rewrite to the SPA entry is the scoped fallback, last in 
     'the SPA fallback rewrite must be last so the specific rewrites win',
   );
   const source = spaRules[0]?.source ?? '';
-  assert.ok(
-    source.includes('(?!'),
-    'the fallback must be a scoped negative-lookahead pattern, never a bare catch-all',
+  assert.equal(
+    source,
+    '/(.*)',
+    'the fallback must be the documented SPA catch-all, not a lookahead pattern: Vercel rejected the scoped lookahead with 400 invalid_rewrite, and the catch-all is the documented form',
   );
-  assert.ok(source.includes('api/'), 'the fallback must exclude /api routes');
-  assert.ok(source.includes('desk'), 'the fallback must exclude /desk');
-  assert.ok(source.includes('developers'), 'the fallback must exclude /developers');
-  assert.ok(source.includes('\\.'), 'the fallback must exclude real files');
+  /* /api routes and real files are NOT excluded by this pattern:
+     Vercel serves files and functions before applying rewrites, so
+     they never reach the fallback. That protection is verified live
+     after deploy (fetch a real /api route and confirm JSON, not the
+     SPA shell); it is not asserted here because this test cannot see
+     Vercel's routing. The specific rewrites before the fallback win
+     by first-match order. */
+  const before = rewrites.slice(0, -1).map((rule) => rule.destination);
+  assert.ok(before.includes('/desk.html'), 'the desk rewrites must sit before the fallback');
+  assert.ok(before.includes('/developers.html'), 'the developers rewrite must sit before the fallback');
+  assert.ok(before.includes('/privacy.html'), 'the privacy rewrite must sit before the fallback');
+  assert.ok(before.includes('/terms.html'), 'the terms rewrite must sit before the fallback');
 });
 
 test('GT-320: the only rewrites are the desk, developers, privacy, and terms routes, and the GT-332 SPA fallback', () => {
   assert.deepEqual(
     rewrites.map((rule) => `${rule.source} -> ${rule.destination}`).sort(),
     [
-      '/((?!api/|desk(/|$)|developers(/|$)|.*\\..*).*) -> /index.html',
+      '/(.*) -> /index.html',
       '/desk -> /desk.html',
       '/desk/:id -> /desk.html',
       '/developers -> /developers.html',
       '/privacy -> /privacy.html',
       '/terms -> /terms.html',
     ],
-    'the desk page, desk links, developers page, and legal pages are real routes and their rewrites must stay exactly as they are (GT-332 added the privacy and terms routes and the scoped SPA fallback as the last entry and revisited this pin with them, as the GT-320 note requires)',
+    'the desk page, desk links, developers page, and legal pages are real routes and their rewrites must stay exactly as they are (GT-332 added the privacy and terms routes and the SPA catch-all fallback as the last entry and revisited this pin with them, as the GT-320 note requires)',
   );
 });
 

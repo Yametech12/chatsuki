@@ -87,11 +87,16 @@ type AppView = 'landing' | 'login' | 'dashboard';
 
 /*
   GT-272: branded 404. vercel.json now rewrites unknown paths to the
-  SPA entry (scoped so /api, /desk, /developers, and real files never match), so a
-  direct visit to a path that is not a known view renders the branded
-  not-found view below instead of Vercel's platform page. The app's
-  own views all live at the root; login and dashboard are state, not
-  paths.
+  SPA entry (the catch-all /(.*), last in the array), so a direct
+  visit to a path that is not a known view renders the branded
+  not-found view below instead of Vercel's platform page. The
+  specific rewrites (/desk, /developers, /privacy, /terms) win by
+  first-match order, and /api routes and real files are served
+  before rewrites by Vercel's filesystem check. A scoped
+  negative-lookahead pattern was tried first and Vercel rejected it
+  (400 invalid_rewrite): the source follows path-to-regexp syntax,
+  and the nested alternation form is invalid. The app's own views
+  all live at the root; login and dashboard are state, not paths.
 */
 const KNOWN_PATHS = new Set(['/', '/index.html']);
 

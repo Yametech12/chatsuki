@@ -224,7 +224,7 @@ test('GT-332: an unknown OAuth error value falls back to the generic notice, nev
   );
 });
 
-test('GT-332 (D1): the SPA fallback rewrite is last, scoped, and routes unknown paths to the SPA entry', () => {
+test('GT-332 (D1): the SPA fallback rewrite is last and is the documented catch-all', () => {
   const vercel = JSON.parse(readRepoFile('vercel.json')) as {
     rewrites?: { source: string; destination: string }[];
   };
@@ -236,30 +236,22 @@ test('GT-332 (D1): the SPA fallback rewrite is last, scoped, and routes unknown 
     '/index.html',
     'the SPA fallback rewrite must be last so the specific rewrites win',
   );
-  const source = fallback[0]?.source ?? '';
-  assert.ok(
-    source.includes('(?!'),
-    'the fallback source must use a negative lookahead, not a catch-all',
+  /* The fallback is the documented SPA catch-all /(.*). A scoped
+     negative-lookahead pattern was tried first and Vercel rejected
+     it with 400 invalid_rewrite (the source follows path-to-regexp
+     syntax). The catch-all matches every path as a regex; the real
+     routes are protected by first-match order (the specific rewrites
+     sit before it) and by Vercel serving files and functions before
+     rewrites. That protection is verified live after deploy, not
+     here, because this test cannot see Vercel's routing. */
+  assert.equal(
+    fallback[0]?.source,
+    '/(.*)',
+    'the fallback source must be the documented SPA catch-all',
   );
-  /* The regex is exercised against the paths it must and must not
-     match, so the scoping is verified behavior, not a string pin.
-     Vercel matches a rewrite source against the whole path, so the
-     pattern is anchored at both ends here, exactly as Vercel
-     applies it. */
-  const pattern = new RegExp(`^${source}$`);
-  for (const path of ['/api/agent/bookings', '/api/agent/mcp', '/desk', '/desk/kape-kalma', '/developers', '/brand/og-image.jpg', '/favicon.ico', '/index.html']) {
-    assert.equal(
-      pattern.test(path),
-      false,
-      `the fallback must never match ${path}`,
-    );
-  }
-  for (const path of ['/some-junk-path', '/privacy', '/terms', '/unknown/deep/path']) {
-    assert.equal(
-      pattern.test(path),
-      true,
-      `the fallback must route ${path} to the SPA entry`,
-    );
+  const specific = rewrites.slice(0, -1).map((rule) => `${rule.source} -> ${rule.destination}`);
+  for (const entry of ['/desk -> /desk.html', '/desk/:id -> /desk.html', '/developers -> /developers.html', '/privacy -> /privacy.html', '/terms -> /terms.html']) {
+    assert.ok(specific.includes(entry), `${entry} must sit before the fallback`);
   }
 });
 
