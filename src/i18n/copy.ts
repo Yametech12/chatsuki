@@ -123,6 +123,7 @@ export interface SiteCopy {
     probingBtn: string;
     errorOAuth: string;
     signInCancelled: string;
+    signInExpired: string;
   };
   dashboard: {
     backToSite: string;
@@ -552,6 +553,8 @@ export const EN_COPY: SiteCopy = {
       `Google sign-in did not finish, so nothing was started. Try again with the button below, or email ${SUPPORT_EMAIL} and we will help you sign in.`,
     signInCancelled:
       `Sign-in was cancelled before it finished. You can try again below, go back to the site, or email ${SUPPORT_EMAIL} for help.`,
+    signInExpired:
+      `Your sign-in session expired before it finished. Try again with the button below, or email ${SUPPORT_EMAIL} for help.`,
   },
   dashboard: {
     backToSite: 'Back to site',
