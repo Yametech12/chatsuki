@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#F8F6F1" />
+    <title>Terms of Service · Chatsuki</title>
+    <meta
+      name="description"
+      content="The Chatsuki Terms of Service: pilot and regular setup prices, what the bot does, the scope of the service, and how to reach support."
+    />
+    <link rel="canonical" href="https://chatsuki.vercel.app/terms" />
+    <link rel="icon" href="/favicon.ico?v=3" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png?v=3" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/brand/icon-192.png?v=3" />
+    <link rel="icon" type="image/jpeg" sizes="512x512" href="/brand/icon-512.jpg?v=3" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png?v=3" />
+    <style>
+      /* GT-332: the terms page carries the GT-293 Still Space
+         tokens and the same self-hosted typefaces as the developers
+         and desk pages, so it reads as one product with the landing
+         and dashboard. Links use the accent token only. */
+      @font-face {
+        font-family: "Fraunces";
+        src: url("/fonts/fraunces-500.woff2") format("woff2");
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Fraunces";
+        src: url("/fonts/fraunces-600.woff2") format("woff2");
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Plus Jakarta Sans";
+        src: url("/fonts/jakarta-400.woff2") format("woff2");
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Plus Jakarta Sans";
+        src: url("/fonts/jakarta-500.woff2") format("woff2");
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Plus Jakarta Sans";
+        src: url("/fonts/jakarta-600.woff2") format("woff2");
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+      }
+      :root {
+        --canvas: #f8f6f1;
+        --paper: #faf8f5;
+        --step: #edeae2;
+        --ink: #1c1b18;
+        --line: #e2ddd2;
+        --accent: #b83a2d;
+        --accent-deep: #983021;
+        --muted: #635b50;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      header {
+        background: var(--paper);
+      }
+      .header-inner {
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: 0.75rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.625rem;
+        min-height: 44px;
+        font-family: "Fraunces", Georgia, "Times New Roman", serif;
+        font-size: 1.125rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--ink);
+        text-decoration: none;
+      }
+      .brand img {
+        width: 2rem;
+        height: 2rem;
+        object-fit: contain;
+      }
+      .header-home {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--accent);
+        text-decoration: none;
+      }
+      .header-home:hover {
+        color: var(--accent-deep);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      main {
+        flex: 1;
+        width: 100%;
+        max-width: 56rem;
+        margin: 0 auto;
+        padding: 3rem 1.5rem 4rem;
+      }
+      .eyebrow {
+        margin: 0;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      h1 {
+        margin: 0.75rem 0 0;
+        font-family: "Fraunces", Georgia, "Times New Roman", serif;
+        font-size: 2.25rem;
+        font-weight: 600;
+        line-height: 1.15;
+        letter-spacing: -0.01em;
+      }
+      .effective {
+        margin: 0.75rem 0 0;
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+      .lede {
+        margin: 1rem 0 0;
+        font-size: 1rem;
+        line-height: 1.7;
+        color: var(--muted);
+        max-width: 42rem;
+      }
+      section {
+        margin-top: 2.5rem;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 1.25rem;
+        padding: 1.75rem;
+      }
+      h2 {
+        margin: 0;
+        font-family: "Fraunces", Georgia, "Times New Roman", serif;
+        font-size: 1.375rem;
+        font-weight: 600;
+        line-height: 1.25;
+      }
+      section p {
+        margin: 0.75rem 0 0;
+        font-size: 0.9375rem;
+        line-height: 1.7;
+        color: var(--muted);
+      }
+      section a {
+        color: var(--accent);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      section a:hover {
+        color: var(--accent-deep);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      footer {
+        background: var(--paper);
+      }
+      .footer-inner {
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: 1.25rem 1.5rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+      .footer-inner a {
+        color: var(--accent);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .footer-inner a:hover {
+        color: var(--accent-deep);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      @media (max-width: 640px) {
+        h1 {
+          font-size: 1.75rem;
+        }
+        section {
+          padding: 1.25rem;
+        }
+        main {
+          padding-top: 2rem;
+        }
+      }
+    </style>
+  </head>
+  <body id="top">
+    <header>
+      <div class="header-inner">
+        <a class="brand" href="/">
+          <img src="/brand/icon-192.png" alt="" width="192" height="192" />
+          Chatsuki<span style="color: var(--accent)">.</span>
+        </a>
+        <a class="header-home" href="/">Back to site</a>
+      </div>
+    </header>
+    <main>
+      <p class="eyebrow">Legal</p>
+      <h1>Terms of Service</h1>
+      <p class="effective">Effective December 7, 2026.</p>
+      <p class="lede">
+        Chatsuki is a Messenger front desk for Philippine local
+        businesses, operated by the Chatsuki team.
+      </p>
+
+      <section aria-labelledby="setup-title">
+        <h2 id="setup-title">Setup and payment</h2>
+        <p>
+          The Chatsuki pilot setup is a ₱5,500 one-time service
+          (₱2,750 deposit to start, with the remaining ₱2,750 balance
+          due only at the live walkthrough when you see the bot answer
+          on your Page). Regular setup is ₱12,000.
+        </p>
+      </section>
+
+      <section aria-labelledby="bot-title">
+        <h2 id="bot-title">What the bot does</h2>
+        <p>
+          The bot quotes only what is written in your connected price
+          sheet and does not confirm a booking until a customer
+          provides their name, mobile number, and preferred schedule.
+        </p>
+      </section>
+
+      <section aria-labelledby="scope-title">
+        <h2 id="scope-title">Scope and limits</h2>
+        <p>
+          Chatsuki answers customer messages using the price sheet
+          and connections you provide. It runs on the Facebook Page,
+          Google account, and Telegram chat you connect, with data
+          stored in Supabase and replies generated through Google's
+          Gemini API. If you disconnect a channel, the bot cannot
+          reply on that channel. Chatsuki does not promise replies
+          outside the channels you have connected, and it does not
+          confirm a booking until a customer provides their name,
+          mobile number, and preferred schedule.
+        </p>
+      </section>
+
+      <section aria-labelledby="support-title">
+        <h2 id="support-title">Support and contact</h2>
+        <p>
+          Support and inquiries:
+          <a href="mailto:epimetheus.support@gmail.com">epimetheus.support@gmail.com</a>.
+        </p>
+      </section>
+    </main>
+    <footer>
+      <div class="footer-inner">
+        <span>Chatsuki, a Messenger front desk for Philippine local businesses.</span>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/">Back to site</a>
+        <a href="#top">Back to top</a>
+      </div>
+    </footer>
+  </body>
+</html>

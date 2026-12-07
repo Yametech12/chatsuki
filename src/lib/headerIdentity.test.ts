@@ -62,20 +62,25 @@ test('GT-318: the sample identity stays in copy as labelled demo copy', () => {
   );
 });
 
-test('GT-318: footer Privacy and Terms are buttons that open the legal modal', () => {
+test('GT-332: footer Privacy and Terms are real links to the legal pages', () => {
   const landing = readRepoFile('src/components/StillSpaceLanding.tsx');
   assert.ok(
-    landing.includes("onClick={() => onOpenLegal('privacy')}"),
-    'the Privacy footer entry must open the legal modal from a button',
+    landing.includes('href="/privacy"'),
+    'the Privacy footer entry must link to the real /privacy page',
   );
   assert.ok(
-    landing.includes("onClick={() => onOpenLegal('terms')}"),
-    'the Terms footer entry must open the legal modal from a button',
+    landing.includes('href="/terms"'),
+    'the Terms footer entry must link to the real /terms page',
   );
   assert.equal(
-    /<a[^>]*onOpenLegal/.test(landing),
+    landing.includes("onClick={() => onOpenLegal('privacy')}"),
     false,
-    'no anchor may open the legal modal (the wordmark #top links are unrelated)',
+    'the Privacy footer entry must no longer be a button that opens the modal',
+  );
+  assert.equal(
+    landing.includes("onClick={() => onOpenLegal('terms')}"),
+    false,
+    'the Terms footer entry must no longer be a button that opens the modal',
   );
   const css = readRepoFile('src/still-space.css');
   assert.ok(

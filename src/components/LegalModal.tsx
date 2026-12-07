@@ -31,7 +31,7 @@ export function LegalModal({ doc, copy, onClose }: LegalModalProps) {
       aria-labelledby="legal-modal-title"
     >
       <div className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-3xl border border-line bg-card p-6 sm:p-8 text-muted shadow-[0_28px_72px_rgba(28,27,24,0.28)]">
-        <div className="flex items-center justify-between gap-4 pb-4 border-b border-line">
+        <div className="flex items-center justify-between gap-4 pb-4">
           <h2 id="legal-modal-title" className="text-2xl font-semibold text-ink">
             {isPrivacy ? copy.privacyTitle : copy.termsTitle}
           </h2>

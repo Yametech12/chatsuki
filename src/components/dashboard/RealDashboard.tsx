@@ -708,7 +708,7 @@ function RealWorkbench({
 
   return (
     <div className="pb-28 min-[1280px]:pb-0">
-      <div className="min-[1280px]:flex min-[1280px]:items-start min-[1280px]:gap-8">
+      <div className="min-[1280px]:flex min-[1280px]:items-start min-[1280px]:gap-8 overflow-x-clip">
         {desktop && (
           <RailNav
             copy={copy}
@@ -1488,12 +1488,12 @@ function PriceSheetEditor({
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p
-                        className={`text-sm font-semibold ${item.is_active ? 'text-ink' : 'text-muted'}`}
+                        className={`text-sm font-semibold break-words ${item.is_active ? 'text-ink' : 'text-muted'}`}
                       >
                         {item.name}
                       </p>
                       {(item.group_label || item.unit || item.description) && (
-                        <p className="mt-0.5 text-xs text-muted">
+                        <p className="mt-0.5 text-xs break-words text-muted">
                           {[item.group_label, item.unit, item.description]
                             .filter(Boolean)
                             .join(' · ')}
@@ -1512,7 +1512,7 @@ function PriceSheetEditor({
                       {formatPhpPrice(item.price)}
                     </button>
                   </div>
-                  <p className="mt-1.5 text-xs text-muted">
+                  <p className="mt-1.5 text-xs break-words text-muted">
                     {sheetCopy.botSaysPrefix} {buildBotQuoteLine(item)}
                   </p>
                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -2099,7 +2099,7 @@ function DepositPanel({
             {depositCopy.paidLabel} · {formatScheduledFor(order.deposit_paid_at as string)}
           </p>
           {order.payment_reference && (
-            <p className="text-sm text-muted">
+            <p className="text-sm break-words text-muted">
               {copy.real.pipeline.depositReferenceLabel}: {order.payment_reference}
             </p>
           )}

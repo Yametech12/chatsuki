@@ -56,11 +56,11 @@ test('GT-320: no rewrite sends unknown paths to the SPA entry (no soft 404 catch
   );
 });
 
-test('GT-320: the only rewrites are the desk routes and the developers route', () => {
+test('GT-320: the only rewrites are the desk, developers, privacy, and terms routes', () => {
   assert.deepEqual(
     rewrites.map((rule) => `${rule.source} -> ${rule.destination}`).sort(),
-    ['/desk -> /desk.html', '/desk/:id -> /desk.html', '/developers -> /developers.html'],
-    'the desk page, desk links, and developers page are real routes and their rewrites must stay exactly as they are (GT-328 added the developers route and revisited this pin with it, as the GT-320 note requires)',
+    ['/desk -> /desk.html', '/desk/:id -> /desk.html', '/developers -> /developers.html', '/privacy -> /privacy.html', '/terms -> /terms.html'],
+    'the desk page, desk links, developers page, and legal pages are real routes and their rewrites must stay exactly as they are (GT-332 added the privacy and terms routes and revisited this pin with them, as the GT-320 note requires)',
   );
 });
 
