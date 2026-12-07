@@ -116,22 +116,151 @@ test('L6: only the plan string crosses the redirect, and the panel reflects it',
   assert.equal(EN_COPY.dashboard.regularConfirmBtn, 'Confirm ₱12,000 regular setup');
 });
 
-test('L7: an OAuth error return opens the login view on the cancellation state', () => {
+test('L7: an OAuth error return opens the login view on the notice kind read from the error value', () => {
   assert.equal(
     EN_COPY.login.signInCancelled,
     'Sign-in was cancelled before it finished. You can try again below, go back to the site, or email epimetheus.support@gmail.com for help.',
   );
+  assert.equal(
+    EN_COPY.login.signInExpired,
+    'Your sign-in session expired before it finished. Try again with the button below, or email epimetheus.support@gmail.com for help.',
+  );
   const app = readRepoFile('src/App.tsx');
-  assert.ok(app.includes('hasOAuthErrorParam'), 'App never reads the OAuth error return');
   assert.ok(
-    app.includes("setLoginNotice('cancelled')"),
-    'App does not seed the cancellation notice',
+    app.includes('readOAuthErrorNotice'),
+    'App never reads the OAuth error return value',
+  );
+  assert.ok(
+    app.includes("setLoginNotice(oauthErrorNotice)"),
+    'App does not seed the notice kind read from the error value',
+  );
+  assert.ok(
+    !app.includes("setLoginNotice('cancelled')"),
+    'App still seeds the cancellation notice for every error return',
   );
   const login = readRepoFile('src/components/LoginPage.tsx');
   assert.ok(
     login.includes('copy.signInCancelled'),
     'LoginPage does not render the cancellation copy',
   );
+  assert.ok(
+    login.includes('copy.signInExpired'),
+    'LoginPage does not render the expired-state copy',
+  );
+});
+
+test('GT-332: an expired OAuth state shows the expired notice, never the cancellation copy', () => {
+  const app = readRepoFile('src/App.tsx');
+  assert.ok(
+    app.includes("'bad_oauth_state'"),
+    'App does not map bad_oauth_state to the expired notice',
+  );
+  assert.ok(
+    app.includes("'otp_expired'"),
+    'App does not map otp_expired to the expired notice',
+  );
+  assert.ok(
+    app.includes("return 'expired'"),
+    'App has no expired notice kind for the expired state',
+  );
+  assert.ok(
+    app.includes("params.get('error_code')"),
+    'App never reads the error_code value from the return',
+  );
+  const login = readRepoFile('src/components/LoginPage.tsx');
+  assert.ok(
+    login.includes("alertKind === 'expired'"),
+    'LoginPage does not select the expired copy for the expired kind',
+  );
+  assert.ok(
+    login.includes('copy.signInExpired'),
+    'LoginPage does not render the expired-state copy',
+  );
+  assert.ok(
+    !EN_COPY.login.signInExpired.toLowerCase().includes('cancelled'),
+    'the expired notice must not claim a cancellation',
+  );
+});
+
+test('GT-332: a genuine cancellation still shows the cancellation notice', () => {
+  const app = readRepoFile('src/App.tsx');
+  assert.ok(
+    app.includes("'access_denied'"),
+    'App does not map access_denied to the cancellation notice',
+  );
+  assert.ok(
+    app.includes("return 'cancelled'"),
+    'App has no cancellation notice kind for a genuine cancellation',
+  );
+  const login = readRepoFile('src/components/LoginPage.tsx');
+  assert.ok(
+    login.includes("alertKind === 'cancelled'"),
+    'LoginPage does not select the cancellation copy for the cancelled kind',
+  );
+  assert.ok(
+    login.includes('copy.signInCancelled'),
+    'LoginPage does not render the cancellation copy',
+  );
+});
+
+test('GT-332: an unknown OAuth error value falls back to the generic notice, never the cancellation copy', () => {
+  const app = readRepoFile('src/App.tsx');
+  assert.ok(
+    app.includes("return 'failed'"),
+    'App has no generic fallback notice kind for unrecognized error values',
+  );
+  const login = readRepoFile('src/components/LoginPage.tsx');
+  assert.ok(
+    login.includes('copy.errorOAuth'),
+    'LoginPage does not render the generic failure copy for the failed kind',
+  );
+  assert.ok(
+    !app.includes("setLoginNotice('cancelled')"),
+    'an unknown error value must never seed the cancellation notice',
+  );
+  assert.ok(
+    !EN_COPY.login.errorOAuth.toLowerCase().includes('cancelled'),
+    'the generic fallback notice must not claim a cancellation',
+  );
+});
+
+test('GT-332 (D1): the SPA fallback rewrite is last, scoped, and routes unknown paths to the SPA entry', () => {
+  const vercel = JSON.parse(readRepoFile('vercel.json')) as {
+    rewrites?: { source: string; destination: string }[];
+  };
+  const rewrites = vercel.rewrites ?? [];
+  const fallback = rewrites.filter((rule) => rule.destination === '/index.html');
+  assert.equal(fallback.length, 1, 'exactly one rewrite must send paths to the SPA entry');
+  assert.equal(
+    rewrites[rewrites.length - 1]?.destination,
+    '/index.html',
+    'the SPA fallback rewrite must be last so the specific rewrites win',
+  );
+  const source = fallback[0]?.source ?? '';
+  assert.ok(
+    source.includes('(?!'),
+    'the fallback source must use a negative lookahead, not a catch-all',
+  );
+  /* The regex is exercised against the paths it must and must not
+     match, so the scoping is verified behavior, not a string pin.
+     Vercel matches a rewrite source against the whole path, so the
+     pattern is anchored at both ends here, exactly as Vercel
+     applies it. */
+  const pattern = new RegExp(`^${source}$`);
+  for (const path of ['/api/agent/bookings', '/api/agent/mcp', '/desk', '/desk/kape-kalma', '/developers', '/brand/og-image.jpg', '/favicon.ico', '/index.html']) {
+    assert.equal(
+      pattern.test(path),
+      false,
+      `the fallback must never match ${path}`,
+    );
+  }
+  for (const path of ['/some-junk-path', '/privacy', '/terms', '/unknown/deep/path']) {
+    assert.equal(
+      pattern.test(path),
+      true,
+      `the fallback must route ${path} to the SPA entry`,
+    );
+  }
 });
 
 test('P2R1 and P2R2: the orphaned components and hero image are deleted', () => {

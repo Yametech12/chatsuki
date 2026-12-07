@@ -13,11 +13,12 @@ interface LoginPageProps {
   /* GT-272: the plan chosen on the pricing cards, when the visitor
      arrived from one. Null (header Log in) keeps the pilot wording. */
   plan?: LoginPlan | null;
-  /* GT-289 (L7): set when the page load carried an OAuth error return
-     and no session was established, so the login view opens on the
-     cancellation state instead of the visitor landing silently on
-     the marketing page. */
-  notice?: 'cancelled' | null;
+  /* GT-289 (L7), GT-332 (Major 1): set when the page load carried
+     an OAuth error return and no session was established, so the
+     login view opens on the notice kind read from the error value
+     (expired, cancelled, or failed) instead of the visitor landing
+     silently on the marketing page. */
+  notice?: 'cancelled' | 'expired' | 'failed' | null;
   onLanguageChange: (language: SiteLanguage) => void;
   onSuccess: (email: string, businessName: string) => void;
   onBack: () => void;
@@ -83,11 +84,12 @@ export function LoginPage({
      and the lock stays held so no second call can slip in during
      the redirect. */
   const oauthLockRef = useRef(false);
-  /* GT-289 (L5, L7): the alert area shows fixed human copy for the
-     OAuth failure and cancellation states, never a raw provider
-     message. Seeded from the L7 notice on first render. */
-  const [alertKind, setAlertKind] = useState<'oauth' | 'cancelled' | null>(
-    notice === 'cancelled' ? 'cancelled' : null,
+  /* GT-289 (L5, L7), GT-332 (Major 1): the alert area shows fixed
+     human copy for the OAuth failure, cancellation, and expired
+     states, never a raw provider message. Seeded from the L7 notice
+     on first render. */
+  const [alertKind, setAlertKind] = useState<'oauth' | 'cancelled' | 'expired' | 'failed' | null>(
+    notice ?? null,
   );
 
   useEffect(() => {
@@ -255,7 +257,11 @@ export function LoginPage({
                 <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <span>
                   {renderWithSupportLink(
-                    alertKind === 'cancelled' ? copy.signInCancelled : copy.errorOAuth,
+                    alertKind === 'cancelled'
+                      ? copy.signInCancelled
+                      : alertKind === 'expired'
+                        ? copy.signInExpired
+                        : copy.errorOAuth,
                   )}
                 </span>
               </p>

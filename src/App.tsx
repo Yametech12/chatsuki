@@ -48,18 +48,39 @@ function ViewLoadingStatus() {
   );
 }
 
-/* GT-289 (L7): an OAuth error return carries an error parameter in
-   the query string or the hash fragment (Supabase uses the hash for
-   implicit returns). Reading it only chooses the initial view; no
-   session or token handling depends on it. */
-function hasOAuthErrorParam(): boolean {
-  if (typeof window === 'undefined') return false;
-  const fromSearch = new URLSearchParams(window.location.search).has('error');
-  if (fromSearch) return true;
+/* GT-289 (L7), GT-332 (Major 1): an OAuth error return carries an
+   error value in the query string or the hash fragment (Supabase
+   uses the hash for implicit returns). The notice kind follows the
+   value, not the mere presence of an error parameter: an expired
+   state (bad_oauth_state, or an otp_expired error value or code)
+   names the expired sign-in, a genuine user cancellation
+   (access_denied) keeps the cancellation copy, and any other error
+   value falls back to the generic failure notice, so an unknown
+   provider error is never again labeled a cancellation. No raw
+   provider message ever reaches the UI. Reading it only chooses
+   the initial view; no session or token handling depends on it. */
+function readOAuthErrorNotice(): 'expired' | 'cancelled' | 'failed' | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
   const hash = window.location.hash.startsWith('#')
     ? window.location.hash.slice(1)
     : window.location.hash;
-  return new URLSearchParams(hash).has('error');
+  const hashParams = new URLSearchParams(hash);
+  const error = params.get('error') ?? hashParams.get('error');
+  if (!error) return null;
+  const errorCode = params.get('error_code') ?? hashParams.get('error_code');
+  const value = error.toLowerCase();
+  const code = (errorCode ?? '').toLowerCase();
+  if (
+    value === 'bad_oauth_state' ||
+    value === 'otp_expired' ||
+    code === 'bad_oauth_state' ||
+    code === 'otp_expired'
+  ) {
+    return 'expired';
+  }
+  if (value === 'access_denied') return 'cancelled';
+  return 'failed';
 }
 
 type AppView = 'landing' | 'login' | 'dashboard';
@@ -141,11 +162,16 @@ export default function App() {
      Google redirect, handed to the dashboard so its confirm panel
      reflects the setup the owner picked before signing in. */
   const [dashboardPlan, setDashboardPlan] = useState<LoginPlan | null>(null);
-  /* GT-289 (L7): whether this page load carried an OAuth error
-     return, and the cancellation notice the login view opens with
-     once the initial session check settles with no session. */
-  const [oauthErrorReturn] = useState<boolean>(hasOAuthErrorParam);
-  const [loginNotice, setLoginNotice] = useState<'cancelled' | null>(null);
+  /* GT-289 (L7), GT-332 (Major 1): whether this page load carried
+     an OAuth error return, and the notice kind read from its error
+     value, carried into the login view once the initial session
+     check settles with no session. */
+  const [oauthErrorNotice] = useState<'expired' | 'cancelled' | 'failed' | null>(
+    readOAuthErrorNotice,
+  );
+  const [loginNotice, setLoginNotice] = useState<'expired' | 'cancelled' | 'failed' | null>(
+    null,
+  );
   const [unknownPath] = useState<boolean>(isUnknownPath);
 
   const copy = getCopy(language);
@@ -237,12 +263,14 @@ export default function App() {
           if (cancelled) return;
           if (!sessionCheckApplies(capturedEpoch, signOutEpoch)) return;
           setAuthPhase((prev) => nextAuthPhase(prev, 'SESSION_CHECK', session));
-          /* GT-289 (L7): an OAuth error return with no session
-             established routes to the login view with the cancellation
-             state, instead of leaving the visitor on the landing with
-             no message. Initial-view routing only. */
-          if (!session && oauthErrorReturn) {
-            setLoginNotice('cancelled');
+          /* GT-289 (L7), GT-332 (Major 1): an OAuth error return
+             with no session established routes to the login view
+             with the notice kind read from the error value
+             (expired, cancelled, or failed), instead of leaving
+             the visitor on the landing with no message.
+             Initial-view routing only. */
+          if (!session && oauthErrorNotice) {
+            setLoginNotice(oauthErrorNotice);
             setView('login');
           }
           return applySession(session, true);
@@ -278,7 +306,7 @@ export default function App() {
      cleared first and unconditionally, so the user leaves the
      dashboard even when the server sign-out call fails or rejects.
      The server result is only logged: App has no toast or notice
-     seam (loginNotice covers only the OAuth cancellation state on
+     seam (loginNotice covers only the OAuth error return states on
      the login view), and adding new UI is out of scope for this
      phase, so a failed server call is reported to the console
      instead of being silently swallowed or blocking the sign-out. */

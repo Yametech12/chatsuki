@@ -22,6 +22,19 @@ import { fileURLToPath } from 'node:url';
   unmatched paths. These tests pin that wiring so the catch-all
   cannot quietly come back, and so the real routes cannot be broken
   by a future routing edit.
+
+  GT-332 (D1) revisits this pin on purpose: the Design Auditor found
+  the branded in-app 404 view in src/App.tsx never renders, because
+  the SPA fallback rewrite its comment claims does not exist. GT-332
+  adds a SCOPED fallback rewrite (negative lookahead, last in the
+  array) so unknown paths reach the SPA entry and render the branded
+  in-app 404. That is a deliberate trade against GT-320: unknown
+  paths return HTTP 200 with the in-app 404 instead of a true 404,
+  and public/404.html is no longer served for them. The scoped
+  pattern is not the old catch-all: /api, /desk, /developers, and
+  real files never match it, so the real routes and assets are
+  unaffected. If the true-404 behavior is ever wanted back, remove
+  the fallback rewrite and restore the GT-320 pins below.
 */
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -47,20 +60,35 @@ const vercel = JSON.parse(readRepoFile('vercel.json')) as {
 
 const rewrites = vercel.rewrites ?? [];
 
-test('GT-320: no rewrite sends unknown paths to the SPA entry (no soft 404 catch-all)', () => {
-  const spaCatchAll = rewrites.filter((rule) => rule.destination === '/index.html');
-  assert.deepEqual(
-    spaCatchAll,
-    [],
-    'a rewrite to /index.html turns junk URLs into HTTP 200 soft 404s; unknown paths must fall through to a true 404',
+test('GT-332: the only rewrite to the SPA entry is the scoped fallback, last in the array (no catch-all)', () => {
+  const spaRules = rewrites.filter((rule) => rule.destination === '/index.html');
+  assert.equal(spaRules.length, 1, 'exactly one rewrite must send paths to the SPA entry');
+  assert.equal(
+    rewrites[rewrites.length - 1]?.destination,
+    '/index.html',
+    'the SPA fallback rewrite must be last so the specific rewrites win',
   );
+  const source = spaRules[0]?.source ?? '';
+  assert.ok(
+    source.includes('(?!'),
+    'the fallback must be a scoped negative-lookahead pattern, never a bare catch-all',
+  );
+  assert.ok(source.includes('api/'), 'the fallback must exclude /api routes');
+  assert.ok(source.includes('desk'), 'the fallback must exclude /desk');
+  assert.ok(source.includes('developers'), 'the fallback must exclude /developers');
+  assert.ok(source.includes('\\.'), 'the fallback must exclude real files');
 });
 
-test('GT-320: the only rewrites are the desk routes and the developers route', () => {
+test('GT-320: the only rewrites are the desk routes, the developers route, and the GT-332 SPA fallback', () => {
   assert.deepEqual(
     rewrites.map((rule) => `${rule.source} -> ${rule.destination}`).sort(),
-    ['/desk -> /desk.html', '/desk/:id -> /desk.html', '/developers -> /developers.html'],
-    'the desk page, desk links, and developers page are real routes and their rewrites must stay exactly as they are (GT-328 added the developers route and revisited this pin with it, as the GT-320 note requires)',
+    [
+      '/((?!api/|desk(/|$)|developers(/|$)|.*\\..*).*) -> /index.html',
+      '/desk -> /desk.html',
+      '/desk/:id -> /desk.html',
+      '/developers -> /developers.html',
+    ],
+    'the desk page, desk links, and developers page are real routes and their rewrites must stay exactly as they are (GT-328 added the developers route and revisited this pin with it, as the GT-320 note requires; GT-332 added the scoped SPA fallback as the last entry)',
   );
 });
 
