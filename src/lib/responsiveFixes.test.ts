@@ -135,7 +135,7 @@ test('GT-304 + Mission 12 improvement 5: the phone header fits the menu button, 
   assert.ok(blockStart >= 0, 'the max-width 640px phone block is missing');
   const phoneBlock = css.slice(blockStart);
   assert.ok(
-    phoneBlock.includes('.ss .nav-menu-btn { display: inline-flex; min-height: 44px; }'),
+    phoneBlock.includes('.ss .toggle-btn.nav-menu-btn { display: inline-flex; min-height: 44px; }'),
     'the phone menu button is missing from the phone block',
   );
   assert.ok(

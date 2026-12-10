@@ -68,7 +68,7 @@ const strings: Record<'en', Record<string, string>> = {
     step3Title: 'Save the lead', step3b: 'Name, order, and booking, ready for you to follow up the same day.',
     demoHead: 'See a demo conversation',
     demoSub: 'This demo chat starts scripted, using our fictional demo café, Kape Kalma. Type your own question below and the desk answers from the café price sheet.',
-    demoPlaceholder: 'Ask Kape Kalma something, try the hours, a price, or a booking',
+    demoPlaceholder: 'Try: hours, a price, a booking',
     demoSend: 'Send',
     chatHead: 'Kape Kalma · Messenger',
     demoTag: 'Demo',

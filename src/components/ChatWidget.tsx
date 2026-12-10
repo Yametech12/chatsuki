@@ -1098,7 +1098,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
                 distinct from the enabled solid accent state. */}
             <form
               onSubmit={handleSubmit}
-              className="flex items-center gap-1.5 rounded-[1.375rem] border border-line bg-canvas p-1.5 transition-[border-color,box-shadow] duration-state ease-press focus-within:border-accent focus-within:shadow-[0_0_0_3px_rgba(28,27,24,0.16)]"
+              className="flex items-center gap-1.5 rounded-[1.375rem] border border-field bg-canvas p-1.5 transition-[border-color,box-shadow] duration-state ease-press focus-within:border-accent focus-within:shadow-[0_0_0_3px_rgba(28,27,24,0.16)]"
             >
               <label htmlFor="chatsuki-widget-input" className="sr-only">
                 {copy.inputLabel}

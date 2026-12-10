@@ -103,6 +103,12 @@
   --color-surface: #EDEAE2;
   --color-card: #FAF8F5;
   --color-line: #E2DDD2;
+  /* Field edge: the border of a text field, which is a UI component and
+     needs 3:1 against what it sits on (WCAG 1.4.11). --color-line is a
+     1.25:1 hairline for decoration and fails that on purpose, so form
+     controls use this token: 3.77:1 on canvas, 3.85:1 on card, 3.39:1
+     on surface. */
+  --color-field: #857D6D;
   --color-ink: #1C1B18;
   --color-muted: #635B50;
   --color-accent: #B83A2D;
@@ -118,10 +124,11 @@
      it cleared AA: #F4E1E0 measures 4.53:1 on #B83A2D). */
   --color-on-accent-muted: #F4E1E0;
   /* Warning stays a warm terracotta, the one warm note against the
-     warm field; GT-293 re-measured #AE4E2C at 4.95:1 on the new
-     canvas and 5.05:1 on card, so it is kept unchanged (4.45:1 on
-     the sand surface step, noted in the GT-293 report). */
-  --color-warning: #AE4E2C;
+     warm field. GT-293 measured the earlier #AE4E2C at 4.95:1 on
+     canvas but only 4.45:1 on the sand surface step, under the 4.5:1
+     AA floor for normal text. #A64829 is the same hue, slightly
+     deeper: 5.43:1 on canvas, 4.88:1 on surface. */
+  --color-warning: #A64829;
 
   /* Brand colors. GT-275: remapped into the Still Space family.
      Blue and violet become the landing's indigo steps (the connection
@@ -378,7 +385,7 @@
   .field-input {
     min-height: var(--spacing-tap-min);
     width: 100%;
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-field);
     border-radius: var(--radius-panel);
     background-color: var(--color-canvas);
     color: var(--color-ink);
@@ -391,7 +398,8 @@
   }
   .field-input:focus {
     border-color: var(--color-accent);
-    outline: none;
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
   }
 
   /* GT-304: chip-toggle and focus-ring-brand removed (zero

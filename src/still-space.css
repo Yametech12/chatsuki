@@ -57,6 +57,7 @@
     --indigo: #33506B;
     --sand: #EDEAE2;
     --hairline: #E2DDD2;
+    --field: #857D6D; /* text-field edge, 3:1 on paper and card (WCAG 1.4.11); --hairline stays decorative */
     --font-display: "Fraunces", Georgia, "Times New Roman", serif;
     --font-text: Georgia, "Times New Roman", serif;
     --font-label: "Plus Jakarta Sans", "Segoe UI", sans-serif;
@@ -226,7 +227,10 @@
 /* Mission 12 improvement 5: the phone menu and its button. Both are
    hidden above 640px; the nav-links row above is the desktop menu. */
 .ss .mobile-nav { display: none; }
-.ss .nav-menu-btn { display: none; }
+/* Two classes, not one: .ss .toggle-btn (declared later, display: inline-flex)
+   has the same weight as a lone .nav-menu-btn and won, so the mobile Menu
+   button showed on desktop on top of the nav links. */
+.ss .toggle-btn.nav-menu-btn { display: none; }
 /* GT-275: the nav links' animated underline is removed (owner's
    decorative-line ban). Hover keeps the icon color shift. */
 .ss .nav-toggles {
@@ -371,8 +375,12 @@
    to spare (measured after: about 65px clear at 1280x720). */
 .ss .hero-side { padding-top: 16px; }
 .ss .hero-desk { max-width: 320px; border: 1px solid var(--hairline); background: #FAF8F5; box-shadow: var(--shadow-panel); padding: 22px 22px 18px; margin-top: 12px; }
-.ss .hero-desk-label { font-family: var(--font-label); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--indigo); margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.ss .hero-desk-tag { font-size: 10px; letter-spacing: 0.12em; color: var(--seal); border: 1px solid var(--seal); border-radius: 9999px; padding: 2px 8px; white-space: nowrap; }
+.ss .hero-desk-label { font-family: var(--font-label); font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--indigo); margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ss .hero-desk-tag { font-size: 12px; letter-spacing: 0.02em; color: var(--seal); border: 1px solid var(--seal); border-radius: 9999px; padding: 2px 8px; white-space: nowrap; }
+/* In the hero desk row the tag hugs its text; reused as the "Most popular"
+   badge inside the flex-column price card it stretched to the card width
+   (263px of 327px at 375px wide). Pin it to its own width there. */
+.ss .card .hero-desk-tag { align-self: flex-start; }
 /* GT-272: the hero exchange loops on one 11s cycle. The question
    lands promptly, the typing beat is short, the answer follows, and
    the completed exchange then holds on screen for most of the cycle;
@@ -449,7 +457,7 @@
 .ss .chat-row { margin-bottom: 20px; }
 .ss .chat-row .who {
     font-family: var(--font-label);
-    font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;
+    font-size: 13px; font-weight: 600; letter-spacing: 0.01em;
     color: var(--indigo); margin-bottom: 6px;
   }
 .ss .chat-row.customer .bubble {
@@ -478,10 +486,19 @@
     flex: 1; min-width: 0; min-height: 44px;
     padding: 10px 14px;
     font-family: var(--font-label); font-size: 15px; color: var(--ink);
-    background: #FAF8F5; border: 1px solid var(--hairline); border-radius: 4px;
+    background: #FAF8F5; border: 1px solid var(--field); border-radius: 4px;
   }
 .ss .chat-composer input:focus-visible { outline: 2px solid var(--seal); outline-offset: 3px; }
 .ss .chat-composer .btn { min-height: 44px; flex-shrink: 0; }
+/* Narrow phones: beside a 112px Send button the field had about 76px of
+   room at 320px wide and 131px at 375px (measured in a real render), too
+   little to type in or to read its placeholder. Stack the two so the field
+   gets the whole row; the button stays a full-width 44px target. */
+@media (max-width: 480px) {
+  .ss .chat-composer { flex-direction: column; }
+  .ss .chat-composer input { flex: none; width: 100%; }
+  .ss .chat-composer .btn { width: 100%; }
+}
 .ss .demo-cta { text-align: left; margin-top: 32px; }
 .ss .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: var(--block-gap); }
 .ss .card {
@@ -500,7 +517,7 @@
 .ss .card.featured { background: #FAF8F5; border-top: 3px solid transparent; box-shadow: 0 16px 32px rgba(28, 27, 24, 0.10); }
 .ss .card h3 { margin-bottom: 8px; }
 .ss .card .price-figure { font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; font-size: clamp(2rem, 1.5rem + 1.6vw, 2.5rem); line-height: 1.1; margin: 16px 0 4px; }
-.ss .card .price-kind { font-family: var(--font-label); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--indigo); margin-bottom: 20px; }
+.ss .card .price-kind { font-family: var(--font-label); font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--indigo); margin-bottom: 20px; }
 .ss .card p { margin-bottom: 28px; }
 /* GT-301: the Pilot card's What you get list, a plain list in the
    card's own type scale; spacing only, no rules or markers added. */
@@ -551,7 +568,7 @@
    Product and Legal as the third column on the same rhythm. */
 .ss .foot-links { display: flex; gap: 56px; }
 .ss .foot-links > div { min-width: 128px; }
-.ss .foot-links h4 { font-family: var(--font-label); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--indigo); margin-bottom: 10px; }
+.ss .foot-links h4 { font-family: var(--font-label); font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--indigo); margin-bottom: 10px; }
 /* GT-295: footer links take the site's hover language: a 200ms
    color transition on the GT-293 ease, shifting to the seal accent
    on hover, the same shift the nav icons make. Before this the
@@ -589,7 +606,7 @@
 .ss.reveal-armed section.in-view .secnum, .ss.reveal-armed section.in-view h2, .ss.reveal-armed section.in-view .sec-sub { clip-path: inset(0 0 0% 0); transform: translateY(0); }
 .ss, .ss .bubble, .ss .chat-frame { transition: background-color 0.4s var(--ease-soft), color 0.4s var(--ease-soft), border-color 0.4s var(--ease-soft); }
 .ss .card { transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-soft), background-color 0.4s var(--ease-soft), color 0.4s var(--ease-soft), border-color 0.4s var(--ease-soft); }
-.ss .chat-head { font-family: var(--font-label); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--indigo); margin-bottom: 28px; padding-bottom: 16px; border-bottom: 1px solid var(--hairline); }
+.ss .chat-head { font-family: var(--font-label); font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--indigo); margin-bottom: 28px; padding-bottom: 16px; border-bottom: 1px solid var(--hairline); }
 .ss .lead-note { max-width: 680px; margin: 20px 0 0; font-size: 14px; color: var(--indigo); }
 /* GT-301: the privacy line under the demo's Lead captured note,
    muted like the demo's own caption. */
@@ -682,7 +699,7 @@
      single 65px row; the nav opens as a full-width column under the
      bar. With five items in the row the wordmark text steps out
      first (the GT-277 step-out precedent), never the Menu button. */
-  .ss .nav-menu-btn { display: inline-flex; min-height: 44px; }
+  .ss .toggle-btn.nav-menu-btn { display: inline-flex; min-height: 44px; }
   .ss header .wordmark-text { display: none; }
   .ss .mobile-nav { display: flex; flex-direction: column; padding-top: 8px; padding-bottom: 8px; }
   .ss .mobile-nav[hidden] { display: none; }

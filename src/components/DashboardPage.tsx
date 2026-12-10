@@ -40,7 +40,7 @@ const demoPrimaryBtnClass =
 const demoGhostBtnClass =
   'min-h-[46px] min-w-[44px] rounded-md border border-line bg-card px-5 py-2.5 text-xs font-semibold text-ink hover:border-accent/60 active:scale-[0.98] transition-[border-color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60 disabled:cursor-not-allowed';
 const demoInputClass =
-  'mt-1.5 min-h-[44px] w-full rounded-md border border-line bg-canvas px-3 py-2 text-base text-ink focus:border-accent focus:outline-none transition-colors duration-state ease-press';
+  'mt-1.5 min-h-[44px] w-full rounded-md border border-field bg-canvas px-3 py-2 text-base text-ink focus:border-accent focus:outline-2 focus:outline-offset-2 focus:outline-accent transition-colors duration-state ease-press';
 const demoLabelClass = 'block text-xs font-medium text-muted';
 
 export function DashboardPage({
@@ -341,7 +341,7 @@ function DemoWorkbench({
         onChange={(e) => onPriceListNoteChange(e.target.value)}
         placeholder={copy.sharePlaceholder}
         aria-label={copy.shareAria}
-        className="mt-3 w-full rounded-md border border-line bg-canvas px-4 py-3 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none transition-colors duration-state ease-press"
+        className="mt-3 w-full rounded-md border border-field bg-canvas px-4 py-3 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-2 focus:outline-offset-2 focus:outline-accent transition-colors duration-state ease-press"
       />
     </section>
   );
