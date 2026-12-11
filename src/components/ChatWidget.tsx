@@ -75,7 +75,7 @@ interface ChatWidgetProps {
   messages group with tighter spacing, visitor bubbles take the solid
   deep purple accent, and the
   composer reads as one control whose focus state follows .field-input
-  (accent border, soft accent ring). The greeting bubble is capped
+  (accent border, accent ring with a canvas gap). The greeting bubble is capped
   narrower on phones and lifted clear of the floating button tap zone,
   with a full 44px dismiss target. Behavior, copy, timing, and the lead
   flow are unchanged.
@@ -136,7 +136,7 @@ interface ChatWidgetProps {
   static (GT-280), and no other animation is introduced. Visitors
   who prefer reduced motion get the static cutout: the launcher
   passes animated only when the reducedMotion state (matchMedia,
-  read at mount) is false.
+  kept current by a change listener, GT-335 F-18) is false.
 */
 const ANIMATED_CAT_SRC = '/brand/chat-cat-animated.webp?v=1';
 /* GT-317: the animated WebP's own first frame, extracted at 112px
@@ -150,58 +150,40 @@ function AnimatedMark({
   imgClassName = '',
   bob = false,
   animated = false,
+  preloadArmed = false,
 }: {
   className?: string;
   imgClassName?: string;
   bob?: boolean;
   animated?: boolean;
+  preloadArmed?: boolean;
 }) {
   /*
     GT-317: when the animated mark is requested, the launcher first
-    paints the static first frame and preloads the animation after
-    first paint (idle callback, with a window-load fallback); the
-    animated file swaps in only once it has fully loaded, so the
-    launcher still ends up animated but first paint no longer
-    carries the 227 KB. When animated is false (the panel avatar,
-    and every reduced-motion visitor) nothing preloads and the
-    static badge renders exactly as before.
+    paints the static first frame and swaps in the animation only
+    once it has fully loaded, so the launcher still ends up animated
+    but first paint no longer carries the 227 KB. When animated is
+    false (the panel avatar, and every reduced-motion visitor)
+    nothing preloads and the static badge renders exactly as before.
+
+    GT-335 F-22: the preload no longer starts on mount. It starts
+    on the first launcher hover, focus, or tap, when the parent arms
+    preloadArmed; before that, no request for the animated file goes
+    out at all.
   */
   const [animReady, setAnimReady] = useState(false);
   useEffect(() => {
-    if (!animated) return;
+    if (!animated || !preloadArmed) return;
     let cancelled = false;
-    const preload = () => {
-      const probe = new Image();
-      probe.onload = () => {
-        if (!cancelled) setAnimReady(true);
-      };
-      probe.src = ANIMATED_CAT_SRC;
+    const probe = new Image();
+    probe.onload = () => {
+      if (!cancelled) setAnimReady(true);
     };
-    const idleWindow = window as Window & {
-      requestIdleCallback?: (
-        callback: () => void,
-        options?: { timeout: number },
-      ) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-    let idleId: number | null = null;
-    let timer: number | null = null;
-    if (typeof idleWindow.requestIdleCallback === 'function') {
-      idleId = idleWindow.requestIdleCallback(preload, { timeout: 2000 });
-    } else if (document.readyState === 'complete') {
-      timer = window.setTimeout(preload, 0);
-    } else {
-      window.addEventListener('load', preload, { once: true });
-    }
+    probe.src = ANIMATED_CAT_SRC;
     return () => {
       cancelled = true;
-      if (idleId !== null && typeof idleWindow.cancelIdleCallback === 'function') {
-        idleWindow.cancelIdleCallback(idleId);
-      }
-      if (timer !== null) window.clearTimeout(timer);
-      window.removeEventListener('load', preload);
     };
-  }, [animated]);
+  }, [animated, preloadArmed]);
 
   return (
     <span
@@ -318,11 +300,16 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
   // GT-291: the setup order intake that follows a delivered lead.
   const [orderStep, setOrderStep] = useState<OrderStep | null>(null);
   const [orderData, setOrderData] = useState<OrderData>({});
-  const [reducedMotion] = useState<boolean>(
+  const [reducedMotion, setReducedMotion] = useState<boolean>(
     () =>
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
+  // GT-335 F-22: arms the animated cat preload on the first launcher
+  // hover, focus, or tap. False until then, so no request for the
+  // animated file goes out on a cold landing visit.
+  const [catPreloadArmed, setCatPreloadArmed] = useState(false);
+  const armCatPreload = () => setCatPreloadArmed(true);
   const interactedRef = useRef(false);
   // Improvement 17 (Mission 13, widget half): armed by sendText just
   // before the live reply request goes out, read by the render effect
@@ -331,6 +318,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
   const pendingReplyTimingRef = useRef<{ t0: number } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const launcherRef = useRef<HTMLButtonElement>(null);
   // GT-313: launcher drag state (null position = the default corner).
   const [launcherPos, setLauncherPos] = useState<LauncherPos | null>(
     sessionLauncherPos,
@@ -416,15 +404,40 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
     };
   }, []);
 
+  // GT-335 F-18: the reduced-motion flag follows a mid-session
+  // toggle, so a looping image stops when the visitor turns reduced
+  // motion on (the launcher then renders the static mark) instead
+  // of playing on until the next page load.
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (event: MediaQueryListEvent) =>
+      setReducedMotion(event.matches);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages, sending, open]);
 
+  /*
+    GT-335 F-15: closing the panel returns focus to the launcher, so
+    keyboard focus never drops to body. Every same-view close goes
+    through here: Escape, the header close button, the mobile scrim,
+    and the launcher itself. The leadDone start-pilot path keeps its
+    own close (setOpen(false) then onStartPilot): the view changes to
+    login there, so focus belongs to the new view, not the launcher.
+  */
+  const closePanel = () => {
+    setOpen(false);
+    launcherRef.current?.focus({ preventScroll: true });
+  };
+
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') closePanel();
     };
     document.addEventListener('keydown', onKey);
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
@@ -458,6 +471,11 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
     the button even when the pointer moves fast, and the click that
     follows a real drag is swallowed once, so the panel never opens
     by accident at the end of a drag.
+
+    GT-335 F-19 decision: drag stays pointer-only, with no keyboard
+    reposition. Drag is non-essential: it only repositions the
+    button, and opening the chat is a keyboard-reachable button, so
+    a keyboard visitor loses nothing by not being able to drag it.
 
     GT-314: two live failures fixed. (1) The cat <img> inside the
     button is natively draggable, so the browser hijacked the gesture
@@ -539,7 +557,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
       return;
     }
     if (open) {
-      setOpen(false);
+      closePanel();
     } else {
       openPanel();
     }
@@ -821,7 +839,6 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
             onClick={openPanel}
             className="absolute inset-0 rounded-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             aria-label={copy.openLabel}
-            tabIndex={-1}
           />
           <p className="relative text-sm leading-snug text-ink">{copy.greeting}</p>
           <button
@@ -840,11 +857,17 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
           classes apply only until the visitor first drags it. */}
       <button
         type="button"
+        ref={launcherRef}
         onClick={onLauncherClick}
-        onPointerDown={onLauncherPointerDown}
+        onPointerDown={(event) => {
+          armCatPreload();
+          onLauncherPointerDown(event);
+        }}
         onPointerMove={onLauncherPointerMove}
         onPointerUp={onLauncherPointerUp}
         onPointerCancel={onLauncherPointerCancel}
+        onMouseEnter={armCatPreload}
+        onFocus={armCatPreload}
         onDragStart={(event) => event.preventDefault()}
         style={
           launcherPos
@@ -871,6 +894,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
           <span className="block h-full w-full p-1">
             <AnimatedMark
               animated={!reducedMotion}
+              preloadArmed={catPreloadArmed}
               className="h-full w-full"
               imgClassName="drop-shadow-[0_10px_14px_rgba(28,27,24,0.35)]"
             />
@@ -895,7 +919,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
           type="button"
           aria-hidden="true"
           tabIndex={-1}
-          onClick={() => setOpen(false)}
+          onClick={closePanel}
           className="fixed inset-0 z-40 bg-brand-deep/50 cursor-default sm:hidden"
         />
       )}
@@ -946,7 +970,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
             </div>
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={closePanel}
               aria-label={copy.closeLabel}
               className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-card hover:text-ink active:scale-[0.95] transition-[background-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
@@ -956,7 +980,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
 
           <div
             ref={scrollRef}
-            className="min-h-0 flex-1 overflow-y-auto px-4 py-4"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4"
             aria-live="polite"
           >
             {messages.map((message, index) => {
@@ -1090,15 +1114,16 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
             ) : null}
 
             {/* One designed control: the shell carries the border and
-                the focus state (accent border plus soft ring, following
-                .field-input), the field itself is borderless inside it,
+                the focus state (accent border plus accent ring with a
+                canvas gap, the same ring pattern as .btn-primary),
+                the field itself is borderless inside it,
                 and the send action sits in the same pill. The send
                 button keeps .btn-primary, so its disabled state (flat
                 card fill, muted icon, not-allowed cursor) stays clearly
                 distinct from the enabled solid accent state. */}
             <form
               onSubmit={handleSubmit}
-              className="flex items-center gap-1.5 rounded-[1.375rem] border border-field bg-canvas p-1.5 transition-[border-color,box-shadow] duration-state ease-press focus-within:border-accent focus-within:shadow-[0_0_0_3px_rgba(28,27,24,0.16)]"
+              className="flex items-center gap-1.5 rounded-[1.375rem] border border-field bg-canvas p-1.5 transition-[border-color,box-shadow] duration-state ease-press focus-within:border-accent focus-within:shadow-[0_0_0_2px_var(--color-canvas),0_0_0_4px_var(--color-accent)]"
             >
               <label htmlFor="chatsuki-widget-input" className="sr-only">
                 {copy.inputLabel}
