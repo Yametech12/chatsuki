@@ -231,16 +231,21 @@ const MONTH_NAME_PATTERN =
   that zone, so the shift double-applies and a naive 18:00 lands
   8 hours early. Naive values are therefore decomposed into
   wall-clock fields first and read as Manila time directly, so the
-  result no longer depends on the runtime zone at all. A naive
-  value in a shape the decomposer does not cover keeps the old
-  parse-then-shift path.
+  result no longer depends on the runtime zone at all.
+  GT-342 B-02: the decomposer now also covers day-first order
+  and bare-hour shapes, with and without minutes, and a naive
+  value in a shape the decomposer does not cover returns null
+  instead of taking the old parse-then-shift path, so no
+  uncovered shape can ever land 8 hours off.
 */
 const MANILA_OFFSET_MS = 8 * 60 * 60 * 1000;
 const EXPLICIT_ZONE_PATTERN = /(?:\bGMT\b|\bUTC\b|z$|[+-]\d{2}:?\d{2}$)/i;
 const NAIVE_ISO_PATTERN =
-  /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/;
+  /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T ](\d{1,2})(?::(\d{2})(?::(\d{2})(?:\.\d+)?)?)?)?$/;
 const NAIVE_MONTH_PATTERN =
-  /^(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+(\d{1,2}),?\s+(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]m)?)?$/i;
+  /^(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+(\d{1,2}),?\s+(\d{4})(?:\s+(?:at\s+)?(\d{1,2})(?::(\d{2})(?::(\d{2}))?)?\s*([ap]m)?)?$/i;
+const NAIVE_DAY_FIRST_PATTERN =
+  /^(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+(\d{4})(?:\s+(?:at\s+)?(\d{1,2})(?::(\d{2})(?::(\d{2}))?)?\s*([ap]m)?)?$/i;
 const MONTH_INDEX: Record<string, number> = {
   january: 0,
   jan: 0,
@@ -299,6 +304,44 @@ function parseNaiveAsManila(trimmed: string): number | null {
     if (marker === 'am' && hour === 12) hour = 0;
     const utc = Date.UTC(year, month, day, hour, minute, second);
     if (Number.isNaN(utc)) return null;
+    const check = new Date(utc);
+    if (
+      check.getUTCFullYear() !== year ||
+      check.getUTCMonth() !== month ||
+      check.getUTCDate() !== day ||
+      check.getUTCHours() !== hour ||
+      check.getUTCMinutes() !== minute ||
+      check.getUTCSeconds() !== second
+    ) {
+      return null;
+    }
+    return utc - MANILA_OFFSET_MS;
+  }
+  const dayFirst = NAIVE_DAY_FIRST_PATTERN.exec(trimmed);
+  if (dayFirst) {
+    const month = MONTH_INDEX[dayFirst[2].toLowerCase()];
+    if (month === undefined) return null;
+    const day = Number(dayFirst[1]);
+    const year = Number(dayFirst[3]);
+    let hour = dayFirst[4] === undefined ? 0 : Number(dayFirst[4]);
+    const minute = dayFirst[5] === undefined ? 0 : Number(dayFirst[5]);
+    const second = dayFirst[6] === undefined ? 0 : Number(dayFirst[6]);
+    const marker = dayFirst[7]?.toLowerCase();
+    if (marker === 'pm' && hour < 12) hour += 12;
+    if (marker === 'am' && hour === 12) hour = 0;
+    const utc = Date.UTC(year, month, day, hour, minute, second);
+    if (Number.isNaN(utc)) return null;
+    const check = new Date(utc);
+    if (
+      check.getUTCFullYear() !== year ||
+      check.getUTCMonth() !== month ||
+      check.getUTCDate() !== day ||
+      check.getUTCHours() !== hour ||
+      check.getUTCMinutes() !== minute ||
+      check.getUTCSeconds() !== second
+    ) {
+      return null;
+    }
     return utc - MANILA_OFFSET_MS;
   }
   return null;
@@ -319,12 +362,19 @@ export function parsePreferredSchedule(
   ) {
     return null;
   }
+  /* GT-342 B-02: try the decomposer first. Several covered shapes
+     (bare-hour ISO, "6pm" with no space, "at 6:00 PM") are NaN
+     under Date.parse in Node 24, so checking Date.parse first
+     would return null before the decomposer ever runs. */
+  const manila = parseNaiveAsManila(trimmed);
+  if (manila !== null) return new Date(manila).toISOString();
   const parsed = Date.parse(trimmed);
   if (Number.isNaN(parsed)) return null;
   if (EXPLICIT_ZONE_PATTERN.test(trimmed)) return new Date(parsed).toISOString();
-  const manila = parseNaiveAsManila(trimmed);
-  if (manila !== null) return new Date(manila).toISOString();
-  return new Date(parsed - MANILA_OFFSET_MS).toISOString();
+  /* GT-342 B-02: no uncovered naive shape takes the old
+     parse-then-shift path. Returning null keeps the preferred
+     text in the booking notes for the business to confirm. */
+  return null;
 }
 
 /*
