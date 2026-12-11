@@ -218,6 +218,9 @@
      cubic-bezier(0.22, 1, 0.36, 1), the same curve the landing
      already uses as --ease-out in still-space.css. */
   --ease-press: cubic-bezier(0.22, 1, 0.36, 1);
+  /* GT-335 F-06: Tailwind utility transitions without an ease class
+     resolve through the press curve instead of the default ease. */
+  --default-transition-timing-function: var(--ease-press);
   --ease-breathe: cubic-bezier(0.37, 0, 0.63, 1);
 
   /* Motion: durations by job (generates duration-state for components;
@@ -657,7 +660,7 @@
      are removed (zero references; their keyframes went with them). */
 
   .mark-bob {
-    animation: chatsuki-mark-bob 3000ms ease-in-out infinite;
+    animation: chatsuki-mark-bob 3000ms var(--ease-press) infinite;
   }
 }
 
