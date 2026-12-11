@@ -1045,6 +1045,31 @@ describe('GT-303: desk scheduled_for from a parseable preferred schedule', () =>
     );
   });
 
+  it('GT-342 B-02: day-first and bare-hour shapes parse as Manila time in any runtime zone', () => {
+    /* Every named shape is 18:00 Asia/Manila, so 10:00 UTC.
+       This test runs under both TZ=UTC and TZ=Asia/Manila. */
+    const expected = '2026-12-24T10:00:00.000Z';
+    assert.equal(parsePreferredSchedule('24 Dec 2026 18:00'), expected);
+    assert.equal(parsePreferredSchedule('Dec 24, 2026 6pm'), expected);
+    assert.equal(parsePreferredSchedule('2026-12-24T18'), expected);
+    assert.equal(parsePreferredSchedule('2026-12-24 18'), expected);
+    assert.equal(parsePreferredSchedule('Dec 24, 2026 6:00pm'), expected);
+    assert.equal(parsePreferredSchedule('December 24, 2026 at 6:00 PM'), expected);
+    /* Day-first with a bare hour and an am/pm marker, and
+       month-first with a bare hour and a space before the marker. */
+    assert.equal(parsePreferredSchedule('24 Dec 2026 6pm'), expected);
+    assert.equal(parsePreferredSchedule('Dec 24, 2026 6 pm'), expected);
+  });
+
+  it('GT-342 B-02: a naive shape the decomposer does not cover returns null, never a shifted time', () => {
+    /* Weekday-prefixed input is accepted by Date.parse but matches
+       no decomposer pattern, so the old parse-then-shift path
+       would have landed it 8 hours off under a Manila runtime.
+       It now returns null and the preferred text stays in the
+       booking notes for the business to confirm. */
+    assert.equal(parsePreferredSchedule('Thu, 24 Dec 2026 18:00:00'), null);
+  });
+
   it('an ISO-like preferred lands in the inserted booking row scheduled_for', async () => {
     const bookingLog: BookingCall[] = [];
     const handler = createDeskHandler({

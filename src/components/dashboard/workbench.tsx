@@ -525,7 +525,7 @@ export function RailNav({
     <aside className="sticky top-6 hidden max-h-[calc(100vh-3rem)] w-[232px] shrink-0 flex-col self-start min-[1280px]:flex">
       <div className="flex items-center gap-2.5">
         <img
-          src="/brand/icon-192.png"
+          src="/brand/icon-192.png?v=614599a3"
           alt=""
           width={192}
           height={192}

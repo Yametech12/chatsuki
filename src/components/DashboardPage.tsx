@@ -141,7 +141,7 @@ export function DashboardPage({
             className="min-h-[44px] inline-flex items-center gap-2.5 font-serif text-base min-[375px]:text-lg font-semibold tracking-tight text-ink hover:text-accent active:scale-[0.98] transition-[color,transform] duration-state ease-press whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded px-1"
           >
             <img
-              src="/brand/icon-192.png"
+              src="/brand/icon-192.png?v=614599a3"
               alt=""
               width={192}
               height={192}

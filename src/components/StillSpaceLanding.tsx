@@ -47,7 +47,7 @@ import '../still-space.css';
 const strings: Record<'en', Record<string, string>> = {
   en: {
     navHow: 'How it works', navDemo: 'Demo', navPricing: 'Pricing', navFaq: 'Questions', navCta: 'See the demo',
-    heroStatement: 'For cafés, salons, clinics, and shops on Messenger.',
+    heroStatement: 'For shops on Messenger.',
     heroEyebrow: 'Philippine Messenger front desk',
     heroGloss: 'Answers in seconds, books the table, saves the lead.',
     heroNoteA: 'Pilot:', heroNoteB: 'one-time. No monthly fee.',
@@ -58,7 +58,7 @@ const strings: Record<'en', Record<string, string>> = {
     footSupport: 'Support', footFaq: 'FAQ', footEmail: SUPPORT_EMAIL,
     footBrand: 'A Messenger front desk for Philippine local businesses.',
     heroH1: 'Every Messenger message, answered.',
-    heroSub: 'Chatsuki is a Messenger front desk for Philippine cafés, salons, clinics, and shops. It answers your customers on Messenger, books their table or order, and saves the lead to your dashboard. Your part takes about 15 minutes.',
+    heroSub: 'Chatsuki answers your customers on Messenger, books their table or order, and saves the lead to your dashboard. Your part takes about 15 minutes.',
     heroCta1: 'See the demo', heroCta2: 'See pricing',
     demoCta: 'See pricing and start',
     howHead: 'How it works',
@@ -407,11 +407,6 @@ export function StillSpaceLanding({
                   {t.heroCta2}
                 </a>
               </div>
-              <p className="hero-gloss">{t.heroGloss}</p>
-              <p className="hero-note">
-                {t.heroNoteA} <span className="price">{formatPeso(PILOT_PRICE_PHP)}</span> {t.heroNoteB}
-              </p>
-              <p className="hero-note hero-cite">{t.heroCite}</p>
             </div>
             <div className="hero-side">
               <div className="mascot-wrap" aria-hidden="true">
@@ -443,6 +438,20 @@ export function StillSpaceLanding({
                 </p>
                 <p className="hero-desk-a">{t.bubble2}</p>
               </div>
+            </div>
+            {/* GT-342 L-01: the gloss, pilot note, and cite live in
+                their own notes block AFTER the desk card in the DOM,
+                so screen readers meet the desk card before the notes
+                and phones need no display:contents or order rules to
+                show the card above them. Desktop keeps the grid: the
+                notes sit in column 1 under the copy (see
+                still-space.css .hero-notes). */}
+            <div className="hero-notes">
+              <p className="hero-gloss">{t.heroGloss}</p>
+              <p className="hero-note">
+                {t.heroNoteA} <span className="price">{formatPeso(PILOT_PRICE_PHP)}</span> {t.heroNoteB}
+              </p>
+              <p className="hero-note hero-cite">{t.heroCite}</p>
             </div>
             <div className="vertical-col" aria-hidden="true">
               CHATSUKI
@@ -690,7 +699,7 @@ export function StillSpaceLanding({
                   WebP variant. */}
               <div className="seal-mark" aria-hidden="true">
                 <img
-                  src="/brand/icon-192.png"
+                  src="/brand/icon-192.png?v=614599a3"
                   alt=""
                   width={192}
                   height={192}
@@ -744,7 +753,7 @@ export function StillSpaceLanding({
               wordmark, settling the page the way the header opens it. */}
           <div className="foot-close">
             <img
-              src="/brand/icon-192.png"
+              src="/brand/icon-192.png?v=614599a3"
               alt=""
               width={192}
               height={192}

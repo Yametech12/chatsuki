@@ -75,10 +75,10 @@ interface ChatWidgetProps {
   messages group with tighter spacing, visitor bubbles take the solid
   deep purple accent, and the
   composer reads as one control whose focus state follows .field-input
-  (accent border, accent ring with a canvas gap). The greeting bubble is capped
-  narrower on phones and lifted clear of the floating button tap zone,
-  with a full 44px dismiss target. Behavior, copy, timing, and the lead
-  flow are unchanged.
+  (accent border, accent ring with a canvas gap). GT-342 W-01: on phones
+  the greeting is a compact single-line chip docked under the header
+  instead of a bubble beside the button, with a full 44px dismiss
+  target. Behavior, copy, timing, and the lead flow are unchanged.
 
   GT-251: the mark inside the widget is alive (see AnimatedMark
   below): the floating button bobs gently. CSS only, reduced-motion
@@ -109,7 +109,7 @@ interface ChatWidgetProps {
   nothing was ripped out.
 
   GT-274: the widget mark is the owner's decided cat badge now (the
-  same /brand/icon-192.png asset). GT-251's wink patch is removed:
+  same icon-192 asset). GT-251's wink patch is removed:
   its position and colors were measured on the retired bubble mark's
   purple eye, so on the badge it would sit in the wrong place with
   the wrong colors and read as a defect. The badge stays clean and
@@ -138,12 +138,15 @@ interface ChatWidgetProps {
   passes animated only when the reducedMotion state (matchMedia,
   kept current by a change listener, GT-335 F-18) is false.
 */
-const ANIMATED_CAT_SRC = '/brand/chat-cat-animated.webp?v=1';
+/* GT-342 W-02: each versioned query param is the first 8 hex digits
+   of the file sha256, computed from the file bytes, so a changed file
+   gets a new URL and an unchanged file stays cached. */
+const ANIMATED_CAT_SRC = '/brand/chat-cat-animated.webp?v=bcb9fccc';
 /* GT-317: the animated WebP's own first frame, extracted at 112px
    (5.8 KB against the animation's 227 KB), painted by the launcher
    while the animation preloads. Same artwork, same box, so the swap
    is invisible. */
-const STATIC_CAT_FRAME_SRC = '/brand/chat-cat-static.webp';
+const STATIC_CAT_FRAME_SRC = '/brand/chat-cat-static.webp?v=3e1d91fc';
 
 function AnimatedMark({
   className = '',
@@ -210,7 +213,7 @@ function AnimatedMark({
         />
       ) : (
         <img
-          src="/brand/icon-192.png"
+          src="/brand/icon-192.png?v=614599a3"
           alt=""
           width={192}
           height={192}
@@ -826,26 +829,56 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
         })
       : null;
 
+  // GT-342 W-01: phones are 640px and under. The greeting renders as
+  // the compact chip docked under the header there; wider screens keep
+  // the bubble beside the launcher.
+  const isPhoneViewport =
+    viewportSize.width > 0 && viewportSize.width <= 640;
+
   return (
     <>
-      {/* Greeting bubble, once per session. On phones it is capped to
-          240px and lifted to bottom-25 so it stays on the right third of
-          the screen, clear of the hero text column, the sample booking
-          card content, and the floating button tap zone below it. */}
+      {/* Greeting bubble, once per session. GT-342 W-01: on phones it is
+          a compact single-line chip docked just under the sticky header
+          (top 65px, the header height), so it stays clear of the demo
+          answer, the Pilot feature list, and the FAQ items, which all sit
+          lower in the viewport at every section scroll. On wider screens
+          it stays the bubble beside the launcher. The 6-second
+          auto-dismiss, the once-per-session rule, and the open and
+          dismiss actions are unchanged. The greeting text is
+          pointer-transparent so a tap anywhere on the chip reaches the
+          open action (the text element intercepted taps in the old
+          bubble too). The inline bottom:auto keeps
+          the short-viewport compaction rule in index.css (which sets
+          bottom:84px) from stretching the chip on short phones. */}
       {greetingVisible && !open && (
-        <div className="chat-greeting bubble-in fixed bottom-25 right-4 sm:bottom-24 sm:right-5 z-40 w-[min(15rem,calc(100vw-7rem))] sm:w-auto sm:max-w-[260px] rounded-2xl rounded-br-sm border border-line bg-card p-3.5 pr-13 sm:p-4 sm:pr-13 shadow-card">
+        <div
+          className={
+            isPhoneViewport
+              ? 'chat-greeting bubble-in fixed right-4 top-[65px] z-40 flex h-11 w-[min(14rem,calc(100vw-2rem))] items-center rounded-full border border-line bg-card p-0 pl-4 pr-12 shadow-card'
+              : 'chat-greeting bubble-in fixed bottom-25 right-4 z-40 w-[min(15rem,calc(100vw-7rem))] rounded-2xl rounded-br-sm border border-line bg-card p-3.5 pr-13 shadow-card sm:bottom-24 sm:right-5 sm:w-auto sm:max-w-[260px] sm:p-4 sm:pr-13'
+          }
+          style={isPhoneViewport ? { bottom: 'auto' } : undefined}
+        >
           <button
             type="button"
             onClick={openPanel}
             className="absolute inset-0 rounded-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             aria-label={copy.openLabel}
           />
-          <p className="relative text-sm leading-snug text-ink">{copy.greeting}</p>
+          <p
+            className={`pointer-events-none relative text-sm leading-snug text-ink ${
+              isPhoneViewport ? 'min-w-0 truncate' : ''
+            }`}
+          >
+            {copy.greeting}
+          </p>
           <button
             type="button"
             onClick={markGreetingSeen}
             aria-label={copy.dismissLabel}
-            className="absolute right-0.5 top-0.5 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-ink active:scale-[0.95] transition-[background-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className={`absolute z-10 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-ink active:scale-[0.95] transition-[background-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+              isPhoneViewport ? 'right-1 top-1/2 -translate-y-1/2' : 'right-0.5 top-0.5'
+            }`}
           >
             <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </button>

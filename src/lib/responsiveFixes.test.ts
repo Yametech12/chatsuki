@@ -255,20 +255,62 @@ test('GT-304: desk.html loads the self-hosted fonts and the warm palette tokens'
   );
 });
 
-test('GT-335 F-02: the phone hero puts the desk card above the gloss and notes', () => {
+test('GT-342 L-01: the phone hero puts the desk card above the gloss and notes by DOM order', () => {
+  const landing = readRepoFile('src/components/StillSpaceLanding.tsx');
+  /* The desk card precedes the notes block in the DOM: the gloss,
+     pilot note, and cite live inside .hero-notes after .hero-side,
+     and none of them sits inside .hero-copy any more. */
+  const deskAt = landing.indexOf('className="hero-desk"');
+  const notesAt = landing.indexOf('className="hero-notes"');
+  assert.ok(deskAt >= 0, 'the hero desk card is missing from the landing');
+  assert.ok(notesAt >= 0, 'the hero notes block is missing from the landing');
+  assert.ok(deskAt < notesAt, 'the desk card must precede the notes block in the DOM');
+  const copySlice = landing.slice(
+    landing.indexOf('className="hero-copy"'),
+    landing.indexOf('className="hero-side"'),
+  );
+  for (const node of ['heroGloss', 'heroNoteA', 'heroCite']) {
+    assert.ok(!copySlice.includes(node), `the ${node} node is still inside .hero-copy`);
+  }
+  const notesSlice = landing.slice(notesAt, landing.indexOf('className="vertical-col"'));
+  for (const node of ['heroGloss', 'heroNoteA', 'heroCite']) {
+    assert.ok(notesSlice.includes(node), `the ${node} node is missing from .hero-notes`);
+  }
   const css = readRepoFile('src/still-space.css');
+  /* The notes block takes column 1 under the copy on desktop, and
+     the grid row gap spaces it, so the gloss drops its own margin
+     there and keeps it only in the phone block. */
+  assert.ok(
+    css.includes('.ss .hero-notes { grid-column: 1; }'),
+    'the notes block is not placed in column 1 under the copy',
+  );
+  assert.ok(
+    css.includes('.ss .hero-notes .hero-gloss { margin-top: 0; }'),
+    'the gloss keeps a double top margin on desktop (row gap plus own margin)',
+  );
   const blockStart = css.indexOf('@media (max-width: 640px)');
   assert.ok(blockStart >= 0, 'the max-width 640px phone block is missing');
   const phoneBlock = css.slice(blockStart);
-  for (const rule of [
-    '.ss .hero { display: flex; flex-direction: column; gap: 0; }',
+  /* No display:contents or order shuffle any more: DOM order is
+     the visual order, so the old GT-335 reorder rules must be gone. */
+  for (const dead of [
     '.ss .hero-copy { display: contents; }',
     '.ss .hero-side { order: 6; }',
     '.ss .hero-gloss { order: 7; }',
     '.ss .hero-note { order: 8; }',
     '.ss .hero-note.hero-cite { order: 9; }',
   ]) {
-    assert.ok(phoneBlock.includes(rule), `the phone hero reorder is missing its rule: ${rule}`);
+    assert.ok(!phoneBlock.includes(dead), `the retired phone reorder rule is back: ${dead}`);
+  }
+  /* The desk card moves above the mascot inside .hero-side on
+     phones, and the gloss keeps its top margin in the gapless
+     flex column. */
+  for (const rule of [
+    '.ss .hero-side .hero-desk { order: 1; }',
+    '.ss .hero-side .mascot-wrap { order: 2; }',
+    '.ss .hero-notes .hero-gloss { margin-top: 32px; }',
+  ]) {
+    assert.ok(phoneBlock.includes(rule), `the phone hero rule is missing: ${rule}`);
   }
   /* Desktop keeps the grid: no flex hero rule may sit outside the
      phone block, or the desktop side column would lose its place. */
@@ -335,7 +377,7 @@ test('GT-335 F-10: the static landing snapshot in index.html matches the React h
      must be the component's own strings; a copy change in the
      component that the snapshot does not follow fails here instead
      of silently going stale. */
-  for (const key of ['heroH1', 'heroEyebrow', 'demoPlaceholder']) {
+  for (const key of ['heroH1', 'heroEyebrow', 'heroStatement', 'heroSub', 'demoPlaceholder']) {
     const match = landing.match(new RegExp(`${key}:\\s*'([^']*)'`));
     assert.ok(match, `${key} not found in StillSpaceLanding.tsx, the pattern is stale`);
     assert.ok(html.includes(match[1]!), `the index.html snapshot does not carry ${key}: ${match[1]}`);
@@ -346,4 +388,84 @@ test('GT-335 F-10: the static landing snapshot in index.html matches the React h
      would stay clipped forever. */
   assert.equal(html.includes('reveal-armed'), false, 'the snapshot carries reveal-armed');
   assert.equal(html.includes('in-view'), false, 'the snapshot carries in-view');
+});
+
+test('GT-342 L-07: the pinned prices, FAQ cost line, hero subcopy, and shortened statement', () => {
+  /* Grounded prices (job record): Pilot P5,500 one-time, P2,750
+     deposit, P2,750 balance at walkthrough, Regular P12,000
+     one-time, zero monthly fees. The facts live in one module and
+     every surface renders them through formatPeso, so a price
+     change in exactly one place fails here instead of drifting. */
+  const facts = readRepoFile('src/lib/businessFacts.ts');
+  for (const line of [
+    'export const PILOT_PRICE_PHP = 5500;',
+    'export const PILOT_DEPOSIT_PHP = 2750;',
+    'export const PILOT_BALANCE_PHP = 2750;',
+    'export const REGULAR_PRICE_PHP = 12000;',
+  ]) {
+    assert.ok(facts.includes(line), `businessFacts.ts lost the pinned price: ${line}`);
+  }
+  const landing = readRepoFile('src/components/StillSpaceLanding.tsx');
+  /* The FAQ cost line renders all three prices from the facts. */
+  assert.ok(
+    landing.includes(
+      'faqA2: `The Pilot is ${formatPeso(PILOT_PRICE_PHP)} one-time. You can hold a pilot slot with a ${formatPeso(PILOT_DEPOSIT_PHP)} deposit. The Regular setup is ${formatPeso(REGULAR_PRICE_PHP)} one-time.`',
+    ),
+    'the FAQ cost line no longer states the pinned prices',
+  );
+  /* The deposit card renders the balance, and the pilot CTA renders
+     the pilot price; neither is a hard-coded string. */
+  assert.ok(
+    landing.includes('formatPeso(PILOT_BALANCE_PHP)'),
+    'the deposit card no longer renders the pinned balance',
+  );
+  assert.ok(
+    landing.includes('priceCta1: `Start the ${formatPeso(PILOT_PRICE_PHP)} pilot`'),
+    'the pilot CTA no longer renders the pinned pilot price',
+  );
+  /* The rendered FAQ answer in the index.html snapshot carries the
+     three prices as plain text. */
+  const html = readRepoFile('index.html');
+  assert.ok(
+    html.includes('The Pilot is ₱5,500 one-time. You can hold a pilot slot with a ₱2,750 deposit. The Regular setup is ₱12,000 one-time.'),
+    'the snapshot FAQ answer does not carry the pinned prices',
+  );
+  /* The hero subcopy, trimmed by L-01: the answer, book, and save
+     jobs plus the 15-minute part, with no repeated front-desk
+     definition. */
+  const subMatch = landing.match(/heroSub:\s*'([^']*)'/);
+  assert.ok(subMatch, 'heroSub not found, the pattern is stale');
+  assert.equal(
+    subMatch[1],
+    'Chatsuki answers your customers on Messenger, books their table or order, and saves the lead to your dashboard. Your part takes about 15 minutes.',
+    'the hero subcopy changed from the pinned L-01 trim',
+  );
+  assert.ok(
+    html.includes(subMatch[1]!),
+    'the index.html snapshot does not carry the trimmed hero subcopy',
+  );
+  /* The shortened statement (L-02): one line at 390px, same meaning
+     as the 53-character form (who Chatsuki is for, on Messenger). */
+  const statementMatch = landing.match(/heroStatement:\s*'([^']*)'/);
+  assert.ok(statementMatch, 'heroStatement not found, the pattern is stale');
+  assert.equal(
+    statementMatch[1],
+    'For shops on Messenger.',
+    'the hero statement changed from the pinned L-02 short form',
+  );
+  /* Measured one-line boundary at 390px (26px Fraunces 500 in the
+     342px rail): 26 characters is the widest fitting form
+     ('For any shop on Messenger.', 337.4px); the pinned 23-character
+     form measures 299.2px. The first L-02 draft ('For local
+     businesses on Messenger.', 34 characters) wrapped to two lines
+     in a real render, so the auditor's 40-character estimate does
+     not hold for this face. */
+  assert.ok(
+    statementMatch[1]!.length <= 26,
+    `the statement is ${statementMatch[1]!.length} characters, too long to hold one line at 390px`,
+  );
+  assert.ok(
+    html.includes(statementMatch[1]!),
+    'the index.html snapshot does not carry the shortened statement',
+  );
 });
