@@ -187,6 +187,34 @@ export default function App() {
     document.documentElement.lang = language === 'tl' ? 'tl' : 'en';
   }, [language]);
 
+  /* GT-335 F-03: cold-load deep links land on their section. The
+     browser cannot scroll to a hash target before React renders it
+     (the #root is empty at load), and App previously read the hash
+     only for OAuth errors, so /#demo and /#pricing both landed at
+     the top. When the landing view is showing and the hash names an
+     existing element, scroll to it at once; scroll-margin-top on
+     sections (index.css) keeps the target below the sticky header.
+     OAuth hashes carry error parameters, so they never match an
+     element id and are ignored here. The effect re-runs when the
+     view or auth phase settles, so a session check that holds the
+     landing on its loading fallback still lands the deep link once
+     the landing renders. */
+  useEffect(() => {
+    if (view !== 'landing') return;
+    if (typeof window === 'undefined') return;
+    const raw = window.location.hash;
+    if (!raw.startsWith('#')) return;
+    let id = '';
+    try {
+      id = decodeURIComponent(raw.slice(1));
+    } catch {
+      return;
+    }
+    if (!id || id.includes('=') || id.includes('&')) return;
+    const target = document.getElementById(id);
+    if (target) target.scrollIntoView({ behavior: 'instant' as ScrollBehavior });
+  }, [view, authPhase]);
+
   useEffect(() => {
     if (!isSupabaseConfigured || !sessionGateOpen()) return;
     let cancelled = false;
@@ -523,7 +551,7 @@ export default function App() {
         privacyLabel={copy.footer.privacy}
         termsLabel={copy.footer.terms}
         onOpenLegal={(doc) => setLegalDoc(doc)}
-        brandIconSrc="/brand/icon-192.png"
+        brandIconSrc="/brand/icon-96.webp"
       />
 
       <Suspense fallback={null}>

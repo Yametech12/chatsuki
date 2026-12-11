@@ -62,6 +62,13 @@
     --font-text: Georgia, "Times New Roman", serif;
     --font-label: "Plus Jakarta Sans", "Segoe UI", sans-serif;
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    /* GT-335 F-06: the press easing token, the same curve as
+       --ease-out and as --ease-press in src/index.css. Landing
+       transitions that press (buttons, pills) resolve through it,
+       and it is the landing-side value of the Tailwind default
+       timing function below. The launcher mark-bob that still runs
+       ease-in-out lives in src/index.css, outside this slice. */
+    --ease-press: cubic-bezier(0.22, 1, 0.36, 1);
     --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
     --ease-loop: cubic-bezier(0.45, 0, 0.55, 1);
     --section-pad: clamp(72px, 10vw, 128px);
@@ -77,6 +84,10 @@
     font-size: clamp(1rem, 0.95rem + 0.2vw, 1.0625rem);
     line-height: 1.7;
     -webkit-font-smoothing: antialiased;
+    /* GT-335 F-06: Tailwind utility transitions inside the landing
+       resolve their timing through this variable, so they run the
+       press curve instead of Tailwind's default curve. */
+    --default-transition-timing-function: var(--ease-press);
   }
 .ss a { color: var(--indigo); text-decoration: none; }
 .ss a:focus-visible, .ss .btn:focus-visible, .ss .toggle-btn:focus-visible { outline: 2px solid var(--seal); outline-offset: 3px; }
@@ -357,7 +368,7 @@
   }
 /* GT-275: the hero's red accent rule is removed (owner's
    decorative-line ban). The statement meets the headline directly. */
-.ss h1 { font-family: var(--font-display); font-size: clamp(2.875rem, 2rem + 4.2vw, 3.875rem); line-height: 1.04; font-weight: 600; margin-bottom: 24px; letter-spacing: -0.015em; text-wrap: balance; }
+.ss h1 { font-family: var(--font-display); font-size: clamp(3rem, 2rem + 4.2vw, 3.875rem); line-height: 1.04; font-weight: 600; margin-bottom: 24px; letter-spacing: -0.015em; text-wrap: balance; }
 .ss .hero-sub { font-size: 17px; max-width: 520px; margin-bottom: 24px; text-wrap: pretty; }
 .ss .hero-cta { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
 .ss .hero-note { margin-top: 20px; font-size: 15px; color: var(--ink); opacity: 0.85; }
@@ -766,4 +777,22 @@
   .ss .mascot-wrap { width: 48px; height: 64px; }
   .ss .mascot { width: 48px; height: 48px; }
   .ss .hero-note { margin-top: 20px; }
+  /* GT-335 F-02: the phone first screen carries the engine. On
+     phones the hero was one grid column, so the desk card sat
+     below the whole hero copy (gloss, pilot note, cite) and its
+     top landed at 942px on a 390x844 screen, below the 844 fold.
+     In the phone column the copy wrapper becomes display contents
+     and the desk side moves above the gloss and notes by order,
+     so the desk card tops out under the fold. Copy, hero claim,
+     and primary CTA are unchanged; only their order on phones
+     moves. The gloss, note, and cite still render, below the
+     desk card. Desktop keeps the grid, so nothing moves there.
+     The grid gap is zeroed for the column: the copy margins
+     already space the lines, and a flex gap would double them. */
+  .ss .hero { display: flex; flex-direction: column; gap: 0; }
+  .ss .hero-copy { display: contents; }
+  .ss .hero-side { order: 6; }
+  .ss .hero-gloss { order: 7; }
+  .ss .hero-note { order: 8; }
+  .ss .hero-note.hero-cite { order: 9; }
 }

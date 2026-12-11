@@ -194,3 +194,21 @@ test('GT-320: the app still knows only the root as a page path (login and dashbo
     'if real path-based client routes are ever added, this pin and vercel.json must be revisited together',
   );
 });
+
+test('GT-335 F-03: a cold-load deep link scrolls to its section on mount', () => {
+  const app = readRepoFile('src/App.tsx');
+  assert.ok(
+    app.includes('const target = document.getElementById(id);'),
+    'App has no scroll-to-hash target lookup',
+  );
+  assert.ok(
+    app.includes("target.scrollIntoView({ behavior: 'instant' as ScrollBehavior })"),
+    'App does not scroll the hash target into view',
+  );
+  /* OAuth hashes carry error parameters and must never be treated
+     as a section id. */
+  assert.ok(
+    app.includes("id.includes('=') || id.includes('&')"),
+    'the hash scroll does not guard against OAuth error hashes',
+  );
+});

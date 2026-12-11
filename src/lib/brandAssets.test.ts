@@ -98,3 +98,58 @@ test('header, footer, login, dashboard, and widget render the mark', () => {
     );
   }
 });
+
+test('GT-335 F-01: index.html carries a noscript core message for JavaScript-off visitors', () => {
+  const html = readRepoFile('index.html');
+  assert.ok(html.includes('<noscript>'), 'index.html has no noscript block');
+  assert.ok(
+    html.includes('Chatsuki is a Messenger front desk for Philippine local businesses.'),
+    'the noscript block does not say what Chatsuki is',
+  );
+  assert.ok(html.includes('₱5,500'), 'the noscript block does not carry the pilot price');
+  assert.ok(
+    html.includes('epimetheus.support@gmail.com'),
+    'the noscript block does not carry the support email',
+  );
+  assert.ok(html.includes('href="#pricing"'), 'the noscript block does not link to #pricing');
+  assert.ok(html.includes('href="/privacy"'), 'the noscript block does not link to the privacy page');
+  assert.ok(html.includes('href="/terms"'), 'the noscript block does not link to the terms page');
+  assert.equal(html.includes('—'), false, 'no em dash character anywhere');
+});
+
+test('GT-335 F-11 and F-12: the 96px WebP brand icon ships and the manifest is linked', () => {
+  const icon = join(repoRoot, 'public/brand/icon-96.webp');
+  assert.equal(existsSync(icon), true, 'public/brand/icon-96.webp is missing');
+  assert.ok(statSync(icon).size > 0, 'public/brand/icon-96.webp is empty');
+  assert.ok(
+    statSync(icon).size < statSync(join(repoRoot, 'public/brand/icon-192.png')).size,
+    'the 96px WebP icon must be smaller than the 192px PNG',
+  );
+  const app = readRepoFile('src/App.tsx');
+  assert.ok(
+    app.includes('brandIconSrc="/brand/icon-96.webp"'),
+    'the landing does not render the 96px WebP brand icon',
+  );
+  const landing = readRepoFile('src/components/StillSpaceLanding.tsx');
+  assert.ok(
+    landing.includes('src="/brand/icon-192.png"'),
+    'the footer seal no longer keeps the 192px file',
+  );
+  const manifest = JSON.parse(readRepoFile('public/manifest.json')) as {
+    name?: string;
+    theme_color?: string;
+    background_color?: string;
+    icons?: { src?: string }[];
+  };
+  assert.equal(manifest.name, 'Chatsuki', 'the manifest name is not Chatsuki');
+  assert.equal(manifest.theme_color, '#F8F6F1', 'the manifest theme color is not #F8F6F1');
+  assert.equal(manifest.background_color, '#F8F6F1', 'the manifest background color is not #F8F6F1');
+  const iconSrcs = (manifest.icons ?? []).map((icon) => icon.src);
+  assert.ok(iconSrcs.includes('/brand/icon-192.png'), 'the manifest does not list icon-192.png');
+  assert.ok(iconSrcs.includes('/brand/icon-512.jpg'), 'the manifest does not list icon-512.jpg');
+  const html = readRepoFile('index.html');
+  assert.ok(
+    html.includes('<link rel="manifest" href="/manifest.json" />'),
+    'index.html does not link the manifest',
+  );
+});
