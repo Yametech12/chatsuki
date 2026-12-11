@@ -426,14 +426,17 @@
      Decorative only; no text sits on the frame. The class names keep
      their GT-238 names so components do not churn; both variants are
      the same flat frame now, and each element's own background utility
-     paints its fill. */
+     paints its fill. GT-335 F-20: the mix is 48 percent, which
+     measures 3.28:1 on surface, 3.65:1 on canvas, 3.72:1 on card,
+     clearing 3:1 on every ground (the 42 percent mix was 2.79:1 on
+     surface). */
   .border-gradient-hairline {
     border: 1px solid
-      color-mix(in srgb, var(--color-brand-deep) 42%, var(--color-line));
+      color-mix(in srgb, var(--color-brand-deep) 48%, var(--color-line));
   }
   .border-gradient-hairline-surface {
     border: 1px solid
-      color-mix(in srgb, var(--color-brand-deep) 42%, var(--color-line));
+      color-mix(in srgb, var(--color-brand-deep) 48%, var(--color-line));
   }
 
   /* GT-304: the retired hero treatment classes that used to sit

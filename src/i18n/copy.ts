@@ -23,7 +23,6 @@ export interface SiteCopy {
     login: string;
     startPilot: string;
     langLabelEn: string;
-    langLabelTl: string;
     menuLabel: string;
     primaryAria: string;
     languageAria: string;
@@ -420,7 +419,6 @@ export const EN_COPY: SiteCopy = {
     login: 'Log in',
     startPilot: 'Start a pilot',
     langLabelEn: 'English',
-    langLabelTl: 'Tagalog',
     menuLabel: 'Menu',
     primaryAria: 'Primary navigation',
     languageAria: 'Site language',
