@@ -142,6 +142,12 @@
               });
             })
             .then(function (result) {
+              /* GT-335 F-24: the desk answers an upstream failure
+                 with 200 and a friendly reply, the same contract as
+                 /api/chat, so the server reply is shown whenever one
+                 arrives and recorded in history like any other
+                 answer. The generic line below is only for a reply
+                 that never arrives (network failure, 503). */
               var reply =
                 result.data && result.data.reply
                   ? result.data.reply

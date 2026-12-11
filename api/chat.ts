@@ -5,7 +5,7 @@
 
   The Gemini API key lives only in the Vercel project environment
   (GEMINI_API_KEY). It is never hardcoded and never committed. The model
-  can be overridden with GEMINI_MODEL and defaults to gemini-2.5-flash.
+  can be overridden with GEMINI_MODEL and defaults to gemini-3.5-flash-lite.
   No runtime dependencies: plain fetch against the Gemini REST endpoint.
 
   Guards: POST only, 500 characters per message, last 12 messages of
@@ -614,7 +614,7 @@ export async function generateGroundedReply(
   if (!apiKey) {
     return { ok: false, error: 'not_configured' };
   }
-  const model = env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   /*
     GT-306: structured upstream logging. Every Gemini failure on
     either surface leaves one console.error line with a stable tag
