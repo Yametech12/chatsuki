@@ -47,6 +47,7 @@ import {
   sanitizeMessages,
   fetchWithTimeout,
   SHEET_TIMEOUT_MS,
+  UPSTREAM_FALLBACK_REPLY,
   type FetchLike,
 } from './chat.js';
 import {
@@ -224,9 +225,84 @@ const MONTH_NAME_PATTERN =
   fields as Manila time. A value carrying an explicit zone (a
   trailing Z, a numeric offset, or a GMT/UTC marker) keeps its own
   offset untouched.
+
+  GT-335 F-25: the shift above only holds while the runtime zone
+  is UTC. Under any other runtime zone Date.parse already applies
+  that zone, so the shift double-applies and a naive 18:00 lands
+  8 hours early. Naive values are therefore decomposed into
+  wall-clock fields first and read as Manila time directly, so the
+  result no longer depends on the runtime zone at all. A naive
+  value in a shape the decomposer does not cover keeps the old
+  parse-then-shift path.
 */
 const MANILA_OFFSET_MS = 8 * 60 * 60 * 1000;
 const EXPLICIT_ZONE_PATTERN = /(?:\bGMT\b|\bUTC\b|z$|[+-]\d{2}:?\d{2}$)/i;
+const NAIVE_ISO_PATTERN =
+  /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/;
+const NAIVE_MONTH_PATTERN =
+  /^(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+(\d{1,2}),?\s+(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]m)?)?$/i;
+const MONTH_INDEX: Record<string, number> = {
+  january: 0,
+  jan: 0,
+  february: 1,
+  feb: 1,
+  march: 2,
+  mar: 2,
+  april: 3,
+  apr: 3,
+  may: 4,
+  june: 5,
+  jun: 5,
+  july: 6,
+  jul: 6,
+  august: 7,
+  aug: 7,
+  september: 8,
+  sep: 8,
+  sept: 8,
+  october: 9,
+  oct: 9,
+  november: 10,
+  nov: 10,
+  december: 11,
+  dec: 11,
+};
+
+/* Read a naive date-like value as Manila wall-clock time, without
+   letting the runtime zone touch the fields. Returns null when the
+   shape is not one the decomposer covers. */
+function parseNaiveAsManila(trimmed: string): number | null {
+  const iso = NAIVE_ISO_PATTERN.exec(trimmed);
+  if (iso) {
+    const year = Number(iso[1]);
+    const month = Number(iso[2]);
+    const day = Number(iso[3]);
+    const hour = iso[4] === undefined ? 0 : Number(iso[4]);
+    const minute = iso[5] === undefined ? 0 : Number(iso[5]);
+    const second = iso[6] === undefined ? 0 : Number(iso[6]);
+    const parsed = Date.parse(
+      `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:${String(second).padStart(2, '0')}+08:00`,
+    );
+    return Number.isNaN(parsed) ? null : parsed;
+  }
+  const named = NAIVE_MONTH_PATTERN.exec(trimmed);
+  if (named) {
+    const month = MONTH_INDEX[named[1].toLowerCase()];
+    if (month === undefined) return null;
+    const day = Number(named[2]);
+    const year = Number(named[3]);
+    let hour = named[4] === undefined ? 0 : Number(named[4]);
+    const minute = named[5] === undefined ? 0 : Number(named[5]);
+    const second = named[6] === undefined ? 0 : Number(named[6]);
+    const marker = named[7]?.toLowerCase();
+    if (marker === 'pm' && hour < 12) hour += 12;
+    if (marker === 'am' && hour === 12) hour = 0;
+    const utc = Date.UTC(year, month, day, hour, minute, second);
+    if (Number.isNaN(utc)) return null;
+    return utc - MANILA_OFFSET_MS;
+  }
+  return null;
+}
 
 export function parsePreferredSchedule(
   preferred: string | undefined | null,
@@ -245,10 +321,10 @@ export function parsePreferredSchedule(
   }
   const parsed = Date.parse(trimmed);
   if (Number.isNaN(parsed)) return null;
-  const zoned = EXPLICIT_ZONE_PATTERN.test(trimmed)
-    ? parsed
-    : parsed - MANILA_OFFSET_MS;
-  return new Date(zoned).toISOString();
+  if (EXPLICIT_ZONE_PATTERN.test(trimmed)) return new Date(parsed).toISOString();
+  const manila = parseNaiveAsManila(trimmed);
+  if (manila !== null) return new Date(manila).toISOString();
+  return new Date(parsed - MANILA_OFFSET_MS).toISOString();
 }
 
 /*
@@ -598,10 +674,18 @@ export function createDeskHandler(deps: DeskHandlerDeps = {}) {
       businessId: identity.id,
       businessName: identity.name,
     });
+    /*
+      GT-335 F-24: one contract with the site widget. An upstream
+      failure answers 200 with the friendly fallback, never a raw
+      502 error body; only a missing key keeps its 503, exactly as
+      /api/chat answers it.
+    */
     if (!result.ok) {
-      res
-        .status(result.error === 'not_configured' ? 503 : 502)
-        .json({ error: result.error });
+      if (result.error === 'not_configured') {
+        res.status(503).json({ error: result.error });
+        return;
+      }
+      res.status(200).json({ reply: UPSTREAM_FALLBACK_REPLY[lang] });
       return;
     }
     res.status(200).json({ reply: result.reply });

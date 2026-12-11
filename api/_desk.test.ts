@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
-import { NO_SHEET_PRICE_BLOCK, type FetchLike } from './chat';
+import { NO_SHEET_PRICE_BLOCK, UPSTREAM_FALLBACK_REPLY, type FetchLike } from './chat';
 import {
   createDeskBooking,
   createDeskHandler,
@@ -996,6 +996,12 @@ describe('GT-292 Phase A: booking partySize', () => {
     assert.ok(js.includes('if (userCount > SESSION_USER_CAP)'));
     assert.ok(!js.includes('if (userCount >= SESSION_USER_CAP)'));
   });
+
+  it('GT-335 F-24: the desk page shows the server reply whenever one arrives, with no 502 branch', () => {
+    const js = readFileSync(join(repoRoot, 'public/desk.js'), 'utf8');
+    assert.ok(js.includes('result.data && result.data.reply'));
+    assert.ok(!js.includes('502'));
+  });
 });
 
 describe('GT-303: desk scheduled_for from a parseable preferred schedule', () => {
@@ -1155,7 +1161,7 @@ describe('GT-306: structured failure logging on the desk surface', () => {
     };
   }
 
-  it('an upstream failure logs [desk-upstream] with model and class, never the visitor message', async () => {
+  it('an upstream failure logs [desk-upstream] with model and class, never the visitor message, and answers 200 with the friendly fallback', async () => {
     const cap = captureError();
     try {
       const baseFetch = makeFetch([]);
@@ -1170,7 +1176,11 @@ describe('GT-306: structured failure logging on the desk surface', () => {
         business: BUSINESS_LOG_SHEET,
         messages: [{ role: 'user', text: 'a visitor secret question' }],
       });
-      assert.equal(res.code, 502);
+      /* GT-335 F-24: same contract as /api/chat, 200 friendly
+         fallback, never a 502 error body. */
+      assert.equal(res.code, 200);
+      assert.deepEqual(res.body, { reply: UPSTREAM_FALLBACK_REPLY.en });
+      assert.ok(!JSON.stringify(res.body).includes('a visitor secret question'));
       const line = cap.lines.find((l) => l.startsWith('[desk-upstream]'));
       assert.ok(line, `expected a [desk-upstream] line, got: ${cap.lines.join(' | ')}`);
       assert.ok(line.includes('model=test-model'));
