@@ -173,7 +173,7 @@ export function LoginPage({
               stays as the single way back. */}
           <div className="min-h-[44px] inline-flex items-center gap-2.5 font-serif text-base min-[375px]:text-lg font-semibold tracking-tight text-ink whitespace-nowrap shrink-0 px-1">
             <img
-              src="/brand/icon-192.png"
+              src="/brand/icon-192.png?v=614599a3"
               alt=""
               width={192}
               height={192}

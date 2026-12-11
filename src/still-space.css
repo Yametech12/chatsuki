@@ -19,7 +19,7 @@
    the steps and cards grids. Nothing else moved; the audit's verified
    alignments are recorded in the GT-271 report.
 
-   GT-274: the decided cat badge (public/brand/icon-192.png) fills the
+   GT-274: the decided cat badge (/brand/icon-192.png?v=614599a3) fills the
    header brand tile and replaces the footer seal mark; the utility
    pills rise to the 44px tap-target floor at every width; and the nav
    CTA rules move under .nav-toggles so their inline-flex centering
@@ -66,8 +66,8 @@
        --ease-out and as --ease-press in src/index.css. Landing
        transitions that press (buttons, pills) resolve through it,
        and it is the landing-side value of the Tailwind default
-       timing function below. The launcher mark-bob that still runs
-       ease-in-out lives in src/index.css, outside this slice. */
+       timing function below. The launcher mark-bob runs
+       var(--ease-press) in src/index.css, outside this slice. */
     --ease-press: cubic-bezier(0.22, 1, 0.36, 1);
     --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
     --ease-loop: cubic-bezier(0.45, 0, 0.55, 1);
@@ -376,6 +376,13 @@
    "15 minutes", in the hero-note treatment beside heroNote. */
 .ss .hero-note.hero-cite { margin-top: 8px; }
 .ss .hero-gloss { font-size: 15px; font-style: italic; color: var(--ink); opacity: 0.85; margin-top: 32px; }
+/* GT-342 L-01: the notes block holds the gloss, pilot note, and
+   cite after the desk card in the DOM. On desktop it takes column
+   1 under the copy; the grid row gap already spaces it from the
+   copy, so the gloss drops its own top margin here (phones restore
+   it in the phone block, where the flex column has no gap). */
+.ss .hero-notes { grid-column: 1; }
+.ss .hero-notes .hero-gloss { margin-top: 0; }
 .ss .hero-note .price { color: var(--seal); }
 /* GT-304 (laptop pass): the side column used to start 84px down,
    which pushed the desk card into the bottom-right corner, into
@@ -388,7 +395,7 @@
 .ss .hero-desk { max-width: 320px; border: 1px solid var(--hairline); background: #FAF8F5; box-shadow: var(--shadow-panel); padding: 22px 22px 18px; margin-top: 12px; }
 .ss .hero-desk-label { font-family: var(--font-label); font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--indigo); margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .ss .hero-desk-tag { font-size: 12px; letter-spacing: 0.02em; color: var(--seal); border: 1px solid var(--seal); border-radius: 9999px; padding: 2px 8px; white-space: nowrap; }
-/* In the hero desk row the tag hugs its text; reused as the "Most popular"
+/* In the hero desk row the tag hugs its text; reused as the "Start here"
    badge inside the flex-column price card it stretched to the card width
    (263px of 327px at 375px wide). Pin it to its own width there. */
 .ss .card .hero-desk-tag { align-self: flex-start; }
@@ -777,22 +784,23 @@
   .ss .mascot-wrap { width: 48px; height: 64px; }
   .ss .mascot { width: 48px; height: 48px; }
   .ss .hero-note { margin-top: 20px; }
-  /* GT-335 F-02: the phone first screen carries the engine. On
-     phones the hero was one grid column, so the desk card sat
-     below the whole hero copy (gloss, pilot note, cite) and its
-     top landed at 942px on a 390x844 screen, below the 844 fold.
-     In the phone column the copy wrapper becomes display contents
-     and the desk side moves above the gloss and notes by order,
-     so the desk card tops out under the fold. Copy, hero claim,
-     and primary CTA are unchanged; only their order on phones
-     moves. The gloss, note, and cite still render, below the
-     desk card. Desktop keeps the grid, so nothing moves there.
-     The grid gap is zeroed for the column: the copy margins
-     already space the lines, and a flex gap would double them. */
+  /* GT-342 L-01: the phone first screen carries the engine. The
+     gloss, note, and cite now sit in .hero-notes after the desk
+     card in the DOM, so the phone column needs no display:contents
+     or order rules: copy, desk card, notes read in DOM order. The
+     desk card also moves above the mascot inside .hero-side (the
+     mascot and its shadow cost about 90px above the card), and
+     with the one-line statement (L-02) and the trimmed hero-sub
+     the full exchange through the answer bubble reads inside
+     844px at 390px. The grid gap is zeroed for the column: the
+     copy margins already space the lines, and a flex gap would
+     double them. */
   .ss .hero { display: flex; flex-direction: column; gap: 0; }
-  .ss .hero-copy { display: contents; }
-  .ss .hero-side { order: 6; }
-  .ss .hero-gloss { order: 7; }
-  .ss .hero-note { order: 8; }
-  .ss .hero-note.hero-cite { order: 9; }
+  .ss .hero-side { display: flex; flex-direction: column; }
+  .ss .hero-side .hero-desk { order: 1; }
+  .ss .hero-side .mascot-wrap { order: 2; }
+  /* The notes block is a plain grid row on desktop, where the row
+     gap already spaces it from the copy; on phones the flex column
+     has no gap, so the gloss keeps its own top margin here. */
+  .ss .hero-notes .hero-gloss { margin-top: 32px; }
 }
