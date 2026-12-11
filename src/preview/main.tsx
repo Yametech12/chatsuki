@@ -211,7 +211,7 @@ createRoot(document.getElementById('root')!).render(
       <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-3 sm:px-6">
         <p className="flex items-center gap-2.5 font-serif text-lg font-semibold">
           <img
-            src="/brand/icon-192.png"
+            src="/brand/icon-192.png?v=614599a3"
             alt=""
             width={192}
             height={192}

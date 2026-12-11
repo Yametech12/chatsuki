@@ -551,7 +551,7 @@ export default function App() {
         privacyLabel={copy.footer.privacy}
         termsLabel={copy.footer.terms}
         onOpenLegal={(doc) => setLegalDoc(doc)}
-        brandIconSrc="/brand/icon-96.webp"
+        brandIconSrc="/brand/icon-96.webp?v=edd5ba7e"
       />
 
       <Suspense fallback={null}>

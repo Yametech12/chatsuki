@@ -11,10 +11,10 @@
     />
     <link rel="canonical" href="https://chatsuki.vercel.app/privacy" />
     <link rel="icon" href="/favicon.ico?v=3" sizes="any" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png?v=3" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/brand/icon-192.png?v=3" />
-    <link rel="icon" type="image/jpeg" sizes="512x512" href="/brand/icon-512.jpg?v=3" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png?v=3" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png?v=fcdaa11a" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/brand/icon-192.png?v=614599a3" />
+    <link rel="icon" type="image/jpeg" sizes="512x512" href="/brand/icon-512.jpg?v=7a307278" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png?v=dbba75bf" />
     <style>
       /* GT-332: the privacy page carries the GT-293 Still Space
          tokens and the same self-hosted typefaces as the developers
@@ -64,6 +64,32 @@
         --accent: #b83a2d;
         --accent-deep: #983021;
         --muted: #635b50;
+      }
+      /* GT-342 L-04: keyboard focus carries the same 2px accent
+         ring as the landing (5.38:1 on the paper ground). */
+      :focus-visible {
+        outline: 2px solid #B83A2D;
+        outline-offset: 2px;
+      }
+      /* GT-342 L-05: skip link matching the landing pattern:
+         visually hidden until focus, ink block with white text
+         at 15.95:1, targeting main. */
+      .skip-link {
+        position: absolute;
+        left: 16px;
+        top: -60px;
+        z-index: 50;
+        background: var(--ink);
+        color: #fff;
+        font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 12px 20px;
+        text-decoration: none;
+      }
+      .skip-link:focus {
+        top: 12px;
+        color: #fff;
       }
       * {
         box-sizing: border-box;
@@ -221,16 +247,17 @@
     </style>
   </head>
   <body id="top">
+    <a class="skip-link" href="#main">Skip to content</a>
     <header>
       <div class="header-inner">
         <a class="brand" href="/">
-          <img src="/brand/icon-192.png" alt="" width="192" height="192" />
+          <img src="/brand/icon-192.png?v=614599a3" alt="" width="192" height="192" />
           Chatsuki<span style="color: var(--accent)">.</span>
         </a>
         <a class="header-home" href="/">Back to site</a>
       </div>
     </header>
-    <main>
+    <main id="main">
       <p class="eyebrow">Legal</p>
       <h1>Privacy Policy</h1>
       <p class="effective">Effective December 7, 2026.</p>

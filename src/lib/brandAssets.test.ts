@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -127,12 +128,12 @@ test('GT-335 F-11 and F-12: the 96px WebP brand icon ships and the manifest is l
   );
   const app = readRepoFile('src/App.tsx');
   assert.ok(
-    app.includes('brandIconSrc="/brand/icon-96.webp"'),
+    app.includes('brandIconSrc="/brand/icon-96.webp?v=edd5ba7e"'),
     'the landing does not render the 96px WebP brand icon',
   );
   const landing = readRepoFile('src/components/StillSpaceLanding.tsx');
   assert.ok(
-    landing.includes('src="/brand/icon-192.png"'),
+    landing.includes('src="/brand/icon-192.png?v=614599a3"'),
     'the footer seal no longer keeps the 192px file',
   );
   const manifest = JSON.parse(readRepoFile('public/manifest.json')) as {
@@ -145,11 +146,69 @@ test('GT-335 F-11 and F-12: the 96px WebP brand icon ships and the manifest is l
   assert.equal(manifest.theme_color, '#F8F6F1', 'the manifest theme color is not #F8F6F1');
   assert.equal(manifest.background_color, '#F8F6F1', 'the manifest background color is not #F8F6F1');
   const iconSrcs = (manifest.icons ?? []).map((icon) => icon.src);
-  assert.ok(iconSrcs.includes('/brand/icon-192.png'), 'the manifest does not list icon-192.png');
-  assert.ok(iconSrcs.includes('/brand/icon-512.jpg'), 'the manifest does not list icon-512.jpg');
+  assert.ok(iconSrcs.includes('/brand/icon-192.png?v=614599a3'), 'the manifest does not list icon-192.png');
+  assert.ok(iconSrcs.includes('/brand/icon-512.jpg?v=7a307278'), 'the manifest does not list icon-512.jpg');
   const html = readRepoFile('index.html');
   assert.ok(
     html.includes('<link rel="manifest" href="/manifest.json" />'),
     'index.html does not link the manifest',
   );
+});
+
+test('GT-342 L-06: every /brand/ reference outside ChatWidget.tsx carries a content-hash version', () => {
+  /* ?v= is the first 8 hex of the file sha256, computed from the
+     bytes on disk, so a brand file change fails here until every
+     reference is re-versioned. ChatWidget.tsx is the widget
+     slice's job (W-02) and is not scanned here. */
+  const versioned = (file: string) =>
+    createHash('sha256')
+      .update(readFileSync(join(repoRoot, 'public/brand', file)))
+      .digest('hex')
+      .slice(0, 8);
+  const expected: Record<string, string> = {
+    'favicon-32.png': versioned('favicon-32.png'),
+    'icon-192.png': versioned('icon-192.png'),
+    'icon-512.jpg': versioned('icon-512.jpg'),
+    'apple-touch-icon.png': versioned('apple-touch-icon.png'),
+    'icon-96.webp': versioned('icon-96.webp'),
+    'og-image.jpg': versioned('og-image.jpg'),
+  };
+  for (const path of [
+    'index.html',
+    'public/desk.html',
+    'public/developers.html',
+    'public/privacy.html',
+    'public/terms.html',
+    'public/404.html',
+    'public/manifest.json',
+    'src/still-space.css',
+    'src/App.tsx',
+    'src/components/StillSpaceLanding.tsx',
+    'src/components/LoginPage.tsx',
+    'src/components/DashboardPage.tsx',
+    'src/components/dashboard/workbench.tsx',
+    'src/preview/main.tsx',
+  ]) {
+    const lines = readRepoFile(path).split('\n');
+    for (const [i, line] of lines.entries()) {
+      /* The signed-in header icon at App.tsx:389 is HELD: the one
+         bare reference this slice keeps on purpose. */
+      if (path === 'src/App.tsx' && line.includes('src="/brand/icon-192.png"') && !line.includes('?v=')) {
+        continue;
+      }
+      for (const match of line.matchAll(/\/brand\/([A-Za-z0-9._-]+)(\?v=([0-9a-f]{8}))?/g)) {
+        const name = match[1]!;
+        const v = match[3];
+        assert.ok(
+          expected[name] !== undefined,
+          `${path}:${i + 1} references an unknown brand file: ${name}`,
+        );
+        assert.equal(
+          v,
+          expected[name],
+          `${path}:${i + 1} /brand/${name} carries ?v=${v}, expected ?v=${expected[name]}`,
+        );
+      }
+    }
+  }
 });
