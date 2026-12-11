@@ -48,7 +48,7 @@ const strings: Record<'en', Record<string, string>> = {
   en: {
     navHow: 'How it works', navDemo: 'Demo', navPricing: 'Pricing', navFaq: 'Questions', navCta: 'See the demo',
     heroStatement: 'For cafés, salons, clinics, and shops on Messenger.',
-    heroEyebrow: 'Messenger front desk for Philippine local businesses',
+    heroEyebrow: 'Philippine Messenger front desk',
     heroGloss: 'Answers in seconds, books the table, saves the lead.',
     heroNoteA: 'Pilot:', heroNoteB: 'one-time. No monthly fee.',
     heroCite: 'Your part: send your price list and business hours, then sign in with your own accounts.',
@@ -68,7 +68,7 @@ const strings: Record<'en', Record<string, string>> = {
     step3Title: 'Save the lead', step3b: 'Name, order, and booking, ready for you to follow up the same day.',
     demoHead: 'See a demo conversation',
     demoSub: 'This demo chat starts scripted, using our fictional demo café, Kape Kalma. Type your own question below and the desk answers from the café price sheet.',
-    demoPlaceholder: 'Try: hours, a price, a booking',
+    demoPlaceholder: 'Try: hours, a price, a booking...',
     demoSend: 'Send',
     chatHead: 'Kape Kalma · Messenger',
     demoTag: 'Demo',
@@ -282,11 +282,14 @@ export function StillSpaceLanding({
         <div className="wrap nav-inner">
           <a className="wordmark" href="#top" aria-label="Chatsuki">
             <span className="brand-icon-wrap">
+              {/* GT-335 F-11: the header tile renders the 96 px WebP
+                  variant; the 192 px file stays for the footer seal
+                  and touch contexts. */}
               <img
                 src={brandIconSrc}
                 alt=""
-                width={192}
-                height={192}
+                width={96}
+                height={96}
                 className="brand-icon-img"
               />
             </span>
@@ -414,12 +417,14 @@ export function StillSpaceLanding({
               <div className="mascot-wrap" aria-hidden="true">
                 <div className="mascot">
                   {/* GT-275: the official cat badge replaces the
-                      hand-drawn mascot SVG, same .mascot box. */}
+                      hand-drawn mascot SVG, same .mascot box.
+                      GT-335 F-11: the mascot renders the 96 px WebP
+                      variant, matching its 46 px display size. */}
                   <img
                     src={brandIconSrc}
                     alt=""
-                    width={192}
-                    height={192}
+                    width={96}
+                    height={96}
                     className="mascot-img"
                   />
                 </div>
@@ -502,7 +507,11 @@ export function StillSpaceLanding({
             </p>
             <h2 id="demo-title">{t.demoHead}</h2>
             <p className="sec-sub">{t.demoSub}</p>
-            <div className="chat-frame">
+            {/* GT-335 F-08: the demo answer is announced. The demo
+                exchanges land inside this frame, so aria-live polite
+                on the frame announces a submitted answer when it
+                arrives, matching the widget messages region. */}
+            <div className="chat-frame" aria-live="polite">
               <p className="chat-head">{t.chatHead}</p>
               <div className="chat-row customer">
                 <p className="who">{t.whoCustomer}</p>
@@ -582,7 +591,7 @@ export function StillSpaceLanding({
             <div className="cards">
               <div className="card featured">
                 <h3>Pilot</h3>
-                <span className="hero-desk-tag">Most popular</span>
+                <span className="hero-desk-tag">Start here</span>
                 <p className="price-figure">{formatPeso(PILOT_PRICE_PHP)}</p>
                 <p className="price-kind">one-time</p>
                 <p>{t.storyPilot}</p>
@@ -676,10 +685,12 @@ export function StillSpaceLanding({
           <div className="foot-top">
             <div className="foot-brand">
               {/* GT-274: the footer seal carries the decided cat
-                  badge, the same asset as the header brand tile. */}
+                  badge. GT-335 F-11: the seal keeps the 192 px file;
+                  only the header and mascot slots move to the 96 px
+                  WebP variant. */}
               <div className="seal-mark" aria-hidden="true">
                 <img
-                  src={brandIconSrc}
+                  src="/brand/icon-192.png"
                   alt=""
                   width={192}
                   height={192}
@@ -733,7 +744,7 @@ export function StillSpaceLanding({
               wordmark, settling the page the way the header opens it. */}
           <div className="foot-close">
             <img
-              src={brandIconSrc}
+              src="/brand/icon-192.png"
               alt=""
               width={192}
               height={192}

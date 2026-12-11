@@ -254,3 +254,96 @@ test('GT-304: desk.html loads the self-hosted fonts and the warm palette tokens'
     'desk.html body text is not on the product text voice',
   );
 });
+
+test('GT-335 F-02: the phone hero puts the desk card above the gloss and notes', () => {
+  const css = readRepoFile('src/still-space.css');
+  const blockStart = css.indexOf('@media (max-width: 640px)');
+  assert.ok(blockStart >= 0, 'the max-width 640px phone block is missing');
+  const phoneBlock = css.slice(blockStart);
+  for (const rule of [
+    '.ss .hero { display: flex; flex-direction: column; gap: 0; }',
+    '.ss .hero-copy { display: contents; }',
+    '.ss .hero-side { order: 6; }',
+    '.ss .hero-gloss { order: 7; }',
+    '.ss .hero-note { order: 8; }',
+    '.ss .hero-note.hero-cite { order: 9; }',
+  ]) {
+    assert.ok(phoneBlock.includes(rule), `the phone hero reorder is missing its rule: ${rule}`);
+  }
+  /* Desktop keeps the grid: no flex hero rule may sit outside the
+     phone block, or the desktop side column would lose its place. */
+  assert.ok(
+    !css.slice(0, blockStart).includes('.ss .hero { display: flex;'),
+    'the flex hero leaked out of the phone block onto desktop',
+  );
+});
+
+test('GT-335 F-04 and F-05: the eyebrow is one line at 390px and the Pilot tag is a factual marker', () => {
+  const landing = readRepoFile('src/components/StillSpaceLanding.tsx');
+  const match = landing.match(/heroEyebrow:\s*'([^']*)'/);
+  assert.ok(match, 'heroEyebrow not found, the pattern is stale');
+  assert.equal(
+    match[1],
+    'Philippine Messenger front desk',
+    'the eyebrow must be the shortened one-line form',
+  );
+  assert.ok(
+    match[1]!.length <= 32,
+    `the eyebrow is ${match[1]!.length} characters, too long to hold one line at 390px`,
+  );
+  assert.equal(
+    landing.includes('Most popular'),
+    false,
+    'the unsourced "Most popular" tag is back',
+  );
+  assert.ok(landing.includes('Start here'), 'the "Start here" tag is missing');
+});
+
+test('GT-335 F-07: the h1 clamp minimum is 3rem', () => {
+  const css = readRepoFile('src/still-space.css');
+  assert.ok(
+    css.includes('font-size: clamp(3rem, 2rem + 4.2vw, 3.875rem)'),
+    'the h1 clamp minimum is not 3rem',
+  );
+  assert.ok(
+    !css.includes('clamp(2.875rem, 2rem + 4.2vw, 3.875rem)'),
+    'the old 2.875rem h1 clamp minimum is back',
+  );
+});
+
+test('GT-335 F-06 and F-08: the landing carries the press token and the demo frame announces answers', () => {
+  const css = readRepoFile('src/still-space.css');
+  assert.ok(
+    css.includes('--ease-press: cubic-bezier(0.22, 1, 0.36, 1);'),
+    'the landing stylesheet does not carry the --ease-press token',
+  );
+  assert.ok(
+    css.includes('--default-transition-timing-function: var(--ease-press);'),
+    'landing utility transitions do not resolve through the press curve',
+  );
+  const landing = readRepoFile('src/components/StillSpaceLanding.tsx');
+  assert.ok(
+    landing.includes('<div className="chat-frame" aria-live="polite">'),
+    'the demo chat frame does not carry aria-live polite',
+  );
+});
+
+test('GT-335 F-10: the static landing snapshot in index.html matches the React hero', () => {
+  const html = readRepoFile('index.html');
+  const landing = readRepoFile('src/components/StillSpaceLanding.tsx');
+  /* The snapshot is taken from the React render, so its hero strings
+     must be the component's own strings; a copy change in the
+     component that the snapshot does not follow fails here instead
+     of silently going stale. */
+  for (const key of ['heroH1', 'heroEyebrow', 'demoPlaceholder']) {
+    const match = landing.match(new RegExp(`${key}:\\s*'([^']*)'`));
+    assert.ok(match, `${key} not found in StillSpaceLanding.tsx, the pattern is stale`);
+    assert.ok(html.includes(match[1]!), `the index.html snapshot does not carry ${key}: ${match[1]}`);
+  }
+  assert.ok(html.includes('Start here'), 'the snapshot does not carry the "Start here" tag');
+  /* No JS-added reveal state may survive in the snapshot: with
+     JavaScript off nothing adds in-view, so a clipped heading
+     would stay clipped forever. */
+  assert.equal(html.includes('reveal-armed'), false, 'the snapshot carries reveal-armed');
+  assert.equal(html.includes('in-view'), false, 'the snapshot carries in-view');
+});

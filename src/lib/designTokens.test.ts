@@ -136,11 +136,14 @@ test('the demo placeholder is short enough to be read on a phone', () => {
   /* Measured in a real render: the stacked demo field has 227px of text
      room at 375px wide, and "Try: hours, a price, a booking" is 198px at
      the field's 15px type. The earlier 63-character placeholder was 435px
-     and was cut off mid-word on every phone width. 32 characters keeps
-     a margin; a longer hint belongs in the caption under the chat. */
+     and was cut off mid-word on every phone width. GT-335 F-09 appends
+     the rulebook trailing ellipsis, taking the string to 35 characters;
+     the three dots add only a few pixels and the hint still fits the
+     227px room. A longer hint belongs in the caption under the chat. */
   const match = read('src/components/StillSpaceLanding.tsx').match(/demoPlaceholder:\s*'([^']*)'/);
   assert.ok(match, 'demoPlaceholder not found, the pattern is stale');
-  assert.ok(match[1]!.length <= 32, `placeholder is ${match[1]!.length} characters`);
+  assert.ok(match[1]!.length <= 35, `placeholder is ${match[1]!.length} characters`);
+  assert.ok(match[1]!.endsWith('...'), 'the demo placeholder must end with the trailing ellipsis');
 });
 
 test('the landing composer stacks on narrow phones so the field keeps its room', () => {
