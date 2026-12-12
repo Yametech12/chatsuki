@@ -45,7 +45,11 @@ export const LEAD_STEP = 5;
 export const BOOKING_STEP = 6;
 
 export function nextPreviewStep(step: number): number {
-  return step >= PREVIEW_STEP_COUNT ? 0 : step + 1;
+  /* GT-348 (Sim1000 S1): the restart must show content, never an
+     empty feed. Wrapping 6 to 0 blanked the card on the first
+     Replay click, so the restart goes to step 1 (first message)
+     instead. */
+  return step >= PREVIEW_STEP_COUNT ? 1 : step + 1;
 }
 
 export function previewStepLabel(step: number): string {

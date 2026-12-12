@@ -624,7 +624,7 @@
 .ss.reveal-armed section.in-view .secnum, .ss.reveal-armed section.in-view h2, .ss.reveal-armed section.in-view .sec-sub { clip-path: inset(0 0 0% 0); transform: translateY(0); }
 .ss, .ss .bubble, .ss .chat-frame { transition: background-color 0.4s var(--ease-soft), color 0.4s var(--ease-soft), border-color 0.4s var(--ease-soft); }
 .ss .card { transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-soft), background-color 0.4s var(--ease-soft), color 0.4s var(--ease-soft), border-color 0.4s var(--ease-soft); }
-.ss .chat-head { font-family: var(--font-label); font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--indigo); margin-bottom: 28px; padding-bottom: 16px; border-bottom: 1px solid var(--hairline); }
+.ss .chat-head { font-family: var(--font-label); font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--ink); margin-bottom: 28px; padding-bottom: 16px; }
 .ss .lead-note { max-width: 680px; margin: 20px 0 0; font-size: 14px; color: var(--indigo); }
 /* GT-301: the privacy line under the demo's Lead captured note,
    muted like the demo's own caption. */
@@ -852,9 +852,8 @@
     font-size: 13px;
     font-weight: 600;
     letter-spacing: 0.01em;
-    color: var(--indigo);
+    color: var(--ink);
     padding-bottom: 16px;
-    border-bottom: 1px solid var(--hairline);
     margin-bottom: 20px;
   }
 .ss .workspace-preview-head .hero-desk-tag { margin-left: 6px; }

@@ -25,7 +25,7 @@ function readRepoFile(path: string): string {
   return readFileSync(join(repoRoot, path), 'utf8');
 }
 
-test('GT-346: the replay steps through all six messages and cycles back to the start', () => {
+test('GT-348: the replay steps through all six messages and restarts at step 1, never blank (Sim1000 S1)', () => {
   assert.equal(PREVIEW_STEP_COUNT, 6);
   assert.equal(LEAD_STEP, 5);
   assert.equal(BOOKING_STEP, 6);
@@ -34,7 +34,55 @@ test('GT-346: the replay steps through all six messages and cycles back to the s
     step = nextPreviewStep(step);
     assert.equal(step, expected, `step ${expected - 1} must advance to ${expected}`);
   }
-  assert.equal(nextPreviewStep(step), 0, 'step 6 must cycle back to 0');
+  assert.equal(nextPreviewStep(step), 1, 'step 6 must restart at step 1, not wrap to 0');
+});
+
+test('GT-348: the first Replay click from the finished state shows the first message (Sim1000 S1)', () => {
+  const restarted = nextPreviewStep(PREVIEW_STEP_COUNT);
+  assert.equal(restarted, 1, 'restarting from step 6 must land on step 1');
+  const shown = PREVIEW_MESSAGES.slice(0, restarted);
+  assert.equal(shown.length, 1, 'the restarted feed must show one message, never an empty feed');
+  assert.equal(shown[0].who, 'customer');
+  assert.equal(shown[0].text, 'Hi! What time do you open?');
+  assert.equal(previewStepLabel(restarted), 'Next step', 'the button must offer the next step after a restart');
+  /* The step machine must never produce step 0: no state in the
+     cycle shows an empty feed. */
+  let step = 0;
+  for (let clicks = 0; clicks < 20; clicks += 1) {
+    step = nextPreviewStep(step);
+    assert.ok(step >= 1 && step <= 6, `step must stay in 1..6, got ${step}`);
+    assert.ok(PREVIEW_MESSAGES.slice(0, step).length >= 1, 'the feed must never be empty');
+  }
+});
+
+test('GT-348: the preview head and the demo chat head use locked ink, no indigo, no divider hairline (Sim1000 S2/S3)', () => {
+  const css = readRepoFile('src/still-space.css');
+  for (const selector of ['.ss .workspace-preview-head {', '.ss .chat-head {']) {
+    const at = css.indexOf(selector);
+    assert.ok(at >= 0, `the ${selector} rule is missing`);
+    const block = css.slice(at, css.indexOf('}', at));
+    assert.ok(
+      block.includes('color: var(--ink);'),
+      `${selector} must use the locked ink token`,
+    );
+    assert.ok(
+      !block.includes('var(--indigo)'),
+      `${selector} must not use indigo, a seventh color outside the six locked tokens`,
+    );
+    assert.ok(
+      !block.includes('border-bottom'),
+      `${selector} must not carry a divider hairline`,
+    );
+  }
+  /* No indigo anywhere in the new section: the GT-346 block holds
+     only the preview rules, and the head was its one indigo use. */
+  const gt346At = css.indexOf('/* GT-346:');
+  assert.ok(gt346At >= 0, 'the GT-346 CSS block is missing');
+  const gt346Block = css.slice(gt346At);
+  assert.ok(
+    !gt346Block.includes('var(--indigo)'),
+    'the new preview section must not use indigo anywhere',
+  );
 });
 
 test('GT-346: the replay button label is Next step until the flow is complete, then Replay', () => {
