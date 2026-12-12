@@ -3,27 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <!-- GT-293: theme-color added (the desk page had none); it carries
-         the Phase C base canvas, matching the SPA's theme-color. -->
+    
     <meta name="theme-color" content="#F8F6F1" />
     <title>Business front desk · Chatsuki</title>
     <meta
       name="description"
       content="Chat with this business front desk: prices, bookings, and questions answered right away."
     />
-    <link rel="canonical" href="https://chatsuki.vercel.app/desk.html" />
+    <link rel="canonical" href="https://chatsuki.vercel.app/desk" />
+    <meta property="og:title" content="Business front desk · Chatsuki" />
+    <meta property="og:description" content="Chat with this business front desk: prices, bookings, and questions answered right away." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://chatsuki.vercel.app/desk" />
+    <meta property="og:image" content="https://chatsuki.vercel.app/brand/og-image.jpg?v=9ce998af" />
     <link rel="icon" href="/favicon.ico?v=3" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png?v=fcdaa11a" />
     <link rel="icon" type="image/png" sizes="192x192" href="/brand/icon-192.png?v=614599a3" />
     <link rel="icon" type="image/jpeg" sizes="512x512" href="/brand/icon-512.jpg?v=7a307278" />
     <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png?v=dbba75bf" />
     <style>
-      /* GT-304: the desk loads the same self-hosted typefaces as the
-         rest of the product (the @font-face instances from
-         src/index.css, served from /fonts) and carries the GT-293
-         warm palette as named tokens with the same values the
-         landing and dashboard use, so all three surfaces read as
-         one product. Every behavior on this page is unchanged. */
+      
       @font-face {
         font-family: "Fraunces";
         src: url("/fonts/fraunces-500.woff2") format("woff2");
@@ -72,9 +71,7 @@
         --indigo: #33506B;
       }
       * { box-sizing: border-box; }
-      /* GT-275: the desk neutrals are unified with the Still Space
-         family (paper ground, ink, sand hairlines, ink-muted text),
-         the same tokens the landing and dashboard now share. */
+      
       body {
         margin: 0;
         font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
@@ -109,11 +106,7 @@
         color: var(--muted);
       }
       .brand-bar img { border-radius: 7px; display: block; object-fit: contain; }
-      /* GT-275 (F4): header content sits in the same 640px centered
-         column as main, with the same 16px side padding, so the brand
-         bar and business name align with the conversation column at
-         every width. Placed after the header element rules so its
-         side margins win over their margin shorthands. */
+      
       body > header > * {
         max-width: 640px;
         margin-left: auto;
@@ -145,15 +138,10 @@
       .msg.model { align-self: flex-start; background: var(--card); border: 1px solid var(--line); }
       .msg.note { align-self: center; background: none; color: var(--muted); font-size: 13px; text-align: center; }
       form { display: flex; gap: 8px; margin-top: auto; }
-      /* GT-275 (F5): composer controls meet the product's 44px
-         control standard (were 43px). */
-      /* GT-278: 16px input text; under 16px iOS Safari auto-zooms
-         the page on focus. */
+
       input[type="text"] {
         flex: 1;
-        /* GT-289 (B3): min-width 0 lets the input shrink below its
-           min-content size, so the form row fits a 320px viewport
-           instead of pushing the Send button 8px off screen. */
+        
         min-width: 0;
         min-height: 44px;
         padding: 12px;
@@ -162,10 +150,7 @@
         border-radius: 10px;
         background: var(--card);
       }
-      /* GT-304: the primary actions take the product's seal accent
-         (the landing's .btn-solid pairing: seal at rest, seal-deep
-         on hover), and the controls carry the same focus treatment
-         as the app surfaces. */
+      
       button {
         min-height: 44px;
         padding: 12px 18px;
@@ -179,10 +164,7 @@
       }
       button:hover:not(:disabled) { background: var(--seal-deep); }
       button:disabled, input:disabled { opacity: 0.5; cursor: default; }
-      /* GT-291: the booking card shares the chat column's tokens
-         (white surface, sand border, 12px radius, ink button). Its
-         border is the card's own functional outline, the same kind
-         the message bubbles already use. */
+      
       .booking {
         background: var(--card);
         border: 1px solid var(--line);
@@ -226,9 +208,7 @@
       #booking-form button { align-self: flex-start; }
       .booking-status { margin: 0; font-size: 14px; line-height: 1.45; }
       .booking-status:empty { display: none; }
-      /* GT-304: focus treatment, placed last so it wins over the
-         field rules above: the seal outline the app surfaces use,
-         and a seal border while a field is being edited. */
+      
       button:focus-visible, input:focus-visible, textarea:focus-visible {
         outline: 2px solid var(--seal);
         outline-offset: 2px;
@@ -280,11 +260,7 @@
         />
         <button id="chat-send" type="submit" disabled>Send</button>
       </form>
-      <!-- GT-291: structured booking capture. The form records a
-           request only; the copy never promises a slot, and the
-           business confirms the time with the visitor. Fields stay
-           disabled until the info check confirms the business, same
-           as the composer. -->
+      
       <section class="booking" aria-labelledby="booking-heading">
         <h2 id="booking-heading">Book a service</h2>
         <p>
@@ -336,9 +312,8 @@
         </form>
       </section>
     </main>
-    <!-- GT-277: the owner credit line is removed by owner order. -->
-    <!-- CSP fix (GT-327): desk logic moved to /desk.js so script-src 'self' allows it. Do NOT add 'unsafe-inline'. -->
+
     <script src="/desk.js"></script>
-    <footer><a href="https://chatsuki.vercel.app/">Back to Chatsuki</a> · <a href="#top">Back to top</a></footer>
+    <footer><a href="https://chatsuki.vercel.app/">Back to Chatsuki</a> · <a href="mailto:epimetheus.support@gmail.com">epimetheus.support@gmail.com</a> · <a href="#top">Back to top</a></footer>
   </body>
 </html>
