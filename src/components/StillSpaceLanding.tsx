@@ -24,6 +24,7 @@ import {
   formatPeso,
 } from '../lib/businessFacts';
 import { answerQuestion } from '../utils/siteBot';
+import { WorkspacePreview } from './WorkspacePreview';
 import '../still-space.css';
 
 /*
@@ -589,10 +590,15 @@ export function StillSpaceLanding({
           </div>
         </section>
 
+        {/* GT-346: the salvaged 3D layered workspace preview, as its
+            own section between the demo and pricing. Pricing and FAQ
+            renumber 03 to 04 and 04 to 05. */}
+        <WorkspacePreview />
+
         <section id="pricing" aria-labelledby="pricing-title">
           <div className="wrap">
             <p className="secnum">
-              03 · <span className="sec-label">{t.secLabel3}</span>
+              04 · <span className="sec-label">{t.secLabel3}</span>
             </p>
             <h2 id="pricing-title">{t.pricingHead}</h2>
             <p className="sec-sub">{t.pricingSub}</p>
@@ -643,7 +649,7 @@ export function StillSpaceLanding({
         <section id="faq" aria-labelledby="faq-title">
           <div className="wrap">
             <p className="secnum">
-              04 · <span className="sec-label">{t.secLabel4}</span>
+              05 · <span className="sec-label">{t.secLabel4}</span>
             </p>
             <h2 id="faq-title">{t.faqHead}</h2>
             <p className="sec-sub">{t.faqSub}</p>

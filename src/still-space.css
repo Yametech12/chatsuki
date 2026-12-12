@@ -804,3 +804,164 @@
      has no gap, so the gloss keeps its own top margin here. */
   .ss .hero-notes .hero-gloss { margin-top: 32px; }
 }
+/* GT-346: the salvaged 3D layered workspace preview. Only the
+   staging comes from the Dec 3 paste (1400px perspective, main
+   card tilted rotateY(-4deg) rotateX(2deg) and straightening on
+   hover, floats at translateZ 36px/54px deepening to 48px/68px on
+   hover, 0.4s on the --ease-out curve). The layers are the demo
+   flow's own output: the Kape Kalma conversation, the lead it
+   captures, the booking it saves. No sync claims, no LIVE badge,
+   no invented stats. The floats are the same Still Space card
+   language as the demo frame; the dark booking card is the ink
+   ground the site already uses for the skip link.
+   GT-346 fix (fresh-eye D1/D2): the stage is a flex row, not
+   absolute corners. The floats sit in the side gutters and overlap
+   the card by 24px only, inside its 32px side padding, so they can
+   never cover the Replay button or the last bubble at any width.
+   The card flexes; the overlap stays 24px as the viewport
+   narrows. */
+.ss .perspective-stage {
+    perspective: 1400px;
+    position: relative;
+    max-width: 1080px;
+    margin: var(--block-gap) auto 0;
+    display: flex;
+    align-items: stretch;
+  }
+.ss .layered-card-main {
+    order: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    background: #FAF8F5;
+    border: 1px solid var(--hairline);
+    box-shadow: var(--shadow-panel);
+    padding: 28px 32px 24px;
+    transform: rotateY(-4deg) rotateX(2deg);
+    transition: transform 0.4s var(--ease-out);
+  }
+.ss .perspective-stage:hover .layered-card-main {
+    transform: rotateY(0deg) rotateX(0deg);
+  }
+.ss .workspace-preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-family: var(--font-label);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--indigo);
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--hairline);
+    margin-bottom: 20px;
+  }
+.ss .workspace-preview-head .hero-desk-tag { margin-left: 6px; }
+.ss .workspace-replay-btn {
+    min-height: 44px;
+    padding: 10px 16px;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+.ss .workspace-preview .chat-row { animation: riseIn 0.4s var(--ease-out) both; }
+.ss .workspace-preview .chat-row:last-child { margin-bottom: 0; }
+.ss .layered-float-1 {
+    order: -1;
+    flex: 0 0 248px;
+    align-self: flex-end;
+    margin-right: -24px;
+    margin-bottom: 32px;
+    background: #FAF8F5;
+    border: 1px solid var(--hairline);
+    box-shadow: var(--shadow-panel);
+    padding: 16px 18px;
+    transform: translateZ(36px) translateY(-10px);
+    transition: transform 0.4s var(--ease-out), opacity 0.4s var(--ease-soft);
+    z-index: 2;
+  }
+.ss .layered-float-2 {
+    order: 1;
+    flex: 0 0 248px;
+    align-self: flex-start;
+    margin-left: -24px;
+    margin-top: 32px;
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: var(--shadow-panel);
+    padding: 16px 18px;
+    transform: translateZ(54px) translateY(8px);
+    transition: transform 0.4s var(--ease-out), opacity 0.4s var(--ease-soft);
+    z-index: 2;
+  }
+.ss .perspective-stage:hover .layered-float-1 {
+    transform: translateZ(48px) translateY(-14px);
+  }
+.ss .perspective-stage:hover .layered-float-2 {
+    transform: translateZ(68px) translateY(12px);
+  }
+.ss .layered-float-1.is-hidden,
+.ss .layered-float-2.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+  }
+.ss .layered-float-1 .float-label,
+.ss .layered-float-2 .float-label {
+    font-family: var(--font-label);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    margin-bottom: 6px;
+  }
+.ss .layered-float-2 .float-label { color: var(--paper); }
+.ss .layered-float-1 .float-name {
+    font-family: var(--font-label);
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+.ss .layered-float-1 p, .ss .layered-float-2 p { font-size: 14px; line-height: 1.55; }
+.ss .workspace-preview-caption {
+    max-width: 720px;
+    margin: 24px auto 0;
+    font-size: 14px;
+    color: var(--ink);
+    opacity: 0.85;
+    text-align: center;
+  }
+/* GT-346: in calm mode the step rows appear at once, like the
+   demo rows do; the hover tilt itself still answers, instantly,
+   the way buttons do. */
+.ss.calm .workspace-preview .chat-row { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ss .layered-card-main,
+  .ss .layered-float-1,
+  .ss .layered-float-2,
+  .ss .perspective-stage:hover .layered-card-main,
+  .ss .perspective-stage:hover .layered-float-1,
+  .ss .perspective-stage:hover .layered-float-2 {
+    transform: none;
+  }
+  .ss .workspace-preview .chat-row { animation: none; }
+}
+@media (max-width: 900px) {
+  /* GT-346: on phones the layers stack flat under the main card;
+     the side gutters are gone, so the floats go full width. */
+  .ss .perspective-stage { perspective: none; flex-direction: column; }
+  .ss .layered-card-main,
+  .ss .perspective-stage:hover .layered-card-main {
+    order: 0;
+    transform: none;
+  }
+  .ss .layered-float-1,
+  .ss .layered-float-2,
+  .ss .perspective-stage:hover .layered-float-1,
+  .ss .perspective-stage:hover .layered-float-2 {
+    order: 0;
+    flex: none;
+    width: auto;
+    margin: 16px 0 0;
+    align-self: stretch;
+    transform: none;
+  }
+}
