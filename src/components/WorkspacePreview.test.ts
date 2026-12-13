@@ -199,8 +199,8 @@ test('GT-346: the floats sit in side gutters and overlap the card by 24px only (
   assert.ok(cardAt >= 0, 'the layered-card-main rule is missing');
   const cardBlock = css.slice(cardAt, css.indexOf('}', cardAt));
   assert.ok(
-    cardBlock.includes('padding: 28px 32px 24px;'),
-    'the card does not carry 32px side padding for the float overlap',
+    cardBlock.includes('padding: 20px 32px 20px;'),
+    'the card does not carry 32px side padding for the float overlap (GT-355: top/bottom tightened 28px/24px to 20px, sides stay 32px)',
   );
   const float1At = css.indexOf('.ss .layered-float-1 {');
   assert.ok(float1At >= 0, 'the float 1 rule is missing');
