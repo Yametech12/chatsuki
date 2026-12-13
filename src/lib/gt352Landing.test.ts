@@ -109,6 +109,14 @@ test('GT-352 (A-351-03): café questions get a café answer, never Chatsuki pilo
       !answer.startsWith('The pilot setup is'),
       `"${probe}" still misroutes to Chatsuki pilot pricing: ${answer}`,
     );
+    assert.ok(
+      answer.includes('₱1,500'),
+      `"${probe}" must quote the demo price sheet, not claim the café has no prices: ${answer}`,
+    );
+    assert.ok(
+      !answer.includes('no menu or prices'),
+      `"${probe}" still claims the café has no prices to quote: ${answer}`,
+    );
   }
   /* Chatsuki questions still reach the sheet, and "book a setup
      call" is a Chatsuki question, not a table booking. */
@@ -221,9 +229,17 @@ test('GT-352 (A8, A-351-06, A11): no undefined price claim, no payment the flow 
 
 test('GT-352 (A10): the Regular card lists what the extra P6,500 buys, from real facts only', () => {
   const landing = read('src/components/StillSpaceLanding.tsx');
-  assert.ok(landing.includes('regularGet6: \'Agent API included\''), 'the Regular list must name the Agent API');
+  /* GT-352 QA blocker 1: per the standing GT-328 pin, the owner has
+     not decided whether the Agent API is included in a setup price
+     or an add-on, so the page must make no pricing claim about it.
+     The Regular list mirrors the Pilot list and nothing more. */
+  assert.equal(
+    landing.includes('Agent API included'),
+    false,
+    'the Regular list must not claim the Agent API is included',
+  );
   const regularBlock = landing.slice(landing.indexOf('<h3>Regular setup</h3>'));
-  for (const item of ['{t.pilotGet1}', '{t.pilotGet2}', '{t.pilotGet3}', '{t.pilotGet4}', '{t.pilotGet5}', '{t.regularGet6}']) {
+  for (const item of ['{t.pilotGet1}', '{t.pilotGet2}', '{t.pilotGet3}', '{t.pilotGet4}', '{t.pilotGet5}']) {
     assert.ok(regularBlock.includes(`<li>${item}</li>`), `the Regular list is missing ${item}`);
   }
 });
@@ -265,8 +281,30 @@ test('GT-352 (A-351-01, A1): the header CTA and wordmark close the menu, and sec
   assert.ok(landing.includes('<a href="#preview">'), 'the nav must link section 03');
   assert.ok(landing.includes('navPreview: \'The desk at work\''), 'the nav entry must name the section');
   assert.ok(
-    landing.includes('<a href="#preview" onClick={() => setMenuOpen(false)}>'),
+    landing.includes('<a href="#preview" onClick={() => { setMenuOpen(false); closeChatSheet(); }}>'),
     'the phone menu must link section 03 too',
+  );
+});
+
+test('GT-352 (fresh-eye follow-up): every scroll control above the open chat sheet closes it first', () => {
+  const landing = read('src/components/StillSpaceLanding.tsx');
+  assert.ok(
+    landing.includes('const closeChatSheet'),
+    'the close-sheet helper must exist',
+  );
+  for (const href of ['#how', '#demo', '#preview', '#pricing', '#faq']) {
+    assert.ok(
+      landing.includes(`<a href="${href}" onClick={closeChatSheet}>`),
+      `the desktop nav link ${href} must close the chat sheet before scrolling`,
+    );
+  }
+  assert.ok(
+    landing.includes('<a className="btn btn-solid" href="#demo" onClick={closeChatSheet}>'),
+    'the hero "See the demo" button must close the chat sheet before scrolling',
+  );
+  assert.ok(
+    landing.includes('<a className="hero-start" href="#pricing" onClick={closeChatSheet}>'),
+    'the hero start anchor must close the chat sheet before scrolling',
   );
 });
 
@@ -344,7 +382,7 @@ test('GT-352 (A16, A17, improvements 10, 13, 14): honest hero, hours, types, and
   );
   assert.ok(landing.includes('<p className="demo-hours">{t.demoHours}</p>'), 'the demo hours line is missing');
   assert.ok(landing.includes('<p className="demo-types">{t.demoTypes}</p>'), 'the business-types line is missing');
-  assert.ok(landing.includes('<a className="hero-start" href="#pricing">'), 'the hero start anchor is missing');
+  assert.ok(landing.includes('<a className="hero-start" href="#pricing" onClick={closeChatSheet}>'), 'the hero start anchor is missing');
   assert.ok(landing.includes('<div className="after-start">'), 'the After you start strip is missing');
   assert.ok(landing.includes('afterStart1:'), 'the strip must ground its first step in the process answer');
 });
@@ -380,6 +418,13 @@ test('GT-352 (A18): the snapshot carries the preview, the renumbering, and the n
   assert.ok(html.includes('action="/#demo"'), 'the snapshot form must carry the preserving action');
   assert.ok(html.includes('After you start'), 'the snapshot must carry the after-start strip');
   assert.ok(html.includes('₱2,750 + ₱2,750 = ₱5,500'), 'the snapshot must carry the deposit total');
+  /* GT-352 QA re-check: the snapshot preview H2 must match the
+     hydrated H2, and the snapshot must carry neither the removed
+     Agent API pricing claim nor the removed dashboard claim. */
+  assert.ok(html.includes('Six messages in, a booked table out.'), 'the snapshot must carry the new preview H2');
+  assert.ok(!html.includes('One message in, a booked table out.'), 'the snapshot still carries the old preview H2');
+  assert.ok(!html.includes('Agent API included'), 'the snapshot still claims the Agent API is included');
+  assert.ok(!html.includes('Ready in your dashboard.'), 'the snapshot still carries the dashboard claim');
 });
 
 test('GT-352: no em dashes in the changed landing files', () => {

@@ -58,6 +58,17 @@ test('GT-352 (A-351-07): the panel is a dialog with a focus trap', () => {
     trapBody.includes('event.preventDefault()'),
     'the trap must wrap focus instead of letting Tab escape behind the scrim',
   );
+  assert.ok(
+    trapBody.includes('document.activeElement === panel'),
+    'Shift+Tab from the panel container itself (touch-open focus) must wrap to the last control',
+  );
+});
+
+test('GT-352 (fresh-eye follow-up): the widget composer uses the send enter key', () => {
+  assert.ok(
+    widget.includes('enterKeyHint="send"'),
+    'the widget composer input must carry enterKeyHint="send" like the demo input',
+  );
 });
 
 test('GT-352 (A-351-07): focus moves into the dialog on open on every device', () => {

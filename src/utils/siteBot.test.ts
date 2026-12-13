@@ -298,11 +298,21 @@ test('GT-352 (S-351-02, A-351-03): demo-context questions answer from the script
   const coffee = answerQuestion('coffee price', 'en', 'demo');
   assert.equal(coffee.topic, 'cafePrice');
   assert.ok(coffee.text.includes('₱1,500'));
+  assert.ok(
+    tasting.text.includes('₱1,400'),
+    'the café price answer must quote the whole price sheet, not only the tasting set',
+  );
 
   // Chatsuki questions in the demo still get Chatsuki answers.
   const pilot = answerQuestion('How much is the pilot?', 'en', 'demo');
   assert.equal(pilot.topic, 'prices');
   assert.ok(pilot.text.includes('₱5,500'));
+
+  // GT-352 merge fix: "book a setup call" is a Chatsuki question, not
+  // a table booking, so the demo booking topic must not swallow it.
+  const setupCall = answerQuestion('book a setup call', 'en', 'demo');
+  assert.equal(setupCall.topic, 'start');
+  assert.ok(setupCall.text.includes('setup call'));
 });
 
 test('GT-352 (S-351-02): widget-context hours and booking questions also answer, never fall back', () => {

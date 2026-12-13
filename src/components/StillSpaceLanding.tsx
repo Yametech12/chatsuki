@@ -87,7 +87,7 @@ const strings: Record<'en', Record<string, string>> = {
     bubble5: 'Ana Santos.',
     bubble6: 'Thank you, Ana. Your table for two tomorrow at 6 is booked. See you then.',
     chatCaption: 'Demo conversation. Kape Kalma is a fictional café inside this demo.',
-    leadNote: 'Lead captured: Ana Santos, table for two, tomorrow 6pm. Ready in your dashboard.',
+    leadNote: 'Lead captured: Ana Santos, table for two, tomorrow 6pm.',
     privacyLine: 'Names, contact details, and booking details are saved to the business dashboard for follow-up.',
     pricingHead: 'Pricing',
     pricingSub: 'Pay once. No monthly fee. Pick where to start.',
@@ -99,7 +99,6 @@ const strings: Record<'en', Record<string, string>> = {
     afterStart3: `A live walkthrough together, where you see the bot answer. The remaining ${formatPeso(PILOT_BALANCE_PHP)} is due only at that walkthrough.`,
     pilotSplit: `${formatPeso(PILOT_DEPOSIT_PHP)} now, ${formatPeso(PILOT_BALANCE_PHP)} at the walkthrough`,
     depositSum: `${formatPeso(PILOT_DEPOSIT_PHP)} + ${formatPeso(PILOT_BALANCE_PHP)} = ${formatPeso(PILOT_PRICE_PHP)}`,
-    regularGet6: 'Agent API included',
     priceDesc1: 'Page connected, hours, prices, and bookings loaded, dashboard ready, at the pilot price.',
     pilotGet1: 'Facebook Page connected for you',
     pilotGet2: 'Your hours, prices, and bookings loaded',
@@ -131,16 +130,10 @@ const strings: Record<'en', Record<string, string>> = {
 
 /*
   GT-352 contract with the widget worker: siteBot's answerQuestion
-  takes an optional demo context, passed as the third argument here
-  so the existing (input, language) call shape is preserved. In
-  this worktree siteBot.ts still carries the baseline (input,
-  language) signature, so the third argument is ignored at runtime
-  here and the café answers in answerDemoQuestion below are what
-  make the demo answer today. When the widget worker's siteBot
-  change lands with the context parameter, this call passes 'demo'
-  through as written. If the merge instead lands the context as the
-  second parameter, this call site needs a one-line change; see the
-  GT-352 landing report.
+  takes an optional demo context as the third argument, so the
+  existing (input, language) call shape is preserved. The merged
+  siteBot.ts carries (input, language, context = 'widget'), and this
+  call passes 'demo' through as written.
 */
 type AnswerQuestionWithContext = (
   input: string,
@@ -155,14 +148,16 @@ const answerQuestionInDemoContext = answerQuestion as unknown as AnswerQuestionW
   scripted café answers instead of the Chatsuki sheet or its
   fallback: hours questions get the scripted hours bubble, booking
   questions get the scripted booking reply, and café menu or price
-  questions get an honest line that the fictional demo café has no
-  menu or prices to quote (they used to misroute to Chatsuki pilot
-  pricing). Anything else falls through to siteBot in demo context.
+  questions get the demo price sheet quoted (the three items from
+  demoBot INITIAL_PRICE_SHEET). The old line claimed the café had
+  no menu or prices to quote even though the sheet lists them, so
+  it contradicted the siteBot tasting-set answer. Anything else
+  falls through to siteBot in demo context.
   "Book a setup call" is deliberately excluded from the booking
   branch: it is a Chatsuki question for the siteBot start answer,
   not a table booking.
 */
-const DEMO_CAFE_PRICE_ANSWER = `Kape Kalma is our fictional demo café, so it has no menu or prices to quote. The ${formatPeso(PILOT_PRICE_PHP)} figure is the Chatsuki pilot setup, not a coffee price.`;
+const DEMO_CAFE_PRICE_ANSWER = `Kape Kalma is our fictional demo café. Its price sheet lists the Barista Tasting Set (2 pax) at ${formatPeso(1500)}, the Private Lounge Table (4 pax) at ${formatPeso(1500)}, and the Pastry & Pour-Over Pairing at ${formatPeso(1400)}. The ${formatPeso(PILOT_PRICE_PHP)} figure is the Chatsuki pilot setup, not a coffee price.`;
 
 export const DEMO_EXAMPLE_QUESTIONS = [
   'What time do you open?',
@@ -267,6 +262,13 @@ export function StillSpaceLanding({
   brandIconSrc,
 }: StillSpaceLandingProps) {
   const t = strings.en;
+  /* GT-352 (fresh-eye follow-up): every in-page scroll control
+     that sits above the open chat sheet tells the widget to close
+     first, so the tap scrolls to a section the visitor can actually
+     see instead of scrolling behind the opaque sheet. */
+  const closeChatSheet = () => {
+    window.dispatchEvent(new Event('chatsuki:close-chat'));
+  };
   const rootRef = useRef<HTMLDivElement>(null);
   /* Mission 12 improvement 1: the demo composer. The visitor's own
      words join the scripted exchange, answered by the same siteBot
@@ -507,23 +509,23 @@ export function StillSpaceLanding({
             </span>
           </a>
           <nav className="nav-links" aria-label="Primary">
-            <a href="#how">
+            <a href="#how" onClick={closeChatSheet}>
               <Compass size={15} strokeWidth={1.75} aria-hidden="true" />
               <span>{t.navHow}</span>
             </a>
-            <a href="#demo">
+            <a href="#demo" onClick={closeChatSheet}>
               <Monitor size={15} strokeWidth={1.75} aria-hidden="true" />
               <span>{t.navDemo}</span>
             </a>
-            <a href="#preview">
+            <a href="#preview" onClick={closeChatSheet}>
               <Layers size={15} strokeWidth={1.75} aria-hidden="true" />
               <span>{t.navPreview}</span>
             </a>
-            <a href="#pricing">
+            <a href="#pricing" onClick={closeChatSheet}>
               <Tag size={15} strokeWidth={1.75} aria-hidden="true" />
               <span>{t.navPricing}</span>
             </a>
-            <a href="#faq">
+            <a href="#faq" onClick={closeChatSheet}>
               <MessageCircleQuestion size={15} strokeWidth={1.75} aria-hidden="true" />
               <span>{t.navFaq}</span>
             </a>
@@ -585,7 +587,7 @@ export function StillSpaceLanding({
               href="#demo"
               onClick={() => {
                 setMenuOpen(false);
-                window.dispatchEvent(new Event('chatsuki:close-chat'));
+                closeChatSheet();
               }}
             >
               <span>{t.navCta}</span>
@@ -600,19 +602,19 @@ export function StillSpaceLanding({
           {/* Mission 12 improvement 5: the phone menu, directly under
               the nav bar. Tapping any link closes it. */}
           <nav ref={mobileNavRef} id="mobile-nav" className="mobile-nav wrap" aria-label="Sections" hidden={!menuOpen}>
-            <a href="#how" onClick={() => setMenuOpen(false)}>
+            <a href="#how" onClick={() => { setMenuOpen(false); closeChatSheet(); }}>
               {t.navHow}
             </a>
-            <a href="#demo" onClick={() => setMenuOpen(false)}>
+            <a href="#demo" onClick={() => { setMenuOpen(false); closeChatSheet(); }}>
               {t.navDemo}
             </a>
-            <a href="#preview" onClick={() => setMenuOpen(false)}>
+            <a href="#preview" onClick={() => { setMenuOpen(false); closeChatSheet(); }}>
               {t.navPreview}
             </a>
-            <a href="#pricing" onClick={() => setMenuOpen(false)}>
+            <a href="#pricing" onClick={() => { setMenuOpen(false); closeChatSheet(); }}>
               {t.navPricing}
             </a>
-            <a href="#faq" onClick={() => setMenuOpen(false)}>
+            <a href="#faq" onClick={() => { setMenuOpen(false); closeChatSheet(); }}>
               {t.navFaq}
             </a>
           </nav>
@@ -635,7 +637,7 @@ export function StillSpaceLanding({
               <h1 id="hero-title">{t.heroH1}</h1>
               <p className="hero-sub">{t.heroSub}</p>
               <div className="hero-cta">
-                <a className="btn btn-solid" href="#demo">
+                <a className="btn btn-solid" href="#demo" onClick={closeChatSheet}>
                   {t.heroCta1}
                 </a>
                 <a className="btn btn-outline" href="#pricing">
@@ -646,7 +648,7 @@ export function StillSpaceLanding({
                   (Pilot, P5,500 one-time, no monthly fee) plus a
                   start anchor scrolling to pricing. It opens
                   pricing, not checkout: no payment is promised. */}
-              <a className="hero-start" href="#pricing">
+              <a className="hero-start" href="#pricing" onClick={closeChatSheet}>
                 {t.heroStart}
               </a>
             </div>
@@ -936,17 +938,18 @@ export function StillSpaceLanding({
                 <p>{t.storyRegular}</p>
                 <p>{t.priceDesc3}</p>
                 {/* GT-352 (A10): the Regular card gets the same
-                    "What you get" list as the Pilot card, plus the
-                    Agent API. Nothing here is invented: the setup
-                    is the same as the pilot, the free web desk is
-                    FAQ A4, and the Agent API is included. */}
+                    "What you get" list as the Pilot card. Nothing
+                    here is invented: the setup is the same as the
+                    pilot, and the free web desk is FAQ A4. The Agent
+                    API is deliberately not listed: per the GT-328
+                    pin, the owner has not decided whether it is
+                    included in a setup price or an add-on. */}
                 <ul className="price-list">
                   <li>{t.pilotGet1}</li>
                   <li>{t.pilotGet2}</li>
                   <li>{t.pilotGet3}</li>
                   <li>{t.pilotGet4}</li>
                   <li>{t.pilotGet5}</li>
-                  <li>{t.regularGet6}</li>
                 </ul>
                 <button className="btn btn-outline" type="button" onClick={() => onStartPilot('regular')}>
                   {t.priceCta3}

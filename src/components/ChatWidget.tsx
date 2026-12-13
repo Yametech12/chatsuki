@@ -469,7 +469,10 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
     it. Without a trap, Tab escapes behind the scrim to the page
     underneath, which the visitor cannot see or reach while the
     sheet is open. Shift+Tab on the first control wraps to the
-    last, Tab on the last wraps to the first.
+    last, Tab on the last wraps to the first. Shift+Tab from the
+    panel container itself (where focus lands on touch open) also
+    wraps to the last, so the trap holds before the visitor tabs
+    onto a control.
   */
   const onPanelKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
     if (event.key !== 'Tab') return;
@@ -483,7 +486,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
     if (focusable.length === 0) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
+    if (event.shiftKey && (document.activeElement === first || document.activeElement === panel)) {
       event.preventDefault();
       last?.focus();
     } else if (!event.shiftKey && document.activeElement === last) {
@@ -1370,6 +1373,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
                 onChange={(event) => setInput(event.target.value)}
                 placeholder={copy.inputPlaceholder}
                 autoComplete="off"
+                enterKeyHint="send"
                 className="min-h-[44px] min-w-0 flex-1 bg-transparent px-3 text-base text-ink placeholder:text-muted focus:outline-none"
               />
               <button

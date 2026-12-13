@@ -327,6 +327,10 @@ const DEMO_KEYWORDS: Array<{ topic: DemoTopic; words: string[] }> = [
 export function matchDemoTopic(input: string): DemoTopic | null {
   const text = input.toLowerCase();
   for (const entry of DEMO_KEYWORDS) {
+    /* GT-352 merge fix: "book a setup call" is a Chatsuki question for
+       the siteBot start answer, not a table booking, so the demo
+       booking topic must not swallow it. */
+    if (entry.topic === 'booking' && text.includes('setup')) continue;
     if (entry.words.some((word) => text.includes(word))) {
       return entry.topic;
     }
@@ -338,9 +342,11 @@ export function matchDemoTopic(input: string): DemoTopic | null {
   The demo-context answers, grounded in the scripted exchange in
   StillSpaceLanding.tsx (bubble 2: Kape Kalma opens at 8 in the
   morning and closes at 9 in the evening) and demoBot.ts (the
-  Barista Tasting Set quote at P1,500, the name, mobile, and
-  Saturday 3:00 PM booking flow). No hours are invented: the demo
-  states only 8 in the morning to 9 in the evening.
+  three-item price sheet (Barista Tasting Set P1,500, Private
+  Lounge Table P1,500, Pastry & Pour-Over Pairing P1,400), the
+  name, mobile, and Saturday 3:00 PM booking flow). No hours are
+  invented: the demo states only 8 in the morning to 9 in the
+  evening.
 */
 const DEMO_ANSWERS: Record<SiteLanguage, Record<DemoTopic, string>> = {
   en: {
@@ -349,7 +355,7 @@ const DEMO_ANSWERS: Record<SiteLanguage, Record<DemoTopic, string>> = {
     booking:
       'To book a table at Kape Kalma, the desk asks for your full name, then your mobile number, then your preferred date and time. In this demo, Marco books the Barista Tasting Set for Saturday at 3:00 PM, and the confirmed booking is saved to the business dashboard.',
     cafePrice:
-      `Good evening! Our Barista Tasting Set (2 pax) is ${formatPeso(1500)}. Would you like to book a slot? May I have your full name first?`,
+      `Good evening! Our Barista Tasting Set (2 pax) is ${formatPeso(1500)}, the Private Lounge Table (4 pax) is ${formatPeso(1500)}, and the Pastry & Pour-Over Pairing is ${formatPeso(1400)}. Would you like to book a slot? May I have your full name first?`,
   },
   tl: {
     hours:
@@ -357,7 +363,7 @@ const DEMO_ANSWERS: Record<SiteLanguage, Record<DemoTopic, string>> = {
     booking:
       'Para mag-book ng table sa Kape Kalma, hihingin ng desk ang buong pangalan mo, tapos ang mobile number mo, tapos ang gusto mong petsa at oras. Sa demo na ito, nag-book si Marco ng Barista Tasting Set para sa Sabado, 3:00 PM, at nai-save ang confirmed booking sa business dashboard.',
     cafePrice:
-      `Magandang gabi! Ang Barista Tasting Set (2 pax) ay ${formatPeso(1500)}. Gusto mo bang mag-book? Ano po ang full name mo?`,
+      `Magandang gabi! Ang Barista Tasting Set (2 pax) ay ${formatPeso(1500)}, ang Private Lounge Table (4 pax) ay ${formatPeso(1500)}, at ang Pastry & Pour-Over Pairing ay ${formatPeso(1400)}. Gusto mo bang mag-book? Ano po ang full name mo?`,
   },
 };
 

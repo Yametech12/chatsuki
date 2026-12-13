@@ -132,7 +132,6 @@ export function WorkspacePreview() {
             <p className="float-label">Lead captured</p>
             <p className="float-name">Ana Santos</p>
             <p>Table for two, tomorrow 6pm.</p>
-            <p>Ready in your dashboard.</p>
           </div>
           <div
             className={`layered-float-2${step >= BOOKING_STEP ? '' : ' is-hidden'}`}
