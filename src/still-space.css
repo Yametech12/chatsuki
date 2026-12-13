@@ -857,11 +857,21 @@
 .ss .perspective-stage:hover .layered-card-main {
     transform: rotateY(0deg) rotateX(0deg);
   }
+/* GT-352 (A13): keyboard parity for the hover tilt. Focusing any
+   control inside the stage (the Replay button) straightens and
+   deepens exactly the way hover does. */
+.ss .perspective-stage:focus-within .layered-card-main {
+    transform: rotateY(0deg) rotateX(0deg);
+  }
 .ss .workspace-preview-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    flex-wrap: wrap;
+    /* GT-352 (NA8, A-351-17): the head never wraps. The label
+       shrinks and its text wraps instead, so the Replay button
+       stays on the row at every width and the head is the same
+       height in both button states. */
+    flex-wrap: nowrap;
     gap: 12px;
     font-family: var(--font-label);
     font-size: 13px;
@@ -914,10 +924,18 @@
 .ss .perspective-stage:hover .layered-float-2 {
     transform: translateZ(68px) translateY(12px);
   }
+.ss .perspective-stage:focus-within .layered-float-1 {
+    transform: translateZ(48px) translateY(-14px);
+  }
+.ss .perspective-stage:focus-within .layered-float-2 {
+    transform: translateZ(68px) translateY(12px);
+  }
+/* GT-352 (A15): a hidden float takes no layout space. Opacity and
+   visibility alone left about 245-260px of empty gutter at steps
+   1-4; display none collapses the float out of the flex row. */
 .ss .layered-float-1.is-hidden,
 .ss .layered-float-2.is-hidden {
-    opacity: 0;
-    visibility: hidden;
+    display: none;
   }
 .ss .layered-float-1 .float-label,
 .ss .layered-float-2 .float-label {
@@ -943,6 +961,29 @@
     opacity: 0.85;
     text-align: center;
   }
+/* GT-352 (A5): the step counter sits under the feed, one line in
+   every state, so it never moves the card. */
+.ss .workspace-preview-counter {
+    margin-top: 20px;
+    font-family: var(--font-label);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--ink);
+  }
+/* GT-352 (A1, A2): the next step after the preview. The CTA
+   reuses the site button; the price line states the exact pilot
+   price with no monthly fee. */
+.ss .workspace-preview-next {
+    margin-top: 32px;
+    text-align: center;
+  }
+.ss .workspace-preview-price {
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--ink);
+    text-align: center;
+  }
 /* GT-346: in calm mode the step rows appear at once, like the
    demo rows do; the hover tilt itself still answers, instantly,
    the way buttons do. */
@@ -953,7 +994,10 @@
   .ss .layered-float-2,
   .ss .perspective-stage:hover .layered-card-main,
   .ss .perspective-stage:hover .layered-float-1,
-  .ss .perspective-stage:hover .layered-float-2 {
+  .ss .perspective-stage:hover .layered-float-2,
+  .ss .perspective-stage:focus-within .layered-card-main,
+  .ss .perspective-stage:focus-within .layered-float-1,
+  .ss .perspective-stage:focus-within .layered-float-2 {
     transform: none;
   }
   .ss .workspace-preview .chat-row { animation: none; }
@@ -963,14 +1007,17 @@
      the side gutters are gone, so the floats go full width. */
   .ss .perspective-stage { perspective: none; flex-direction: column; }
   .ss .layered-card-main,
-  .ss .perspective-stage:hover .layered-card-main {
+  .ss .perspective-stage:hover .layered-card-main,
+  .ss .perspective-stage:focus-within .layered-card-main {
     order: 0;
     transform: none;
   }
   .ss .layered-float-1,
   .ss .layered-float-2,
   .ss .perspective-stage:hover .layered-float-1,
-  .ss .perspective-stage:hover .layered-float-2 {
+  .ss .perspective-stage:hover .layered-float-2,
+  .ss .perspective-stage:focus-within .layered-float-1,
+  .ss .perspective-stage:focus-within .layered-float-2 {
     order: 0;
     flex: none;
     width: auto;

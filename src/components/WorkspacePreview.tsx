@@ -15,8 +15,16 @@ import { useState } from 'react';
   so the Replay control is the engine (Standard v3): it steps
   through the six-message exchange, the lead card fills in when
   the name is captured (step 5) and the booking card when the
-  booking confirms (step 6). The full flow stands complete on
-  first paint (step 6), so the section never renders empty.
+  booking confirms (step 6).
+  GT-352 (A4): the flow mounts at step 1 and steps through from
+  there, so the "step by step" sub is true on first paint.
+  GT-352 (A3): the exchange is the same one the demo above shows,
+  and the section says so; it is labeled as the step-by-step
+  walkthrough of that exchange, not a second example. No second
+  exchange is invented: no other cafe exchange exists on the page
+  (the matcher topics are Chatsuki product questions, and
+  pickleball appears only as a business-type example), so any
+  "different" exchange would invent business facts.
 */
 
 export interface PreviewMessage {
@@ -53,11 +61,23 @@ export function nextPreviewStep(step: number): number {
 }
 
 export function previewStepLabel(step: number): string {
-  return step >= PREVIEW_STEP_COUNT ? 'Replay the booking' : 'Next step';
+  /* GT-352 (A-351-17, NA8): the short "Replay" label fits the head
+     row beside "Kape Kalma · Messenger" at every width the card
+     reaches, so the head stays one row in both button states and
+     never jumps mid-interaction. */
+  return step >= PREVIEW_STEP_COUNT ? 'Replay' : 'Next step';
+}
+
+export function previewStepCounter(step: number): string {
+  /* GT-352 (A5, improvement 16): the rendered step counter. */
+  return `Step ${step} of ${PREVIEW_STEP_COUNT}`;
 }
 
 export function WorkspacePreview() {
-  const [step, setStep] = useState(PREVIEW_STEP_COUNT);
+  /* GT-352 (A4): mount at step 1, not finished at step 6. The
+     sub promises "step by step", so first paint shows the first
+     message and the flow steps from there. */
+  const [step, setStep] = useState(1);
   const shown = PREVIEW_MESSAGES.slice(0, step);
 
   return (
@@ -66,10 +86,10 @@ export function WorkspacePreview() {
         <p className="secnum">
           03 · <span className="sec-label">The desk at work</span>
         </p>
-        <h2 id="preview-title">One message in, a booked table out.</h2>
+        <h2 id="preview-title">Six messages in, a booked table out.</h2>
         <p className="sec-sub">
-          Watch the desk work, step by step: the conversation, the lead it captures, and the booking it saves.
-          This is a demo with our fictional café, Kape Kalma.
+          The same exchange from the demo above, replayed step by step: the conversation, the lead it captures,
+          and the booking it saves.
         </p>
         <div className="perspective-stage">
           <div className="layered-card-main">
@@ -79,7 +99,7 @@ export function WorkspacePreview() {
                 <span className="hero-desk-tag">Demo</span>
               </p>
               {/* GT-346 D-01 fix: no aria-label here. The visible label
-                  ("Next step" / "Replay the booking") must BE the
+                  ("Next step" / "Replay") must BE the
                   accessible name (WCAG 2.5.3 Label in Name); a fixed
                   aria-label hid both visible labels from it. */}
               <button
@@ -101,6 +121,9 @@ export function WorkspacePreview() {
                 </div>
               ))}
             </div>
+            <p className="workspace-preview-counter" aria-live="polite">
+              {previewStepCounter(step)}
+            </p>
           </div>
           <div
             className={`layered-float-1${step >= LEAD_STEP ? '' : ' is-hidden'}`}
@@ -123,6 +146,15 @@ export function WorkspacePreview() {
         <p className="workspace-preview-caption">
           Demo conversation. Kape Kalma is a fictional café inside this demo.
         </p>
+        {/* GT-352 (A1, A2, improvement 15): the section ends with a
+            next step, not a dead end. The CTA reuses the existing
+            pricing anchor and the demo's own "See pricing and
+            start" wording; the price line renders the exact pilot
+            price, P5,500, with no monthly fee. */}
+        <p className="workspace-preview-next">
+          <a className="btn btn-solid" href="#pricing">See pricing and start</a>
+        </p>
+        <p className="workspace-preview-price">Pilot P5,500, no monthly fee.</p>
       </div>
     </section>
   );
