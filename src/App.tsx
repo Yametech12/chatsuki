@@ -38,12 +38,40 @@ function ViewFallback() {
    line on the same canvas shell, instead of the blank aria-hidden
    ViewFallback. The GT-288 authGuard phase logic is untouched; only
    what the loading phase renders changes. */
+/* GT-352 (A-351-13): the session-gate hold is a progress
+   indicator now, not a bare line. A check that runs past 10s
+   names the stall and offers a reload instead of holding the line
+   forever; a chunk that fails to load at all is resolved by the
+   catch on the session effect below, which routes to signed-out
+   so the visitor reaches the site. */
 function ViewLoadingStatus() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), 10000);
+    return () => window.clearTimeout(timer);
+  }, []);
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center px-4">
-      <p role="status" className="text-sm text-muted">
-        Checking your sign-in...
-      </p>
+      <div className="text-center">
+        <p role="status" className="text-sm text-muted">
+          Checking your sign-in...
+        </p>
+        <progress className="mt-4 w-48 max-w-full" aria-label="Checking your sign-in" />
+        {slow ? (
+          <>
+            <p className="mt-4 text-sm text-muted">
+              This is taking longer than usual. Check your connection, then reload the page to try again.
+            </p>
+            <button
+              type="button"
+              className="mt-4 inline-flex min-h-[44px] items-center rounded-full bg-accent px-6 py-3 text-sm font-semibold text-accent-ink"
+              onClick={() => window.location.reload()}
+            >
+              Reload the page
+            </button>
+          </>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -323,7 +351,16 @@ export default function App() {
           void applySession(session, event === 'SIGNED_IN');
         }
       }).unsubscribe;
-    })();
+    })().catch(() => {
+      /* GT-352 (A-351-13): a supabase-js chunk that fails to
+         download used to leave the phase on 'loading' forever,
+         with the bare loading line and no failure copy. Resolve
+         the gate to signed-out instead, so the visitor reaches
+         the site instead of the hold. */
+      if (cancelled) return;
+      console.warn('Chatsuki: the session check failed to load; showing the site signed out.');
+      setAuthPhase((prev) => nextAuthPhase(prev, 'SESSION_CHECK', null));
+    });
     return () => {
       cancelled = true;
       unsubscribe();
