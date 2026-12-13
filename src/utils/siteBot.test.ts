@@ -261,6 +261,115 @@ test('GT-306: how-to-pay questions land on the grounded deposit answer', () => {
   assert.equal(tl.text.includes('—'), false);
 });
 
+test('GT-352 (S-351-02, A-351-03): demo-context questions answer from the scripted cafe exchange', () => {
+  // The demo's own opening line, and every hours/booking variant the
+  // sim probed, must return real answers in demo context, never the
+  // fallback. Hours come from scripted bubble 2 (8 in the morning
+  // to 9 in the evening); booking from the scripted name, mobile,
+  // date-time flow.
+  for (const question of [
+    'What time do you open?',
+    'hours',
+    'What are your opening hours?',
+    'a booking',
+    'I want to book a table',
+    'How do I make a booking?',
+  ]) {
+    const answer = answerQuestion(question, 'en', 'demo');
+    assert.notEqual(answer.topic, 'fallback', `question: ${question}`);
+    assert.equal(answer.text.includes('I do not have that in my sheet yet'), false);
+  }
+  const hours = answerQuestion('What time do you open?', 'en', 'demo');
+  assert.equal(hours.topic, 'hours');
+  assert.ok(hours.text.includes('8 in the morning'));
+  assert.ok(hours.text.includes('9 in the evening'));
+
+  const booking = answerQuestion('a booking', 'en', 'demo');
+  assert.equal(booking.topic, 'booking');
+  assert.ok(booking.text.includes('full name'));
+  assert.ok(booking.text.includes('mobile number'));
+  assert.ok(booking.text.includes('preferred date and time'));
+
+  // Cafe price questions get the demo fact, never Chatsuki pricing.
+  const tasting = answerQuestion('How much is the tasting set?', 'en', 'demo');
+  assert.equal(tasting.topic, 'cafePrice');
+  assert.ok(tasting.text.includes('₱1,500'));
+  assert.equal(tasting.text.includes('₱5,500'), false);
+  const coffee = answerQuestion('coffee price', 'en', 'demo');
+  assert.equal(coffee.topic, 'cafePrice');
+  assert.ok(coffee.text.includes('₱1,500'));
+
+  // Chatsuki questions in the demo still get Chatsuki answers.
+  const pilot = answerQuestion('How much is the pilot?', 'en', 'demo');
+  assert.equal(pilot.topic, 'prices');
+  assert.ok(pilot.text.includes('₱5,500'));
+});
+
+test('GT-352 (S-351-02): widget-context hours and booking questions also answer, never fall back', () => {
+  const hours = answerQuestion('What time do you open?', 'en');
+  assert.equal(hours.topic, 'hours');
+  assert.equal(hours.text.includes('I do not have that in my sheet yet'), false);
+  const booking = answerQuestion('a booking', 'en');
+  assert.equal(booking.topic, 'start');
+  assert.ok(booking.text.includes('setup call'));
+});
+
+test('GT-352 (A-351-04, A-351-05): the inclusions route answers plan questions, and "How do I start?" no longer misroutes', () => {
+  for (const question of [
+    'What is included in the regular plan?',
+    'What is included in the pilot?',
+    'What do I get for P5,500?',
+    'What is the regular plan?',
+    'Is the web desk free?',
+  ]) {
+    const answer = answerQuestion(question, 'en');
+    assert.equal(answer.topic, 'inclusions', `question: ${question}`);
+    assert.equal(answer.text.includes('I do not have that in my sheet yet'), false);
+  }
+  const regular = answerQuestion('What is included in the regular plan?', 'en');
+  assert.ok(regular.text.includes('₱12,000'));
+  assert.ok(regular.text.includes('same setup'));
+  assert.ok(regular.text.includes('free web desk'));
+  const pilot = answerQuestion('What is included in the pilot?', 'en');
+  assert.ok(pilot.text.includes('₱5,500'));
+  assert.ok(pilot.text.includes('Facebook Page connected'));
+  assert.ok(pilot.text.includes('live walkthrough'));
+  assert.ok(pilot.text.includes('dashboard ready'));
+
+  // The misroute: "How do I start?" went to the customer-flow how
+  // answer; it must start the setup call now.
+  assert.equal(matchTopic('How do I start?'), 'start');
+  assert.equal(matchTopic('How do I get started?'), 'start');
+  assert.equal(answerQuestion('How do I start?', 'en').topic, 'start');
+  // "How does booking work" still lands on how, not start.
+  assert.equal(matchTopic('How does booking work?'), 'how');
+
+  // The regular-plan chip (copy.chipsRegular) answers in both paths.
+  assert.equal(
+    answerQuestion('What is included in the regular plan?', 'en').topic,
+    'inclusions',
+  );
+});
+
+test('GT-352: new siteBot answers contain zero em dashes', () => {
+  const samples = [
+    answerQuestion('What is included in the regular plan?', 'en').text,
+    answerQuestion('What is included in the pilot?', 'tl').text,
+    answerQuestion('What time do you open?', 'en').text,
+    answerQuestion('What time do you open?', 'tl').text,
+    answerQuestion('a booking', 'en').text,
+    answerQuestion('a booking', 'tl').text,
+    answerQuestion('What time do you open?', 'en', 'demo').text,
+    answerQuestion('a booking', 'en', 'demo').text,
+    answerQuestion('How much is the tasting set?', 'en', 'demo').text,
+    answerQuestion('How much is the tasting set?', 'tl', 'demo').text,
+    answerQuestion('coffee price', 'en', 'demo').text,
+  ];
+  for (const text of samples) {
+    assert.equal(text.includes('\u2014'), false, `Found em dash in: ${text}`);
+  }
+});
+
 test('siteBot strings contain zero em dashes', () => {
   const samples = [
     answerQuestion('price', 'en').text,

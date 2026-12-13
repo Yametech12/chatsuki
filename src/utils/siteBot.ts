@@ -34,13 +34,25 @@ export type SiteBotTopic =
   | 'start'
   | 'cancel'
   | 'fees'
-  | 'afterPilot';
+  | 'afterPilot'
+  | 'inclusions'
+  | 'hours'
+  | 'booking'
+  | 'cafePrice';
 
 export interface SiteBotAnswer {
   topic: SiteBotTopic | 'fallback';
   text: string;
 }
 
+/*
+  GT-352 (A-351-04, A-351-05): the inclusions answer. Grounded only
+  in facts already on the page: the pilot card list (pilotGet1-5),
+  the pricing define line (Regular is the same setup), and the
+  regular card line (paid once in full). Nothing is invented: the
+  regular setup has no separate list on the page, so the answer
+  says plainly that it is the same setup.
+*/
 const ANSWERS: Record<SiteLanguage, Record<SiteBotTopic | 'fallback', string>> = {
   en: {
     what: 'Chatsuki is a Messenger front desk for Philippine local businesses. It answers customer messages on your Facebook Page in seconds, quotes only the prices written in your own price sheet, collects bookings, and records each confirmed booking in your business dashboard.',
@@ -62,6 +74,14 @@ const ANSWERS: Record<SiteLanguage, Record<SiteBotTopic | 'fallback', string>> =
       `There is no monthly fee and no subscription. The pilot setup is ${formatPeso(PILOT_PRICE_PHP)} one time in total and the regular setup is ${formatPeso(REGULAR_PRICE_PHP)} one time, so nothing recurs monthly or yearly.`,
     afterPilot:
       `Pricing after the pilot is not published in my sheet, so I cannot quote a rate or a discount for after the pilot. For post-pilot pricing, email ${SUPPORT_EMAIL} and a person will reply.`,
+    inclusions:
+      `The pilot setup (${formatPeso(PILOT_PRICE_PHP)} one time in total) includes your Facebook Page connected for you, your hours, prices, and bookings loaded, setup done with you in a live walkthrough, your dashboard ready for your leads and bookings, and a free web desk included for browser chats and bookings. Regular setup (${formatPeso(REGULAR_PRICE_PHP)} one time) is the same setup, paid once in full.`,
+    hours:
+      'Chatsuki has no opening hours published here. During setup you send your own business hours, and the front desk answers your customers from your price sheet. To start, tap Start a pilot and I will walk you through booking a setup call.',
+    booking:
+      'To book, tap Start a pilot here and I will ask for your full name, mobile number, business type, and preferred schedule for the setup call.',
+    cafePrice:
+      `The Barista Tasting Set is part of the Kape Kalma demo on this page, not a Chatsuki price: in the demo it is ${formatPeso(1500)} for 2 pax. Chatsuki itself is the Messenger front desk, and the pilot setup is ${formatPeso(PILOT_PRICE_PHP)} one time in total.`,
     fallback:
       `I do not have that in my sheet yet. I can answer about prices, how Chatsuki works, who it is for, and the pilot process. For anything else, email ${SUPPORT_EMAIL} and a person will reply.`,
   },
@@ -85,6 +105,14 @@ const ANSWERS: Record<SiteLanguage, Record<SiteBotTopic | 'fallback', string>> =
       `Walang buwanang bayad at walang subscription. Ang pilot setup ay ${formatPeso(PILOT_PRICE_PHP)} isang beses lang sa kabuuan at ang regular setup ay ${formatPeso(REGULAR_PRICE_PHP)} isang beses lang, kaya walang umuulit na buwanan o taunang singil.`,
     afterPilot:
       `Hindi nakalathala sa sheet ko ang presyo pagkatapos ng pilot, kaya hindi ako makakapagbanggit ng rate o diskwento para pagkatapos ng pilot. Para sa presyo pagkatapos ng pilot, mag-email sa ${SUPPORT_EMAIL} at tao ang sasagot.`,
+    inclusions:
+      `Ang pilot setup (${formatPeso(PILOT_PRICE_PHP)} isang beses sa kabuuan) ay may kasamang Facebook Page na ikokonekta para sa iyo, ang hours, prices, at bookings mo na ilo-load, setup na gagawin kasama mo sa live walkthrough, dashboard na handa para sa leads at bookings mo, at libreng web desk para sa browser chats at bookings. Ang regular setup (${formatPeso(REGULAR_PRICE_PHP)} isang beses) ay parehong setup, bayad nang buo nang isang beses.`,
+    hours:
+      'Walang nakalathalang oras ng pagbubukas si Chatsuki dito. Sa setup, ipapadala mo ang sarili mong business hours, at sasagot ang front desk sa mga customer mo mula sa price sheet mo. Para magsimula, pindutin ang Start a pilot at tutulungan kitang mag-book ng setup call.',
+    booking:
+      'Para mag-book, pindutin ang Start a pilot dito at hihingin ko ang buong pangalan mo, mobile number, uri ng negosyo, at gustong schedule para sa setup call.',
+    cafePrice:
+      `Ang Barista Tasting Set ay bahagi ng Kape Kalma demo sa page na ito, hindi presyo ni Chatsuki: sa demo, ${formatPeso(1500)} ito para sa 2 pax. Si Chatsuki mismo ay ang Messenger front desk, at ${formatPeso(PILOT_PRICE_PHP)} isang beses ang kabuuang pilot setup.`,
     fallback:
       `Wala pa iyan sa sheet ko. Kaya kong sagutin ang tungkol sa presyo, paano gumagana si Chatsuki, para kanino ito, at ang proseso ng pilot. Para sa iba pa, mag-email sa ${SUPPORT_EMAIL} at tao ang sasagot.`,
   },
@@ -106,6 +134,21 @@ const ANSWERS: Record<SiteLanguage, Record<SiteBotTopic | 'fallback', string>> =
   fee; the setups are one-time payments) instead of routing them to
   the not-published answer. afterPilot keeps only post-pilot pricing
   and discount questions.
+  GT-352: the inclusions route sits before prices, so "What is
+  included in the regular plan?", "What do I get for P5,500?", and
+  "Is the web desk free?" land on the inclusions answer instead of
+  falling back. The start route sits before how, with "How do I
+  start?" phrasings and booking-intent phrases, so "How do I start?"
+  lands on the setup-call answer instead of being swallowed by the
+  broad "how do" match in how, and "a booking" starts the setup
+  call instead of falling back. "How does booking work" still lands
+  on how: it names no start phrase. The hours route answers
+  opening-hours questions from the sheet (no hours are published;
+  business hours are loaded at setup) instead of falling back.
+  The cafePrice route catches demo-cafe price questions ("tasting
+  set", "coffee price") before prices, so the widget never quotes
+  Chatsuki pilot pricing for a cafe item; it answers with the demo
+  fact and names it as a demo item.
 */
 const KEYWORDS: Array<{ topic: SiteBotTopic; words: string[] }> = [
   {
@@ -150,10 +193,46 @@ const KEYWORDS: Array<{ topic: SiteBotTopic; words: string[] }> = [
     ],
   },
   {
+    topic: 'inclusions',
+    words: [
+      'what is included', 'included in', 'what do i get', 'what do we get',
+      'what does the pilot include', 'what does the regular include',
+      'what is the regular plan', 'what is the pilot', 'regular plan',
+      'web desk free', 'is the web desk free', 'kasama',
+      'ano ang kasama',
+    ],
+  },
+  {
+    topic: 'hours',
+    words: [
+      'what time do you open', 'what time do you close', 'what time',
+      'opening hours', 'hours', 'oras',
+    ],
+  },
+  {
+    topic: 'cafePrice',
+    words: [
+      'tasting set', 'barista tasting', 'kape kalma', 'coffee price',
+      'how much is the coffee', 'magkano ang kape', 'pastry',
+      'lounge table',
+    ],
+  },
+  {
     topic: 'prices',
     words: [
       'price', 'pricing', 'cost', 'how much', 'magkano', 'pila', 'presyo',
       'bayad', 'fee', 'rate', 'deposit', 'deposito',
+    ],
+  },
+  {
+    topic: 'start',
+    words: [
+      'how do i start', 'how to start', 'how do i get started',
+      'how can i start', 'how do i begin', 'where do i start',
+      'a booking', 'i want a booking', 'make a booking', 'i want to book',
+      'can i book', 'start a pilot', 'simulan ang pilot', 'get started',
+      'sign up', 'book a setup call', 'book a call', 'setup call',
+      'magsimula',
     ],
   },
   {
@@ -196,13 +275,6 @@ const KEYWORDS: Array<{ topic: SiteBotTopic; words: string[] }> = [
     topic: 'contact',
     words: ['contact', 'email', 'reach', 'human', 'totoong tao', 'kausap', 'person'],
   },
-  {
-    topic: 'start',
-    words: [
-      'start a pilot', 'simulan ang pilot', 'get started', 'sign up',
-      'book a setup call', 'book a call', 'setup call', 'magsimula',
-    ],
-  },
 ];
 
 export function matchTopic(input: string): SiteBotTopic | null {
@@ -215,7 +287,91 @@ export function matchTopic(input: string): SiteBotTopic | null {
   return null;
 }
 
-export function answerQuestion(input: string, language: SiteLanguage): SiteBotAnswer {
+/*
+  GT-352 (S-351-02, A-351-03): the demo-context matcher. The demo
+  composer asks about the fictional cafe Kape Kalma, so hours,
+  booking, and cafe-price questions answer from the scripted demo
+  exchange, never from Chatsuki pricing. Chatsuki questions fall
+  through to the normal matcher below: pricing is returned only
+  when the question is actually about Chatsuki or the pilot.
+*/
+export type SiteBotContext = 'demo' | 'widget';
+
+export type DemoTopic = 'hours' | 'booking' | 'cafePrice';
+
+const DEMO_KEYWORDS: Array<{ topic: DemoTopic; words: string[] }> = [
+  {
+    topic: 'hours',
+    words: [
+      'what time do you open', 'what time do you close', 'what time',
+      'opening hours', 'hours', 'opening', 'open', 'close', 'closing',
+      'oras', 'bukas',
+    ],
+  },
+  {
+    topic: 'booking',
+    words: [
+      'book', 'booking', 'reserve', 'reservation', 'table', 'slot',
+      'mag-book', 'magpareserba', 'magpabook',
+    ],
+  },
+  {
+    topic: 'cafePrice',
+    words: [
+      'tasting set', 'coffee', 'kape', 'pastry', 'lounge table', 'menu',
+      'magkano',
+    ],
+  },
+];
+
+export function matchDemoTopic(input: string): DemoTopic | null {
+  const text = input.toLowerCase();
+  for (const entry of DEMO_KEYWORDS) {
+    if (entry.words.some((word) => text.includes(word))) {
+      return entry.topic;
+    }
+  }
+  return null;
+}
+
+/*
+  The demo-context answers, grounded in the scripted exchange in
+  StillSpaceLanding.tsx (bubble 2: Kape Kalma opens at 8 in the
+  morning and closes at 9 in the evening) and demoBot.ts (the
+  Barista Tasting Set quote at P1,500, the name, mobile, and
+  Saturday 3:00 PM booking flow). No hours are invented: the demo
+  states only 8 in the morning to 9 in the evening.
+*/
+const DEMO_ANSWERS: Record<SiteLanguage, Record<DemoTopic, string>> = {
+  en: {
+    hours:
+      'Hello! Kape Kalma opens at 8 in the morning and closes at 9 in the evening. Would you like to book a table?',
+    booking:
+      'To book a table at Kape Kalma, the desk asks for your full name, then your mobile number, then your preferred date and time. In this demo, Marco books the Barista Tasting Set for Saturday at 3:00 PM, and the confirmed booking is saved to the business dashboard.',
+    cafePrice:
+      `Good evening! Our Barista Tasting Set (2 pax) is ${formatPeso(1500)}. Would you like to book a slot? May I have your full name first?`,
+  },
+  tl: {
+    hours:
+      'Hello! Ang Kape Kalma ay bukas mula 8 ng umaga hanggang 9 ng gabi. Gusto mo bang mag-book ng table?',
+    booking:
+      'Para mag-book ng table sa Kape Kalma, hihingin ng desk ang buong pangalan mo, tapos ang mobile number mo, tapos ang gusto mong petsa at oras. Sa demo na ito, nag-book si Marco ng Barista Tasting Set para sa Sabado, 3:00 PM, at nai-save ang confirmed booking sa business dashboard.',
+    cafePrice:
+      `Magandang gabi! Ang Barista Tasting Set (2 pax) ay ${formatPeso(1500)}. Gusto mo bang mag-book? Ano po ang full name mo?`,
+  },
+};
+
+export function answerQuestion(
+  input: string,
+  language: SiteLanguage,
+  context: SiteBotContext = 'widget',
+): SiteBotAnswer {
+  if (context === 'demo') {
+    const demoTopic = matchDemoTopic(input);
+    if (demoTopic) {
+      return { topic: demoTopic, text: DEMO_ANSWERS[language][demoTopic] };
+    }
+  }
   const topic = matchTopic(input);
   if (!topic) {
     return { topic: 'fallback', text: ANSWERS[language].fallback };

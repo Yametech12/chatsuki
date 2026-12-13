@@ -152,6 +152,16 @@ describe('GT-257 Phase 1: pricing clarity and grounding in the Gemini instructio
     assert.equal(instruction.includes('\u2014'), false);
   });
 
+  it('GT-352 (A-351-04): instruction carries the regular and pilot inclusions, so the live Gemini path answers the regular-plan chip from the same facts as siteBot', () => {
+    const instruction = buildSystemInstruction(STATIC_PRICE_BLOCK);
+    assert.ok(instruction.includes('What each setup includes'));
+    assert.ok(instruction.includes('the pilot setup and the regular setup are the same setup'));
+    assert.ok(instruction.includes('free web desk included for browser chats and bookings'));
+    assert.ok(instruction.includes('The pilot is 5,500 pesos one time in total'));
+    assert.ok(instruction.includes('the regular setup is 12,000 pesos one time, paid once in full'));
+    assert.ok(instruction.includes('Never invent another inclusion for either setup'));
+  });
+
   it('GT-308: instruction states notifications are not part of the setup', () => {
     const instruction = buildSystemInstruction(STATIC_PRICE_BLOCK);
     assert.ok(instruction.includes('not part of the current setup'));
