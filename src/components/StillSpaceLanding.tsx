@@ -100,6 +100,9 @@ const strings: Record<'en', Record<string, string>> = {
     pilotSplit: `${formatPeso(PILOT_DEPOSIT_PHP)} now, ${formatPeso(PILOT_BALANCE_PHP)} at the walkthrough`,
     depositSum: `${formatPeso(PILOT_DEPOSIT_PHP)} + ${formatPeso(PILOT_BALANCE_PHP)} = ${formatPeso(PILOT_PRICE_PHP)}`,
     priceDesc1: 'Page connected, hours, prices, and bookings loaded, dashboard ready, at the pilot price.',
+    /* GT-354: the literal heading above the Pilot and Regular
+       "What you get" lists. */
+    whatYouGet: 'What you get',
     pilotGet1: 'Facebook Page connected for you',
     pilotGet2: 'Your hours, prices, and bookings loaded',
     pilotGet3: 'Setup done with you in a live walkthrough',
@@ -906,6 +909,7 @@ export function StillSpaceLanding({
                 <p className="price-split">{t.pilotSplit}</p>
                 <p>{t.storyPilot}</p>
                 <p>{t.priceDesc1}</p>
+                <h4 className="price-list-label">{t.whatYouGet}</h4>
                 <ul className="price-list">
                   <li>{t.pilotGet1}</li>
                   <li>{t.pilotGet2}</li>
@@ -944,6 +948,7 @@ export function StillSpaceLanding({
                     API is deliberately not listed: per the GT-328
                     pin, the owner has not decided whether it is
                     included in a setup price or an add-on. */}
+                <h4 className="price-list-label">{t.whatYouGet}</h4>
                 <ul className="price-list">
                   <li>{t.pilotGet1}</li>
                   <li>{t.pilotGet2}</li>

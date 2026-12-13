@@ -156,9 +156,31 @@
    header content rides the same 1120px rail as every section. */
 .ss .nav-inner {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    /* GT-354: the tracks are auto 1fr auto, not 1fr auto 1fr.
+       Measured with the real font files (fontTools on the
+       self-hosted woff2): at a 1920px viewport the rail content
+       box is 1024px, but the row needs 1040.4px (wordmark 160.0 +
+       five links 579.3 + toggles 253.2 + 2x24 gaps). The equal
+       1fr tracks gave the toggles only 198.4px, so the Log in
+       pill shrank to its minimum and still overlapped the final
+       "s" of "Questions". Auto side tracks size to content, the
+       middle 1fr holds the nav centred, and the tighter gaps
+       below leave 31.5px spare signed out and 9.1px signed in
+       ("pickleball"). Only the above-1120px single-row header
+       uses this grid; the 1120px band overrides to flex.
+       Centering note: the nav centres in the middle track,
+       which sits about 47px left of the rail centre, because
+       the toggles (253.2px) are wider than the wordmark
+       (160px). Exact centering needs equal side tracks, which
+       needs 1085.7px against a 1024px box, so it is impossible
+       without truncating the pill or cutting content; the
+       minmax(auto, 1fr) alternative was evaluated and rejected
+       for the same reason (it only recentres by shrinking the
+       signed-in pill). This grid is the minimum-offset layout
+       for full content. */
+    grid-template-columns: auto 1fr auto;
     align-items: center;
-    gap: 24px;
+    gap: 16px;
   }
 .ss .wordmark {
     justify-self: start;
@@ -213,8 +235,12 @@
     align-items: center;
     /* GT-352 (A1): the gap tightens from 28px so the fifth link
        ("The desk at work", section 03) fits the single-row header
-       at 1121px and above, where the rail caps at 1120px. */
-    gap: 24px;
+       at 1121px and above, where the rail caps at 1120px.
+       GT-354: tightens again, 24px to 16px, so the five-link row
+       (547.3px measured) fits the middle track with the toggles
+       at full width; the 1120px two-row band below re-asserts
+       24px, where the row has the full width to itself. */
+    gap: 16px;
   }
 .ss .nav-links a {
     color: var(--ink);
@@ -549,6 +575,11 @@
 /* GT-301: the Pilot card's What you get list, a plain list in the
    card's own type scale; spacing only, no rules or markers added. */
 .ss .card .price-list { margin: 0 0 28px; padding-left: 20px; font-size: 15px; line-height: 1.55; }
+/* GT-354: the literal "What you get" label above the Pilot and
+   Regular lists. Same label voice as the price-kind line
+   (13px, 600, label family) but ink, not indigo: it labels a
+   list, not a price. */
+.ss .card .price-list-label { font-family: var(--font-label); font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--ink); margin-bottom: 8px; }
 .ss .card .price-list li { margin-bottom: 8px; }
 .ss .card .price-list li:last-child { margin-bottom: 0; }
 /* GT-352 (A-351-18, NA7): card buttons wrap instead of spilling.
