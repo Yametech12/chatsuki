@@ -68,8 +68,8 @@ const strings: Record<'en', Record<string, string>> = {
     step2Title: 'Answer', step2b: "Hours, prices, and bookings, in English or Tagalog. It asks for the customer's name, mobile number, party size, and preferred schedule.",
     step3Title: 'Save the lead', step3b: 'Name, order, and booking, ready for you to follow up the same day.',
     demoHead: 'See a demo conversation',
-    demoSub: 'This demo chat starts scripted, using our fictional demo café, Kape Kalma. Type your own question below and the desk answers from the café price sheet.',
-    demoPlaceholder: 'Try: hours, a price, a booking...',
+    demoSub: 'This demo chat starts scripted, using our fictional demo café, Kape Kalma. Type your own question below and the desk answers about Chatsuki.',
+    demoPlaceholder: 'Try: pilot price, how it works...',
     demoSend: 'Send',
     chatHead: 'Kape Kalma · Messenger',
     demoTag: 'Demo',
@@ -148,8 +148,8 @@ export function StillSpaceLanding({
   const rootRef = useRef<HTMLDivElement>(null);
   /* Mission 12 improvement 1: the demo composer. The visitor's own
      words join the scripted exchange, answered by the same siteBot
-     path the widget uses (answerQuestion), scoped to the Kape Kalma
-     demo sheet. The reply keeps the scripted 1800 ms beat. */
+     path the widget uses (answerQuestion), from the Chatsuki answer
+     sheet. The reply keeps the scripted 1800 ms beat. */
   const [demoInput, setDemoInput] = useState('');
   const [demoExchanges, setDemoExchanges] = useState<
     Array<{ id: number; question: string; answer: string }>

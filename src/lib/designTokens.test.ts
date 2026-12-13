@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { matchTopic } from '../utils/siteBot';
 
 /*
   Design audit guards. The palette claims in the CSS comments ("measures
@@ -134,16 +135,50 @@ test('every text field uses the field edge and a visible focus ring', () => {
 
 test('the demo placeholder is short enough to be read on a phone', () => {
   /* Measured in a real render: the stacked demo field has 227px of text
-     room at 375px wide, and "Try: hours, a price, a booking" is 198px at
-     the field's 15px type. The earlier 63-character placeholder was 435px
-     and was cut off mid-word on every phone width. GT-335 F-09 appends
-     the rulebook trailing ellipsis, taking the string to 35 characters;
-     the three dots add only a few pixels and the hint still fits the
-     227px room. A longer hint belongs in the caption under the chat. */
+     room at 375px wide, and "Try: prices, how it works" is shorter than
+     the 35-character GT-335 placeholder it replaces, so it still fits
+     the 227px room. A longer hint belongs in the caption under the
+     chat. */
   const match = read('src/components/StillSpaceLanding.tsx').match(/demoPlaceholder:\s*'([^']*)'/);
   assert.ok(match, 'demoPlaceholder not found, the pattern is stale');
   assert.ok(match[1]!.length <= 35, `placeholder is ${match[1]!.length} characters`);
   assert.ok(match[1]!.endsWith('...'), 'the demo placeholder must end with the trailing ellipsis');
+});
+
+test('GT-350 (S2): every demo placeholder suggestion is a question the demo answers', () => {
+  /* GT-349 S2: the old placeholder suggested "hours" and "a booking",
+     both of which hit the siteBot fallback, and "a price", which
+     returned Chatsuki pilot pricing instead of the café price sheet
+     the sub promised. The placeholder may only name queries the
+     matcher answers, so each comma-separated suggestion must resolve
+     to a real topic. */
+  const landing = read('src/components/StillSpaceLanding.tsx');
+  const match = landing.match(/demoPlaceholder:\s*'([^']*)'/);
+  assert.ok(match, 'demoPlaceholder not found, the pattern is stale');
+  const suggestions = match[1]!
+    .replace(/^Try:\s*/, '')
+    .replace(/\.\.\.$/, '')
+    .split(/,\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  assert.ok(suggestions.length > 0, 'the placeholder names no suggestion');
+  for (const suggestion of suggestions) {
+    assert.notEqual(
+      matchTopic(suggestion),
+      null,
+      `placeholder suggestion "${suggestion}" hits the fallback`,
+    );
+  }
+  const sub = landing.match(/demoSub:\s*'([^']*)'/);
+  assert.ok(sub, 'demoSub not found, the pattern is stale');
+  assert.ok(
+    sub[1]!.includes('answers about Chatsuki'),
+    'the demo sub must say typed questions are answered about Chatsuki',
+  );
+  assert.ok(
+    !sub[1]!.includes('price sheet'),
+    'the demo sub must not promise answers from the café price sheet',
+  );
 });
 
 test('the landing composer stacks on narrow phones so the field keeps its room', () => {
@@ -163,4 +198,30 @@ test('the mobile Menu button stays hidden on desktop and returns on phones', () 
   assert.match(css, /\.ss \.toggle-btn\.nav-menu-btn \{ display: none; \}/);
   assert.match(css, /@media[^{]*\{[^@]*\.ss \.toggle-btn\.nav-menu-btn \{ display: inline-flex;/);
   assert.ok(!/\.ss \.nav-menu-btn \{/.test(css), 'a one-class rule would lose to .toggle-btn');
+});
+
+test('GT-350 (S1): the open phone menu takes its own full-width row below the header', () => {
+  /* GT-349 S1: the mobile nav sat inside the nowrap .nav-inner row at
+     640px and below, so opening it squeezed the header into a broken
+     column (Menu clipped to "Men", links stacked on the right, sticky
+     header ballooning to ~31% of the viewport). The row must wrap, the
+     nav must take a full-width row of its own, and the Menu button
+     must never shrink: it is also a .utility-pill, whose min-width: 0
+     is what let it clip. */
+  const css = read('src/still-space.css');
+  const blockStart = css.indexOf('@media (max-width: 640px)');
+  assert.ok(blockStart >= 0, 'the max-width 640px phone block is missing');
+  const phoneBlock = css.slice(blockStart);
+  assert.ok(
+    phoneBlock.includes('.ss .nav-inner { flex-wrap: wrap; row-gap: 0; gap: 8px; }'),
+    'the phone nav-inner must wrap so the open menu can take its own row',
+  );
+  const navRule = phoneBlock.match(/\.ss \.mobile-nav \{[^}]*\}/);
+  assert.ok(navRule, 'the phone .mobile-nav rule is missing');
+  assert.ok(navRule[0].includes('flex-basis: 100%'), 'the open menu must span the full row width');
+  assert.ok(navRule[0].includes('order: 3'), 'the open menu must sit below the header row');
+  assert.ok(
+    phoneBlock.includes('.ss .toggle-btn.nav-menu-btn { flex-shrink: 0; min-width: auto; }'),
+    'the Menu button must never shrink or clip',
+  );
 });
