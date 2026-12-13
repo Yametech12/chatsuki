@@ -9,6 +9,7 @@ import {
   PREVIEW_MESSAGES,
   PREVIEW_STEP_COUNT,
   nextPreviewStep,
+  previewStepCounter,
   previewStepLabel,
 } from './WorkspacePreview';
 
@@ -85,11 +86,11 @@ test('GT-348: the preview head and the demo chat head use locked ink, no indigo,
   );
 });
 
-test('GT-346: the replay button label is Next step until the flow is complete, then Replay', () => {
+test('GT-352: the replay button label is Next step until the flow is complete, then Replay', () => {
   for (let step = 0; step < 6; step += 1) {
     assert.equal(previewStepLabel(step), 'Next step');
   }
-  assert.equal(previewStepLabel(6), 'Replay the booking');
+  assert.equal(previewStepLabel(6), 'Replay');
 });
 
 test('GT-346: the preview replays the site demo exchange, in order, roles alternating', () => {
@@ -239,7 +240,7 @@ test('GT-346: the tilt is off under reduced motion and flat on phones', () => {
     'the phone block does not switch the stage to a flat column',
   );
   assert.ok(
-    css.includes('.ss .layered-float-1,\n  .ss .layered-float-2,\n  .ss .perspective-stage:hover .layered-float-1,\n  .ss .perspective-stage:hover .layered-float-2 {\n    order: 0;\n    flex: none;\n    width: auto;\n    margin: 16px 0 0;\n    align-self: stretch;\n    transform: none;\n  }'),
+    css.includes('.ss .layered-float-1,\n  .ss .layered-float-2,\n  .ss .perspective-stage:hover .layered-float-1,\n  .ss .perspective-stage:hover .layered-float-2,\n  .ss .perspective-stage:focus-within .layered-float-1,\n  .ss .perspective-stage:focus-within .layered-float-2 {\n    order: 0;\n    flex: none;\n    width: auto;\n    margin: 16px 0 0;\n    align-self: stretch;\n    transform: none;\n  }'),
     'the phone block does not stack the floats flat under the main card',
   );
 });
@@ -268,5 +269,152 @@ test('GT-346: the landing wires the preview between demo and pricing and renumbe
   assert.ok(
     landing.includes('05 ·'),
     'FAQ did not renumber to 05',
+  );
+});
+
+test('GT-352 (A4, A5, improvement 16): the preview mounts at step 1 with a rendered Step N of 6 counter', () => {
+  const component = readRepoFile('src/components/WorkspacePreview.tsx');
+  assert.ok(
+    component.includes('useState(1)'),
+    'the preview must mount at step 1, not finished at step 6',
+  );
+  assert.ok(
+    !component.includes('useState(PREVIEW_STEP_COUNT)'),
+    'the preview must not mount finished while the sub promises step by step',
+  );
+  assert.equal(previewStepCounter(1), 'Step 1 of 6', 'first paint must read Step 1 of 6');
+  assert.equal(previewStepCounter(6), 'Step 6 of 6', 'the finished state must read Step 6 of 6');
+  assert.ok(
+    component.includes('{previewStepCounter(step)}'),
+    'the counter must render the live step',
+  );
+  assert.ok(
+    component.includes('workspace-preview-counter'),
+    'the counter needs its preview class',
+  );
+  const css = readRepoFile('src/still-space.css');
+  assert.ok(
+    css.includes('.ss .workspace-preview-counter {'),
+    'the counter rule is missing',
+  );
+});
+
+test('GT-352 (A1, A2, improvement 15): section 03 ends with a pricing CTA and a rendered pilot price', () => {
+  const component = readRepoFile('src/components/WorkspacePreview.tsx');
+  assert.ok(
+    component.includes('<a className="btn btn-solid" href="#pricing">See pricing and start</a>'),
+    'the next-step CTA must reuse the demo wording and the pricing anchor',
+  );
+  assert.ok(
+    component.includes('Pilot P5,500, no monthly fee.'),
+    'the preview must render the exact pilot price, P5,500 with no monthly fee',
+  );
+  assert.ok(
+    component.includes('workspace-preview-next'),
+    'the CTA needs its preview class',
+  );
+  const css = readRepoFile('src/still-space.css');
+  assert.ok(
+    css.includes('.ss .workspace-preview-next {'),
+    'the next-step rule is missing',
+  );
+  assert.ok(
+    css.includes('.ss .workspace-preview-price {'),
+    'the price-line rule is missing',
+  );
+});
+
+test('GT-352 (A3, A6): the headline matches the six-message flow and the section names the repeat honestly', () => {
+  const component = readRepoFile('src/components/WorkspacePreview.tsx');
+  assert.ok(
+    component.includes('Six messages in, a booked table out.'),
+    'the headline must match the six-message flow',
+  );
+  assert.ok(
+    !component.includes('One message in'),
+    'the old one-message headline must be gone',
+  );
+  assert.ok(
+    component.includes('The same exchange from the demo above, replayed step by step'),
+    'the sub must label the preview as the walkthrough of the same exchange, not a second example',
+  );
+  /* The exchange itself is unchanged: the GT-346 test above pins
+     PREVIEW_MESSAGES to the demo exchange in order, so the section
+     replays the same exchange it names. No second exchange is
+     invented here. */
+});
+
+test('GT-352 (A13): the tilt and deepening answer keyboard focus the way they answer hover', () => {
+  const css = readRepoFile('src/still-space.css');
+  assert.ok(
+    css.includes('.ss .perspective-stage:focus-within .layered-card-main'),
+    'the main card does not straighten on focus-within',
+  );
+  assert.ok(
+    css.includes('.ss .perspective-stage:focus-within .layered-float-1'),
+    'float 1 does not deepen on focus-within',
+  );
+  assert.ok(
+    css.includes('.ss .perspective-stage:focus-within .layered-float-2'),
+    'float 2 does not deepen on focus-within',
+  );
+  /* Reduced motion still pins the focus straighten flat. */
+  const reducedAt = css.lastIndexOf('@media (prefers-reduced-motion: reduce)');
+  assert.ok(reducedAt >= 0, 'the reduced-motion block is missing');
+  const reducedBlock = css.slice(reducedAt);
+  assert.ok(
+    reducedBlock.includes('.ss .perspective-stage:focus-within .layered-card-main'),
+    'reduced motion does not cover the focus straighten',
+  );
+  assert.ok(
+    reducedBlock.includes('.ss .perspective-stage:focus-within .layered-float-2'),
+    'reduced motion does not cover the focus deepen',
+  );
+  /* Phones stay flat on focus too: transforms off below 900px. */
+  assert.ok(
+    css.includes('.ss .perspective-stage:focus-within .layered-card-main {\n    order: 0;\n    transform: none;\n  }'),
+    'the phone block does not pin the focus straighten flat',
+  );
+});
+
+test('GT-352 (A15): hidden floats collapse out of the layout', () => {
+  const css = readRepoFile('src/still-space.css');
+  const at = css.indexOf('.ss .layered-float-1.is-hidden,');
+  assert.ok(at >= 0, 'the hidden-float rule is missing');
+  const block = css.slice(at, css.indexOf('}', at));
+  assert.ok(
+    block.includes('display: none;'),
+    'a hidden float must take no layout space, not just hide',
+  );
+});
+
+test('GT-352 (A-351-17, NA8): the head stays one row in both button states', () => {
+  /* The finished label is short: "Replay" (6 chars) beside the
+     head label fits the 317px card inner at 901px (label about
+     205px + gap 12px + button about 77px = about 294px), where
+     "Replay the booking" needed about 379-384px and wrapped. */
+  assert.equal(previewStepLabel(6), 'Replay', 'the finished label must fit the head row');
+  assert.ok(
+    previewStepLabel(6).length < previewStepLabel(1).length,
+    'the finished label must be no longer than the Next step label',
+  );
+  const css = readRepoFile('src/still-space.css');
+  const at = css.indexOf('.ss .workspace-preview-head {');
+  assert.ok(at >= 0, 'the preview head rule is missing');
+  const block = css.slice(at, css.indexOf('}', at));
+  assert.ok(
+    block.includes('flex-wrap: nowrap;'),
+    'the head must never wrap the button below the label',
+  );
+  assert.ok(
+    !block.includes('flex-wrap: wrap;'),
+    'the old wrapping head must be gone',
+  );
+  const btnAt = css.indexOf('.ss .workspace-replay-btn {');
+  assert.ok(btnAt >= 0, 'the replay button rule is missing');
+  const btnBlock = css.slice(btnAt, css.indexOf('}', btnAt));
+  assert.ok(
+    btnBlock.includes('flex-shrink: 0;'),
+    'the button must never shrink off the row',
   );
 });
