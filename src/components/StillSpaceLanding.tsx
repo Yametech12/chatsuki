@@ -8,6 +8,7 @@ import {
 import {
   ArrowRight,
   Compass,
+  Layers,
   MessageCircleQuestion,
   Monitor,
   Store,
@@ -47,20 +48,23 @@ import '../still-space.css';
 
 const strings: Record<'en', Record<string, string>> = {
   en: {
-    navHow: 'How it works', navDemo: 'Demo', navPricing: 'Pricing', navFaq: 'Questions', navCta: 'See the demo',
+    navHow: 'How it works', navDemo: 'Demo', navPreview: 'The desk at work', navPricing: 'Pricing', navFaq: 'Questions', navCta: 'See the demo',
     heroStatement: 'For shops on Messenger.',
     heroEyebrow: 'Philippine Messenger front desk',
     heroGloss: 'Answers in seconds, books the table, saves the lead.',
     heroNoteA: 'Pilot:', heroNoteB: 'one-time. No monthly fee.',
     heroCite: 'Your part: send your price list and business hours, then sign in with your own accounts.',
     secLabel1: 'Three steps', secLabel2: 'Demo', secLabel3: 'One-time', secLabel4: 'Questions',
-    footSignoff: 'Every message answered. Start with the pilot.',
+    footSignoff: 'Your shop\'s Messenger front desk. Start with the pilot.',
+    footStart: `Start the ${formatPeso(PILOT_PRICE_PHP)} pilot`,
+    footStartPilot: 'Start the pilot',
     footProduct: 'Product', footDevelopers: 'Developers', footLegal: 'Legal',
     footSupport: 'Support', footFaq: 'FAQ', footEmail: SUPPORT_EMAIL,
     footBrand: 'A Messenger front desk for Philippine local businesses.',
-    heroH1: 'Every Messenger message, answered.',
+    heroH1: 'Your shop\'s Messenger front desk.',
     heroSub: 'Chatsuki answers your customers on Messenger, books their table or order, and saves the lead to your dashboard. Your part takes about 15 minutes.',
     heroCta1: 'See the demo', heroCta2: 'See pricing',
+    heroStart: `Start with the ${formatPeso(PILOT_PRICE_PHP)} pilot`,
     demoCta: 'See pricing and start',
     howHead: 'How it works',
     howSub: 'Your customer stays on Messenger. Nothing new to install, nothing new to learn.',
@@ -69,6 +73,8 @@ const strings: Record<'en', Record<string, string>> = {
     step3Title: 'Save the lead', step3b: 'Name, order, and booking, ready for you to follow up the same day.',
     demoHead: 'See a demo conversation',
     demoSub: 'This demo chat starts scripted, using our fictional demo café, Kape Kalma. Type your own question below and the desk answers about Chatsuki.',
+    demoHours: 'Kape Kalma opens at 8 in the morning and closes at 9 in the evening.',
+    demoTypes: 'The same desk answers for salons, clinics, and pickleball courts, not only cafés.',
     demoPlaceholder: 'Try: pilot price, how it works...',
     demoSend: 'Send',
     chatHead: 'Kape Kalma · Messenger',
@@ -85,19 +91,27 @@ const strings: Record<'en', Record<string, string>> = {
     privacyLine: 'Names, contact details, and booking details are saved to the business dashboard for follow-up.',
     pricingHead: 'Pricing',
     pricingSub: 'Pay once. No monthly fee. Pick where to start.',
-    pricingDefine: 'Pilot is your first setup. A deposit holds your pilot slot. Regular is the same setup once the pilot price has passed.',
+    pricingDefine: 'Pilot is your first setup. A deposit holds your pilot slot. Regular is the same setup, paid once in full.',
+    pricingSigninNote: 'Every button above opens sign-in. No payment is taken on this page.',
+    afterStartHead: 'After you start',
+    afterStart1: 'Send your price list and business hours, then sign in with your own accounts.',
+    afterStart2: 'We load your price list, connect your accounts, and test real bookings on your Page.',
+    afterStart3: `A live walkthrough together, where you see the bot answer. The remaining ${formatPeso(PILOT_BALANCE_PHP)} is due only at that walkthrough.`,
+    pilotSplit: `${formatPeso(PILOT_DEPOSIT_PHP)} now, ${formatPeso(PILOT_BALANCE_PHP)} at the walkthrough`,
+    depositSum: `${formatPeso(PILOT_DEPOSIT_PHP)} + ${formatPeso(PILOT_BALANCE_PHP)} = ${formatPeso(PILOT_PRICE_PHP)}`,
+    regularGet6: 'Agent API included',
     priceDesc1: 'Page connected, hours, prices, and bookings loaded, dashboard ready, at the pilot price.',
     pilotGet1: 'Facebook Page connected for you',
     pilotGet2: 'Your hours, prices, and bookings loaded',
     pilotGet3: 'Setup done with you in a live walkthrough',
     pilotGet4: 'Dashboard ready for your leads and bookings',
     pilotGet5: 'Free web desk included for browser chats and bookings',
-    priceDesc2: `Pay the deposit now to hold your pilot slot. The remaining ${formatPeso(PILOT_BALANCE_PHP)} is due only at the live walkthrough, once you have seen the bot replying on your Page.`,
+    priceDesc2: `Sign in to reserve your pilot slot. The remaining ${formatPeso(PILOT_BALANCE_PHP)} is due only at the live walkthrough, once you have seen the bot replying on your Page.`,
     priceDesc3: 'Page connected, hours, prices, and bookings loaded, dashboard ready, paid once in full.',
     storyPilot: 'For a café, salon, or shop answering its first month of Messenger by hand.',
     storyDeposit: 'For a business that wants its pilot slot held while it gathers its price list.',
-    storyRegular: 'For a business past the pilot price, or one that never needed it.',
-    priceCta1: `Start the ${formatPeso(PILOT_PRICE_PHP)} pilot`, priceCta2: 'Reserve my slot', priceCta3: 'Book regular setup',
+    storyRegular: 'For a business that wants the same setup, paid once in full.',
+    priceCta1: `Start the ${formatPeso(PILOT_PRICE_PHP)} pilot`, priceCta2: `Reserve my slot, ${formatPeso(PILOT_DEPOSIT_PHP)}`, priceCta3: `Book regular setup, ${formatPeso(REGULAR_PRICE_PHP)}`,
     faqHead: 'Frequently asked questions',
     faqSub: 'Short answers on what Chatsuki is, what it costs, and how to start.',
     faqQ1: 'What is Chatsuki?',
@@ -114,6 +128,114 @@ const strings: Record<'en', Record<string, string>> = {
     faqA6: `Email ${SUPPORT_EMAIL} for support.`,
   },
 };
+
+/*
+  GT-352 contract with the widget worker: siteBot's answerQuestion
+  takes an optional demo context, passed as the third argument here
+  so the existing (input, language) call shape is preserved. In
+  this worktree siteBot.ts still carries the baseline (input,
+  language) signature, so the third argument is ignored at runtime
+  here and the café answers in answerDemoQuestion below are what
+  make the demo answer today. When the widget worker's siteBot
+  change lands with the context parameter, this call passes 'demo'
+  through as written. If the merge instead lands the context as the
+  second parameter, this call site needs a one-line change; see the
+  GT-352 landing report.
+*/
+type AnswerQuestionWithContext = (
+  input: string,
+  language: SiteLanguage,
+  context?: 'demo' | 'widget',
+) => { topic: string; text: string };
+const answerQuestionInDemoContext = answerQuestion as unknown as AnswerQuestionWithContext;
+
+/*
+  GT-352 (S-351-02, A-351-03): demo-context answers. The demo is a
+  café conversation, so café questions typed into it get the
+  scripted café answers instead of the Chatsuki sheet or its
+  fallback: hours questions get the scripted hours bubble, booking
+  questions get the scripted booking reply, and café menu or price
+  questions get an honest line that the fictional demo café has no
+  menu or prices to quote (they used to misroute to Chatsuki pilot
+  pricing). Anything else falls through to siteBot in demo context.
+  "Book a setup call" is deliberately excluded from the booking
+  branch: it is a Chatsuki question for the siteBot start answer,
+  not a table booking.
+*/
+const DEMO_CAFE_PRICE_ANSWER = `Kape Kalma is our fictional demo café, so it has no menu or prices to quote. The ${formatPeso(PILOT_PRICE_PHP)} figure is the Chatsuki pilot setup, not a coffee price.`;
+
+export const DEMO_EXAMPLE_QUESTIONS = [
+  'What time do you open?',
+  'How much is the pilot?',
+  'How do I start?',
+];
+
+export function answerDemoQuestion(question: string, language: SiteLanguage): string {
+  const text = question.toLowerCase();
+  const trimmed = text.trim();
+  const isHours =
+    text.includes('hour') ||
+    text.includes('what time') ||
+    text.includes('when do you') ||
+    text.includes('open at') ||
+    text.includes('close at') ||
+    text.includes('opening time') ||
+    text.includes('closing time') ||
+    trimmed === 'open' ||
+    trimmed === 'close';
+  if (isHours) return strings.en.bubble2;
+  const isBooking =
+    text.includes('book a table') ||
+    text.includes('book for') ||
+    text.includes('a booking') ||
+    text.includes('booking') ||
+    text.includes('tomorrow') ||
+    text.includes('table for') ||
+    (text.includes('book') && !text.includes('setup') && !text.includes('call'));
+  if (isBooking) return strings.en.bubble4;
+  const isCafeMenu =
+    text.includes('coffee') ||
+    text.includes('menu') ||
+    text.includes('deliver') ||
+    text.includes('latte') ||
+    text.includes('cappuccino') ||
+    text.includes('espresso') ||
+    text.includes('food') ||
+    text.includes('drink');
+  if (isCafeMenu) return DEMO_CAFE_PRICE_ANSWER;
+  return answerQuestionInDemoContext(question, language, 'demo').text;
+}
+
+/*
+  GT-352 (A-351-12): a demo question typed before hydration is
+  submitted by the snapshot form as a GET to /#demo with the
+  question in the `q` parameter. Read it back on mount so the
+  question is answered instead of lost to the reload.
+*/
+export function readPreHydrationDemoQuestion(search: string): string | null {
+  if (!search) return null;
+  const raw = new URLSearchParams(search).get('q');
+  const question = (raw ?? '').trim();
+  return question ? question : null;
+}
+
+/*
+  GT-352 (A-351-20): FAQ answers carry the support email as a
+  tappable mailto link instead of plain text the visitor must
+  retype. Only the email itself becomes a link; the rest of the
+  answer renders as before.
+*/
+function renderFaqAnswerWithEmail(text: string) {
+  const parts = text.split(SUPPORT_EMAIL);
+  if (parts.length < 2) return text;
+  return (
+    <>
+      {parts[0]}
+      <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+      {parts.slice(1).join(SUPPORT_EMAIL)}
+    </>
+  );
+}
 
 {/*
   GT-275: the hand-drawn CatMark SVG that used to sit in the hero is
@@ -155,6 +277,19 @@ export function StillSpaceLanding({
     Array<{ id: number; question: string; answer: string }>
   >([]);
   const demoExchangeId = useRef(0);
+  /* GT-352 (NA2): the in-flight guard, mirroring the widget's
+     sending guard. The ref answers synchronously, so a double-tap
+     inside one render cannot append a duplicate exchange; the
+     state drives the Send button's disabled state. */
+  const [demoSending, setDemoSending] = useState(false);
+  const demoInFlightRef = useRef(false);
+  /* GT-352 (improvement 17): the typing indicator shown during
+     the 1800 ms typed-answer wait. */
+  const [demoTyping, setDemoTyping] = useState(false);
+  const demoFrameRef = useRef<HTMLDivElement>(null);
+  /* GT-352 (NA9): refs for the phone menu's focus management. */
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileNavRef = useRef<HTMLElement>(null);
 
   /* Mission 12 improvement 5: the phone menu. */
   const [menuOpen, setMenuOpen] = useState(false);
@@ -167,11 +302,18 @@ export function StillSpaceLanding({
   const fillRef = useRef<HTMLParagraphElement>(null);
   const [fillProgress, setFillProgress] = useState(0);
 
-  const handleDemoSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const question = demoInput.trim();
-    if (!question) return;
-    const answer = answerQuestion(question, language).text;
+  const submitDemoQuestion = (rawQuestion: string) => {
+    const question = rawQuestion.trim();
+    /* GT-352 (NA2): a second submit while one answer is in flight
+       is ignored, the same guard the widget's sendText carries. */
+    if (!question || demoInFlightRef.current) return;
+    demoInFlightRef.current = true;
+    setDemoSending(true);
+    setDemoTyping(true);
+    /* GT-352 (S-351-02, A-351-03): the demo answers in demo
+       context, so its own scripted questions get the café answers
+       instead of the fallback. */
+    const answer = answerDemoQuestion(question, language);
     const id = demoExchangeId.current + 1;
     demoExchangeId.current = id;
     setDemoExchanges((prev) => [...prev, { id, question, answer: '' }]);
@@ -182,7 +324,22 @@ export function StillSpaceLanding({
           exchange.id === id ? { ...exchange, answer } : exchange,
         ),
       );
+      setDemoTyping(false);
+      setDemoSending(false);
+      demoInFlightRef.current = false;
+      /* GT-352 (NA3): the new answer lands below the fold with the
+         keyboard open, so bring it into view once it renders. */
+      window.requestAnimationFrame(() => {
+        const frame = demoFrameRef.current;
+        const lastRow = frame?.querySelector('.chat-row:last-of-type');
+        if (lastRow) lastRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
     }, 1800);
+  };
+
+  const handleDemoSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    submitDemoQuestion(demoInput);
   };
   /* GT-277: the Motion toggle is removed by owner order and the
      presentation is pinned to Calm. The calm class drives the
@@ -274,6 +431,57 @@ export function StillSpaceLanding({
     };
   }, []);
 
+  /* GT-352 (A-351-12): restore a demo question submitted before
+     hydration. The snapshot form GETs to /#demo with ?q=, so on
+     mount a q parameter means the visitor already asked: answer
+     it and drop the parameter from the URL. Runs once. */
+  const restoredPreHydrationQuestion = useRef(false);
+  useEffect(() => {
+    if (restoredPreHydrationQuestion.current) return;
+    restoredPreHydrationQuestion.current = true;
+    if (typeof window === 'undefined') return;
+    const question = readPreHydrationDemoQuestion(window.location.search);
+    if (!question) return;
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('q');
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      // Keep the question even if the URL cannot be cleaned.
+    }
+    submitDemoQuestion(question);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /* GT-352 (NA9): the phone menu closes on Escape, on a tap
+     outside the header, and on scroll. Opening moves focus to the
+     first menu link, and Escape returns focus to the Menu button.
+     The open state is announced through the status line in the
+     header. */
+  useEffect(() => {
+    if (!menuOpen) return;
+    mobileNavRef.current?.querySelector('a')?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setMenuOpen(false);
+      menuButtonRef.current?.focus();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const header = rootRef.current?.querySelector('header.nav');
+      const target = event.target as Node | null;
+      if (header && target && !header.contains(target)) setMenuOpen(false);
+    };
+    const onScroll = () => setMenuOpen(false);
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [menuOpen]);
+
   return (
     <div ref={rootRef} className={calm ? 'ss calm chatsuki-view-enter' : 'ss chatsuki-view-enter'}>
       <a className="skip-link" href="#main">
@@ -281,7 +489,7 @@ export function StillSpaceLanding({
       </a>
       <header className="nav">
         <div className="wrap nav-inner">
-          <a className="wordmark" href="#top" aria-label="Chatsuki">
+          <a className="wordmark" href="#top" aria-label="Chatsuki" onClick={() => setMenuOpen(false)}>
             <span className="brand-icon-wrap">
               {/* GT-335 F-11: the header tile renders the 96 px WebP
                   variant; the 192 px file stays for the footer seal
@@ -307,6 +515,10 @@ export function StillSpaceLanding({
               <Monitor size={15} strokeWidth={1.75} aria-hidden="true" />
               <span>{t.navDemo}</span>
             </a>
+            <a href="#preview">
+              <Layers size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span>{t.navPreview}</span>
+            </a>
             <a href="#pricing">
               <Tag size={15} strokeWidth={1.75} aria-hidden="true" />
               <span>{t.navPricing}</span>
@@ -330,6 +542,7 @@ export function StillSpaceLanding({
             {/* Mission 12 improvement 5: the phone menu button, before
                 the Log in pill. Visible only at 640px and below. */}
             <button
+              ref={menuButtonRef}
               className="toggle-btn utility-pill nav-menu-btn"
               type="button"
               aria-expanded={menuOpen}
@@ -361,7 +574,20 @@ export function StillSpaceLanding({
               <span className="pill-text">{loginLabel}</span>
             </button>
             <span className="nav-divider" aria-hidden="true" />
-            <a className="btn btn-solid nav-cta-btn" href="#demo">
+            {/* GT-352 (A-351-01): "See the demo" closes the open
+                phone menu like the menu links do, and tells the chat
+                widget to close (event name agreed with the widget
+                worker), so the tap scrolls to a demo the visitor
+                can actually see instead of scrolling behind the
+                open chat sheet. */}
+            <a
+              className="btn btn-solid nav-cta-btn"
+              href="#demo"
+              onClick={() => {
+                setMenuOpen(false);
+                window.dispatchEvent(new Event('chatsuki:close-chat'));
+              }}
+            >
               <span>{t.navCta}</span>
               <ArrowRight
                 size={14}
@@ -373,12 +599,15 @@ export function StillSpaceLanding({
           </div>
           {/* Mission 12 improvement 5: the phone menu, directly under
               the nav bar. Tapping any link closes it. */}
-          <nav id="mobile-nav" className="mobile-nav wrap" aria-label="Sections" hidden={!menuOpen}>
+          <nav ref={mobileNavRef} id="mobile-nav" className="mobile-nav wrap" aria-label="Sections" hidden={!menuOpen}>
             <a href="#how" onClick={() => setMenuOpen(false)}>
               {t.navHow}
             </a>
             <a href="#demo" onClick={() => setMenuOpen(false)}>
               {t.navDemo}
+            </a>
+            <a href="#preview" onClick={() => setMenuOpen(false)}>
+              {t.navPreview}
             </a>
             <a href="#pricing" onClick={() => setMenuOpen(false)}>
               {t.navPricing}
@@ -387,6 +616,11 @@ export function StillSpaceLanding({
               {t.navFaq}
             </a>
           </nav>
+          {/* GT-352 (NA9): the menu state, announced to screen
+              readers when it opens or closes. */}
+          <span className="sr-only" role="status">
+            {menuOpen ? 'Menu open' : 'Menu closed'}
+          </span>
         </div>
       </header>
 
@@ -408,6 +642,13 @@ export function StillSpaceLanding({
                   {t.heroCta2}
                 </a>
               </div>
+              {/* GT-352 (improvement 13): the price line above
+                  (Pilot, P5,500 one-time, no monthly fee) plus a
+                  start anchor scrolling to pricing. It opens
+                  pricing, not checkout: no payment is promised. */}
+              <a className="hero-start" href="#pricing">
+                {t.heroStart}
+              </a>
             </div>
             <div className="hero-side">
               <div className="mascot-wrap" aria-hidden="true">
@@ -517,11 +758,19 @@ export function StillSpaceLanding({
             </p>
             <h2 id="demo-title">{t.demoHead}</h2>
             <p className="sec-sub">{t.demoSub}</p>
+            {/* GT-352 (improvement 14): Kape Kalma's hours as a
+                line under the demo head, grounded in bubble 2. */}
+            <p className="demo-hours">{t.demoHours}</p>
+            {/* GT-352 (A16): the same desk is not café-only. The
+                business types are the ones siteBot already lists
+                (salons, clinics, pickleball); no new example
+                exchange is invented here. */}
+            <p className="demo-types">{t.demoTypes}</p>
             {/* GT-335 F-08: the demo answer is announced. The demo
                 exchanges land inside this frame, so aria-live polite
                 on the frame announces a submitted answer when it
                 arrives, matching the widget messages region. */}
-            <div className="chat-frame" aria-live="polite">
+            <div className="chat-frame" aria-live="polite" ref={demoFrameRef}>
               <p className="chat-head">{t.chatHead}</p>
               <div className="chat-row customer">
                 <p className="who">{t.whoCustomer}</p>
@@ -566,15 +815,55 @@ export function StillSpaceLanding({
                   ) : null}
                 </Fragment>
               ))}
-              <form className="chat-composer" onSubmit={handleDemoSubmit}>
+              {/* GT-352 (improvement 17): the typing indicator
+                  during the 1800 ms typed-answer wait. It carries
+                  its own class, not .typing, so the calm pin that
+                  hides the scripted typing dots does not hide this
+                  functional wait signal. */}
+              {demoTyping ? (
+                <div className="chat-row chatsuki typed">
+                  <p className="who">{t.whoChatsuki}</p>
+                  <p className="demo-typing" role="status" aria-label="Chatsuki is typing">
+                    <span />
+                    <span />
+                    <span />
+                  </p>
+                </div>
+              ) : null}
+              {/* GT-352 (improvement 7): tappable example questions
+                  above the composer. Each one is a question the
+                  demo answers: the hours question from the
+                  scripted exchange, and two Chatsuki questions
+                  from the answer sheet. */}
+              <div className="demo-examples" aria-label="Example questions">
+                {DEMO_EXAMPLE_QUESTIONS.map((example) => (
+                  <button
+                    key={example}
+                    type="button"
+                    className="demo-example"
+                    onClick={() => submitDemoQuestion(example)}
+                  >
+                    {example}
+                  </button>
+                ))}
+              </div>
+              {/* GT-352 (A-351-12): the form carries a working
+                  action and method, so a submit before hydration
+                  GETs to /#demo with the question in `q` instead
+                  of reloading to a blank page and losing it; the
+                  mount effect answers it. After hydration
+                  handleDemoSubmit prevents the default submit. */}
+              <form className="chat-composer" action="/#demo" method="get" onSubmit={handleDemoSubmit}>
                 <input
                   type="text"
+                  name="q"
+                  enterKeyHint="send"
                   value={demoInput}
                   onChange={(event) => setDemoInput(event.target.value)}
                   placeholder={t.demoPlaceholder}
                   aria-label="Ask the demo desk a question"
                 />
-                <button className="btn btn-solid" type="submit">
+                <button className="btn btn-solid" type="submit" disabled={demoSending}>
                   {t.demoSend}
                 </button>
               </form>
@@ -609,6 +898,10 @@ export function StillSpaceLanding({
                 <span className="hero-desk-tag">Start here</span>
                 <p className="price-figure">{formatPeso(PILOT_PRICE_PHP)}</p>
                 <p className="price-kind">one-time</p>
+                {/* GT-352 (improvement 6): the split on the Pilot
+                    card itself, so the Deposit card stops reading
+                    as a third plan. */}
+                <p className="price-split">{t.pilotSplit}</p>
                 <p>{t.storyPilot}</p>
                 <p>{t.priceDesc1}</p>
                 <ul className="price-list">
@@ -628,6 +921,10 @@ export function StillSpaceLanding({
                 <p className="price-kind">deposit</p>
                 <p>{t.storyDeposit}</p>
                 <p>{t.priceDesc2}</p>
+                {/* GT-352 (A7): the arithmetic stated in one line.
+                    The two P2,750 addends were already on the card;
+                    the P5,500 total never was. */}
+                <p className="price-sum">{t.depositSum}</p>
                 <button className="btn btn-outline" type="button" onClick={() => onStartPilot('deposit')}>
                   {t.priceCta2}
                 </button>
@@ -638,10 +935,39 @@ export function StillSpaceLanding({
                 <p className="price-kind">one-time</p>
                 <p>{t.storyRegular}</p>
                 <p>{t.priceDesc3}</p>
+                {/* GT-352 (A10): the Regular card gets the same
+                    "What you get" list as the Pilot card, plus the
+                    Agent API. Nothing here is invented: the setup
+                    is the same as the pilot, the free web desk is
+                    FAQ A4, and the Agent API is included. */}
+                <ul className="price-list">
+                  <li>{t.pilotGet1}</li>
+                  <li>{t.pilotGet2}</li>
+                  <li>{t.pilotGet3}</li>
+                  <li>{t.pilotGet4}</li>
+                  <li>{t.pilotGet5}</li>
+                  <li>{t.regularGet6}</li>
+                </ul>
                 <button className="btn btn-outline" type="button" onClick={() => onStartPilot('regular')}>
                   {t.priceCta3}
                 </button>
               </div>
+            </div>
+            {/* GT-352 (A11): the buttons open sign-in, not
+                checkout, and the page takes no payment. Said once
+                under the cards so no button promises a payment it
+                cannot take. */}
+            <p className="pricing-signin-note">{t.pricingSigninNote}</p>
+            {/* GT-352 (improvement 10): what happens after
+                starting, grounded in siteBot's process answer and
+                the hero cite. */}
+            <div className="after-start">
+              <h3>{t.afterStartHead}</h3>
+              <ul>
+                <li>{t.afterStart1}</li>
+                <li>{t.afterStart2}</li>
+                <li>{t.afterStart3}</li>
+              </ul>
             </div>
           </div>
         </section>
@@ -682,13 +1008,13 @@ export function StillSpaceLanding({
                 <summary>
                   <h3>{t.faqQ5}</h3>
                 </summary>
-                <p>{t.faqA5}</p>
+                <p>{renderFaqAnswerWithEmail(t.faqA5)}</p>
               </details>
               <details className="faq-item" id="faq-support">
                 <summary>
                   <h3>{t.faqQ6}</h3>
                 </summary>
-                <p>{t.faqA6}</p>
+                <p>{renderFaqAnswerWithEmail(t.faqA6)}</p>
               </details>
             </div>
           </div>
@@ -724,7 +1050,9 @@ export function StillSpaceLanding({
                 <h4>{t.footProduct}</h4>
                 <a href="#how">{t.navHow}</a>
                 <a href="#demo">{t.navDemo}</a>
+                <a href="#preview">{t.navPreview}</a>
                 <a href="#pricing">{t.navPricing}</a>
+                <a href="#pricing">{t.footStartPilot}</a>
                 {/* GT-328: the Developers page is a real path route
                     (public/developers.html), so this is a plain
                     anchor, not a section link. */}
@@ -771,7 +1099,12 @@ export function StillSpaceLanding({
           </div>
           <div className="foot-signoff">
             <p>{t.footSignoff}</p>
-            <a href="#top">Back to top</a>
+            {/* GT-352 (A-351-21): the signoff is a real control now,
+                not a paragraph pointing at a button a section away. */}
+            <a className="btn btn-solid foot-start-btn" href="#pricing">
+              {t.footStart}
+            </a>
+            <a className="foot-top-link" href="#top">Back to top</a>
           </div>
           {/* GT-277: the owner credit line is removed by owner order. */}
         </div>

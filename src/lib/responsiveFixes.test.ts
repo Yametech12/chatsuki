@@ -365,7 +365,7 @@ test('GT-335 F-06 and F-08: the landing carries the press token and the demo fra
   );
   const landing = readRepoFile('src/components/StillSpaceLanding.tsx');
   assert.ok(
-    landing.includes('<div className="chat-frame" aria-live="polite">'),
+    landing.includes('className="chat-frame" aria-live="polite"'),
     'the demo chat frame does not carry aria-live polite',
   );
 });
@@ -378,9 +378,13 @@ test('GT-335 F-10: the static landing snapshot in index.html matches the React h
      component that the snapshot does not follow fails here instead
      of silently going stale. */
   for (const key of ['heroH1', 'heroEyebrow', 'heroStatement', 'heroSub', 'demoPlaceholder']) {
-    const match = landing.match(new RegExp(`${key}:\\s*'([^']*)'`));
+    /* GT-352: the pattern reads through an escaped quote (the H1
+       carries "shop\'s"), so the capture allows backslash escapes
+       and unescapes them before comparing with the snapshot. */
+    const match = landing.match(new RegExp(`${key}:\\s*'((?:[^'\\\\]|\\\\.)*)'`));
     assert.ok(match, `${key} not found in StillSpaceLanding.tsx, the pattern is stale`);
-    assert.ok(html.includes(match[1]!), `the index.html snapshot does not carry ${key}: ${match[1]}`);
+    const value = match[1]!.replace(/\\'/g, "'");
+    assert.ok(html.includes(value), `the index.html snapshot does not carry ${key}: ${value}`);
   }
   assert.ok(html.includes('Start here'), 'the snapshot does not carry the "Start here" tag');
   /* No JS-added reveal state may survive in the snapshot: with
