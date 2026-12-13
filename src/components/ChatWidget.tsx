@@ -1171,7 +1171,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
           style={panelInlineStyle}
           className="chat-panel bubble-in border-gradient-hairline border-gradient-hairline-surface fixed z-50 inset-x-0 bottom-3 flex h-[min(560px,78dvh)] flex-col overflow-hidden rounded-3xl max-sm:rounded-b-none bg-surface shadow-modal max-sm:pb-[env(safe-area-inset-bottom)] sm:left-5 sm:right-auto sm:bottom-24 sm:h-[560px] sm:max-h-[78dvh] sm:w-[380px] xl:left-auto xl:right-5"
         >
-          <header className="flex items-center gap-3 border-b border-line px-5 py-3.5 shadow-[inset_0_1px_0_rgba(248,249,253,0.06)]">
+          <header className="flex items-center gap-3 border-b border-line px-4 py-3 shadow-[inset_0_1px_0_rgba(248,249,253,0.06)]">
             <span className="relative inline-flex h-11 w-11 shrink-0">
               <AnimatedMark className="h-full w-full" />
               <span
@@ -1203,7 +1203,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
 
           <div
             ref={scrollRef}
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 py-3"
             aria-live="polite"
           >
             {messages.map((message, index) => {

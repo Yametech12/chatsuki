@@ -71,8 +71,8 @@
     --ease-press: cubic-bezier(0.22, 1, 0.36, 1);
     --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
     --ease-loop: cubic-bezier(0.45, 0, 0.55, 1);
-    --section-pad: clamp(72px, 10vw, 128px);
-    --block-gap: 56px;
+    --section-pad: clamp(48px, 6vw, 72px);
+    --block-gap: 40px;
     --shadow-panel: 0 24px 48px rgba(28, 27, 24, 0.10);
   }
 .ss * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -112,7 +112,7 @@
    720px to 768px viewport heights. Measured before: at 1280x720 the
    hero-note ended at y=750, below the fold; after: y=680. The phone
    block's own #hero trim further down is unchanged. */
-.ss #hero { padding-top: clamp(32px, 4.5vw, 64px); padding-bottom: clamp(40px, 5vw, 72px); }
+.ss #hero { padding-top: 48px; padding-bottom: 48px; }
 .ss .eyebrow {
     font-family: var(--font-label);
     font-size: 12px; font-weight: 600;
@@ -393,7 +393,7 @@
    decorative-line ban). Hover keeps the lift and color shift. */
 .ss .hero { display: grid; grid-template-columns: minmax(0, 600px) 320px auto; gap: 32px; align-items: start; }
 .ss .hero-copy { max-width: 600px; animation: riseIn 0.6s var(--ease-out) both; }
-.ss .hero .eyebrow { margin-bottom: 18px; }
+.ss .hero .eyebrow { margin-bottom: 14px; }
 .ss .statement {
     font-family: var(--font-display);
     font-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.125rem); line-height: 1.25; font-weight: 500;
@@ -401,10 +401,10 @@
   }
 /* GT-275: the hero's red accent rule is removed (owner's
    decorative-line ban). The statement meets the headline directly. */
-.ss h1 { font-family: var(--font-display); font-size: clamp(3rem, 2rem + 4.2vw, 3.875rem); line-height: 1.04; font-weight: 600; margin-bottom: 24px; letter-spacing: -0.015em; text-wrap: balance; }
-.ss .hero-sub { font-size: 17px; max-width: 520px; margin-bottom: 24px; text-wrap: pretty; }
+.ss h1 { font-family: var(--font-display); font-size: clamp(3rem, 2rem + 4.2vw, 3.875rem); line-height: 1.04; font-weight: 600; margin-bottom: 16px; letter-spacing: -0.015em; text-wrap: balance; }
+.ss .hero-sub { font-size: 17px; max-width: 520px; margin-bottom: 16px; text-wrap: pretty; }
 .ss .hero-cta { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
-.ss .hero-note { margin-top: 20px; font-size: 15px; color: var(--ink); opacity: 0.85; }
+.ss .hero-note { margin-top: 16px; font-size: 15px; color: var(--ink); opacity: 0.85; }
 /* Mission 12 improvement 24: the citation for the hero sub's
    "15 minutes", in the hero-note treatment beside heroNote. */
 .ss .hero-note.hero-cite { margin-top: 8px; }
@@ -425,8 +425,8 @@
    the card bottom clears the greeting and the launcher with room
    to spare (measured after: about 65px clear at 1280x720). */
 .ss .hero-side { padding-top: 16px; }
-.ss .hero-desk { max-width: 320px; border: 1px solid var(--hairline); background: #FAF8F5; box-shadow: var(--shadow-panel); padding: 22px 22px 18px; margin-top: 12px; }
-.ss .hero-desk-label { font-family: var(--font-label); font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--indigo); margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ss .hero-desk { max-width: 320px; border: 1px solid var(--hairline); background: #FAF8F5; box-shadow: var(--shadow-panel); padding: 18px 16px 14px; margin-top: 12px; }
+.ss .hero-desk-label { font-family: var(--font-label); font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--indigo); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .ss .hero-desk-tag { font-size: 12px; letter-spacing: 0.02em; color: var(--seal); border: 1px solid var(--seal); border-radius: 9999px; padding: 2px 8px; white-space: nowrap; }
 /* In the hero desk row the tag hugs its text; reused as the "Start here"
    badge inside the flex-column price card it stretched to the card width
@@ -487,12 +487,12 @@
    GT-276: the mark is the cat-only cutout now; height follows the
    cat's own aspect (1396x1257) instead of a forced square. */
 .ss .mascot-img { width: 46px; height: auto; display: block; }
-.ss .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; margin-top: var(--block-gap); }
+.ss .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: var(--block-gap); }
 /* GT-275: the steps' top rules are removed (owner's decorative-line
    ban); the padding that followed them stays, so step tops hold
    their line. */
-.ss .step { padding-top: 20px; }
-.ss .step .num { font-family: var(--font-display); font-weight: 500; font-size: 15px; color: var(--seal); margin-bottom: 12px; }
+.ss .step { padding-top: 8px; }
+.ss .step .num { font-family: var(--font-display); font-weight: 500; font-size: 15px; color: var(--seal); margin-bottom: 10px; }
 .ss .step h3 { margin-bottom: 12px; }
 /* Mission 12 improvement 16: the scroll-fill sentence between How
    and Demo. Fraunces 500 at the hero-sub size, centred, 680px max. */
@@ -503,9 +503,9 @@
     background: var(--paper);
     border: 1px solid var(--hairline);
     box-shadow: var(--shadow-panel);
-    padding: 40px 36px 32px;
+    padding: 28px 24px 24px;
   }
-.ss .chat-row { margin-bottom: 20px; }
+.ss .chat-row { margin-bottom: 14px; }
 .ss .chat-row .who {
     font-family: var(--font-label);
     font-size: 13px; font-weight: 600; letter-spacing: 0.01em;
@@ -527,12 +527,12 @@
     line-height: 1.6;
   }
 .ss .chat-caption {
-    margin-top: 28px; font-size: 14px; color: var(--ink); opacity: 0.85; text-align: left;
+    margin-top: 16px; font-size: 14px; color: var(--ink); opacity: 0.85; text-align: left;
   }
 /* Mission 12 improvement 1: the demo composer row, inside the chat
    frame under the last row. Input and Send button both meet the 44px
    tap-target floor. */
-.ss .chat-composer { display: flex; gap: 10px; margin-top: 28px; }
+.ss .chat-composer { display: flex; gap: 10px; margin-top: 16px; }
 .ss .chat-composer input {
     flex: 1; min-width: 0; min-height: 44px;
     padding: 10px 14px;
@@ -552,11 +552,11 @@
   .ss .chat-composer input { flex: none; width: 100%; }
   .ss .chat-composer .btn { width: 100%; }
 }
-.ss .demo-cta { text-align: left; margin-top: 32px; }
-.ss .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: var(--block-gap); }
+.ss .demo-cta { text-align: left; margin-top: 20px; }
+.ss .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: var(--block-gap); }
 .ss .card {
     background: var(--sand);
-    padding: 40px 32px;
+    padding: 28px 24px;
     display: flex; flex-direction: column;
     /* Every card carries the same 3px top border so card content
        shares one top line (GT-271 alignment pass). GT-275: the
@@ -569,12 +569,12 @@
 .ss .card:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(28, 27, 24, 0.14); }
 .ss .card.featured { background: #FAF8F5; border-top: 3px solid transparent; box-shadow: 0 16px 32px rgba(28, 27, 24, 0.10); }
 .ss .card h3 { margin-bottom: 8px; }
-.ss .card .price-figure { font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; font-size: clamp(2rem, 1.5rem + 1.6vw, 2.5rem); line-height: 1.1; margin: 16px 0 4px; }
-.ss .card .price-kind { font-family: var(--font-label); font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--indigo); margin-bottom: 20px; }
-.ss .card p { margin-bottom: 28px; }
+.ss .card .price-figure { font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; font-size: clamp(2rem, 1.5rem + 1.6vw, 2.5rem); line-height: 1.1; margin: 12px 0 4px; }
+.ss .card .price-kind { font-family: var(--font-label); font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--indigo); margin-bottom: 12px; }
+.ss .card p { margin-bottom: 16px; }
 /* GT-301: the Pilot card's What you get list, a plain list in the
    card's own type scale; spacing only, no rules or markers added. */
-.ss .card .price-list { margin: 0 0 28px; padding-left: 20px; font-size: 15px; line-height: 1.55; }
+.ss .card .price-list { margin: 0 0 16px; padding-left: 20px; font-size: 15px; line-height: 1.55; }
 /* GT-354: the literal "What you get" label above the Pilot and
    Regular lists. Same label voice as the price-kind line
    (13px, 600, label family) but ink, not indigo: it labels a
@@ -591,7 +591,7 @@
 .ss .card .btn { width: 100%; text-align: center; margin-top: auto; white-space: normal; line-height: 1.4; }
 /* GT-287: FAQ section, same Still Space language as the steps and
    cards above (spacing separates items; no divider hairlines). */
-.ss .faq-list { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 48px; margin-top: var(--block-gap); max-width: 960px; }
+.ss .faq-list { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 32px; margin-top: var(--block-gap); max-width: 960px; }
 .ss .faq-item h3 { margin-bottom: 10px; }
 .ss .faq-item p { max-width: 560px; }
 /* Mission 12 improvement 4: the FAQ accordion. The plus/minus is a
@@ -606,8 +606,8 @@
 .ss .faq-item[open] summary h3::after { content: "−"; }
 /* GT-275: the footer's top hairline is removed with the section
    dividers (owner's decorative-line ban). */
-.ss footer { padding: 72px 0 48px; }
-.ss .foot-top { display: flex; justify-content: space-between; gap: 48px; flex-wrap: wrap; }
+.ss footer { padding: 48px 0 32px; }
+.ss .foot-top { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
 .ss .foot-brand { max-width: 340px; }
 .ss .foot-brand p { margin-top: 12px; }
 /* GT-274: the footer seal carried the decided cat badge in the
@@ -634,7 +634,7 @@
    share one box width and a wider gutter, so the link groups sit
    on an even rhythm ending at the rail. GT-295: Support joins
    Product and Legal as the third column on the same rhythm. */
-.ss .foot-links { display: flex; gap: 56px; }
+.ss .foot-links { display: flex; gap: 40px; }
 .ss .foot-links > div { min-width: 128px; }
 .ss .foot-links h4 { font-family: var(--font-label); font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--indigo); margin-bottom: 10px; }
 /* GT-295: footer links take the site's hover language: a 200ms
@@ -648,13 +648,14 @@
 .ss .foot-links button { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
 .ss .foot-links a, .ss .foot-links button { display: flex; align-items: center; min-height: 44px; margin-bottom: 2px; font-size: 15px; transition: color 0.2s var(--ease-out); }
 .ss .foot-links a:hover, .ss .foot-links button:hover { color: var(--seal); }
-/* GT-277: the signoff steps up to the footer's 48px rhythm now
-   that the credit line below it is removed by owner order. */
-.ss .foot-signoff { text-align: center; margin-top: 48px; }
+/* GT-277: the signoff steps up to the footer's 32px rhythm now
+   that the credit line below it is removed by owner order.
+   GT-355: margin-top tightened 48px to 32px. */
+.ss .foot-signoff { text-align: center; margin-top: 32px; }
 .ss .foot-signoff p { font-family: var(--font-display); font-weight: 500; font-size: 22px; }
 /* Mission 12 improvement 3: the footer close frame, seal plus
    wordmark, and the return link under the signoff. */
-.ss .foot-close { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 24px; }
+.ss .foot-close { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 16px; }
 .ss .foot-close-seal { width: 56px; height: 56px; object-fit: contain; display: block; }
 .ss .foot-close-wordmark { font-family: var(--font-display); font-weight: 500; font-size: 28px; line-height: 1; letter-spacing: -0.015em; color: var(--ink); }
 .ss .foot-close-wordmark .dot { color: var(--seal); }
@@ -674,8 +675,8 @@
 .ss.reveal-armed section.in-view .secnum, .ss.reveal-armed section.in-view h2, .ss.reveal-armed section.in-view .sec-sub { clip-path: inset(0 0 0% 0); transform: translateY(0); }
 .ss, .ss .bubble, .ss .chat-frame { transition: background-color 0.4s var(--ease-soft), color 0.4s var(--ease-soft), border-color 0.4s var(--ease-soft); }
 .ss .card { transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-soft), background-color 0.4s var(--ease-soft), color 0.4s var(--ease-soft), border-color 0.4s var(--ease-soft); }
-.ss .chat-head { font-family: var(--font-label); font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--ink); margin-bottom: 28px; padding-bottom: 16px; }
-.ss .lead-note { max-width: 680px; margin: 20px 0 0; font-size: 14px; color: var(--indigo); }
+.ss .chat-head { font-family: var(--font-label); font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--ink); margin-bottom: 16px; padding-bottom: 8px; }
+.ss .lead-note { max-width: 680px; margin: 16px 0 0; font-size: 14px; color: var(--indigo); }
 /* GT-301: the privacy line under the demo's Lead captured note,
    muted like the demo's own caption. */
 .ss .privacy-line { max-width: 680px; margin: 8px 0 0; font-size: 13px; color: var(--ink); opacity: 0.85; }
@@ -761,10 +762,22 @@
    the 900 to 901px cliff no longer flips hero, steps, cards, FAQ,
    and preview all at once. */
 @media (max-width: 820px) {
-  .ss .steps, .ss .cards, .ss .faq-list { grid-template-columns: 1fr; }
+  .ss .steps, .ss .cards, .ss .faq-list { grid-template-columns: 1fr; gap: 24px; }
 }
 @media (max-width: 640px) {
   .ss header.nav { padding: 10px 0; }
+  /* GT-355: phone head-to-content gap, 40px desktop -> 32px. */
+  .ss { --block-gap: 32px; }
+  /* GT-355: pricing card phone padding (new rule; none existed).
+     Sides never below 20px: the Pilot CTA wraps at 360px and the
+     audit floor keeps its label off the card edge. */
+  .ss .card { padding: 24px 20px; }
+  /* GT-355: footer and foot-top phone tightening. */
+  .ss footer { padding: 40px 0 28px; }
+  .ss .foot-top { gap: 28px; }
+  /* GT-355: hero desk card and after-start strip phone padding. */
+  .ss .hero-desk { padding: 16px 14px 12px; }
+  .ss .after-start { padding: 16px 20px; }
   /* GT-275 (F3): the sticky phone header is a single row, 65px all
      in. The section links leave the bar (they stay in the footer and
      in the page flow), and the Motion and Log in pills leave with
@@ -827,8 +840,8 @@
   /* GT-277: footer stacking on phones: brand block first, then
      the two link columns side by side inside the rail, and the
      signoff on a tighter step. */
-  .ss .foot-links { flex-wrap: wrap; gap: 28px 56px; }
-  .ss .foot-signoff { margin-top: 40px; }
+  .ss .foot-links { flex-wrap: wrap; gap: 24px 56px; }
+  .ss .foot-signoff { margin-top: 28px; }
   .ss .nav-toggles .nav-cta-btn { height: 44px; padding: 0 10px; font-size: 12px; }
   .ss .nav-cta-btn .nav-cta-arrow { display: none; }
   /* GT-304: the phone hero CTAs sit in a row, the same layout as
@@ -848,9 +861,9 @@
      CTA bottom clears the launcher top with room to spare. Only
      spacing above the CTA changes; type, copy, and the CTA itself
      are untouched. */
-  .ss #hero { padding-top: 20px; }
-  .ss .hero .eyebrow { margin-bottom: 14px; }
-  .ss .hero-sub { margin-bottom: 18px; }
+  .ss #hero { padding-top: 20px; padding-bottom: 28px; }
+  .ss .hero .eyebrow { margin-bottom: 12px; }
+  .ss .hero-sub { margin-bottom: 16px; }
   /* GT-289 (R1) retired by GT-304: the 72px launcher-lane indent
      that sat here is gone. In the column layout it was the only
      answer to the launcher covering the secondary CTA; in the
@@ -858,10 +871,10 @@
      launcher's left edge at 360px, so no lane needs reserving and
      the buttons keep their designed width. The B4 spacing trims
      above stay exactly as they were. */
-  .ss .chat-frame { padding: 28px 20px 24px; }
+  .ss .chat-frame { padding: 24px 16px 20px; }
   .ss .mascot-wrap { width: 48px; height: 64px; }
   .ss .mascot { width: 48px; height: 48px; }
-  .ss .hero-note { margin-top: 20px; }
+  .ss .hero-note { margin-top: 16px; }
 }
 /* GT-352 (A-351-19): the hero's phone column no longer flips at
    the same 640px pixel as the nav paradigm. It goes flex at
@@ -886,7 +899,7 @@
   /* The notes block is a plain grid row on desktop, where the row
      gap already spaces it from the copy; on phones the flex column
      has no gap, so the gloss keeps its own top margin here. */
-  .ss .hero-notes .hero-gloss { margin-top: 32px; }
+  .ss .hero-notes .hero-gloss { margin-top: 20px; }
 }
 /* GT-346: the salvaged 3D layered workspace preview. Only the
    staging comes from the Dec 3 paste (1400px perspective, main
@@ -919,7 +932,7 @@
     background: #FAF8F5;
     border: 1px solid var(--hairline);
     box-shadow: var(--shadow-panel);
-    padding: 28px 32px 24px;
+    padding: 20px 32px 20px;
     transform: rotateY(-4deg) rotateX(2deg);
     transition: transform 0.4s var(--ease-out);
   }
@@ -947,8 +960,8 @@
     font-weight: 600;
     letter-spacing: 0.01em;
     color: var(--ink);
-    padding-bottom: 16px;
-    margin-bottom: 20px;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
   }
 .ss .workspace-preview-head .hero-desk-tag { margin-left: 6px; }
 .ss .workspace-replay-btn {
@@ -968,7 +981,7 @@
     background: #FAF8F5;
     border: 1px solid var(--hairline);
     box-shadow: var(--shadow-panel);
-    padding: 16px 18px;
+    padding: 12px 14px;
     transform: translateZ(36px) translateY(-10px);
     transition: transform 0.4s var(--ease-out), opacity 0.4s var(--ease-soft);
     z-index: 2;
@@ -982,7 +995,7 @@
     background: var(--ink);
     color: var(--paper);
     box-shadow: var(--shadow-panel);
-    padding: 16px 18px;
+    padding: 12px 14px;
     transform: translateZ(54px) translateY(8px);
     transition: transform 0.4s var(--ease-out), opacity 0.4s var(--ease-soft);
     z-index: 2;
@@ -1024,7 +1037,7 @@
 .ss .layered-float-1 p, .ss .layered-float-2 p { font-size: 14px; line-height: 1.55; }
 .ss .workspace-preview-caption {
     max-width: 720px;
-    margin: 24px auto 0;
+    margin: 16px auto 0;
     font-size: 14px;
     color: var(--ink);
     opacity: 0.85;
@@ -1033,7 +1046,7 @@
 /* GT-352 (A5): the step counter sits under the feed, one line in
    every state, so it never moves the card. */
 .ss .workspace-preview-counter {
-    margin-top: 20px;
+    margin-top: 12px;
     font-family: var(--font-label);
     font-size: 13px;
     font-weight: 600;
@@ -1044,7 +1057,7 @@
    reuses the site button; the price line states the exact pilot
    price with no monthly fee. */
 .ss .workspace-preview-next {
-    margin-top: 32px;
+    margin-top: 20px;
     text-align: center;
   }
 .ss .workspace-preview-price {
@@ -1084,6 +1097,9 @@
     order: 0;
     transform: none;
   }
+  /* GT-355: phone main card padding. The floats stack flat here,
+     so the desktop float-overlap clearance does not apply. */
+  .ss .layered-card-main { padding: 20px 16px 16px; }
   .ss .layered-float-1,
   .ss .layered-float-2,
   .ss .perspective-stage:hover .layered-float-1,
@@ -1111,7 +1127,7 @@
 /* Improvement 7: tappable example questions above the composer.
    Chips carry a functional field-edge border, the same edge the
    composer input uses. */
-.ss .demo-examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+.ss .demo-examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .ss .demo-example { font-family: var(--font-label); font-size: 14px; color: var(--ink); background: #FAF8F5; border: 1px solid var(--field); border-radius: 9999px; padding: 8px 14px; min-height: 44px; cursor: pointer; }
 /* Improvement 17: the typing indicator during the typed-answer
    wait. Its own class, so the calm pin hiding .typing does not
@@ -1124,11 +1140,11 @@
    arithmetic line. Same label voice as the price-kind line. */
 .ss .card .price-split, .ss .card .price-sum { font-family: var(--font-label); font-size: 15px; font-weight: 600; color: var(--ink); }
 /* A11: the honest sign-in note under the pricing cards. */
-.ss .pricing-signin-note { font-size: 15px; margin-top: 24px; max-width: 560px; }
+.ss .pricing-signin-note { font-size: 15px; margin-top: 16px; max-width: 560px; }
 /* Improvement 10: the "After you start" strip under the pricing
    cards. A sand ground block, the same ground the cards use; the
    list keeps the price-list spacing. */
-.ss .after-start { margin-top: 32px; background: var(--sand); padding: 28px 32px; }
+.ss .after-start { margin-top: 32px; background: var(--sand); padding: 20px 24px; }
 .ss .after-start h3 { margin-bottom: 12px; }
 .ss .after-start ul { padding-left: 20px; font-size: 15px; line-height: 1.55; }
 .ss .after-start li { margin-bottom: 8px; }

@@ -70,16 +70,16 @@ test('B3: desk form row fits 320px', () => {
 test('B4: hero spacing trim clears the chat launcher at phone widths', () => {
   const css = readRepoFile('src/still-space.css');
   assert.ok(
-    css.includes('.ss #hero { padding-top: 20px; }'),
-    'the phone hero top padding trim is missing',
+    css.includes('.ss #hero { padding-top: 20px; padding-bottom: 28px; }'),
+    'the phone hero top padding trim is missing (GT-355: bottom trimmed to 28px, top stays 20px)',
   );
   assert.ok(
-    css.includes('.ss .hero .eyebrow { margin-bottom: 14px; }'),
-    'the phone hero eyebrow margin trim is missing',
+    css.includes('.ss .hero .eyebrow { margin-bottom: 12px; }'),
+    'the phone hero eyebrow margin trim is missing (GT-355: 14px to 12px)',
   );
   assert.ok(
-    css.includes('.ss .hero-sub { margin-bottom: 18px; }'),
-    'the phone hero sub margin trim is missing',
+    css.includes('.ss .hero-sub { margin-bottom: 16px; }'),
+    'the phone hero sub margin trim is missing (GT-355: 18px to 16px)',
   );
   // All three trims must sit inside the max-width 640px phone block
   // (the last block in the file), so none of them can leak to wider
@@ -88,9 +88,9 @@ test('B4: hero spacing trim clears the chat launcher at phone widths', () => {
   assert.ok(blockStart >= 0, 'the max-width 640px phone block is missing');
   const phoneBlock = css.slice(blockStart);
   for (const trim of [
-    '.ss #hero { padding-top: 20px; }',
-    '.ss .hero .eyebrow { margin-bottom: 14px; }',
-    '.ss .hero-sub { margin-bottom: 18px; }',
+    '.ss #hero { padding-top: 20px; padding-bottom: 28px; }',
+    '.ss .hero .eyebrow { margin-bottom: 12px; }',
+    '.ss .hero-sub { margin-bottom: 16px; }',
   ]) {
     assert.ok(
       phoneBlock.includes(trim),
@@ -206,8 +206,8 @@ test('GT-304: retired-theme classes are gone from index.css', () => {
 test('GT-304 laptop pass: hero fits short viewports and the desk card clears the greeting', () => {
   const css = readRepoFile('src/still-space.css');
   assert.ok(
-    css.includes('.ss #hero { padding-top: clamp(32px, 4.5vw, 64px); padding-bottom: clamp(40px, 5vw, 72px); }'),
-    'the tightened hero padding is missing',
+    css.includes('.ss #hero { padding-top: 48px; padding-bottom: 48px; }'),
+    'the tightened hero padding is missing (GT-355: fixed 48px/48px, tighter than the old clamps at 1280px)',
   );
   assert.ok(
     css.includes('.ss .hero-side { padding-top: 16px; }'),
@@ -304,11 +304,11 @@ test('GT-342 L-01: the phone hero puts the desk card above the gloss and notes b
   }
   /* The desk card moves above the mascot inside .hero-side on
      phones, and the gloss keeps its top margin in the gapless
-     flex column. */
+     flex column (GT-355: 32px to 20px). */
   for (const rule of [
     '.ss .hero-side .hero-desk { order: 1; }',
     '.ss .hero-side .mascot-wrap { order: 2; }',
-    '.ss .hero-notes .hero-gloss { margin-top: 32px; }',
+    '.ss .hero-notes .hero-gloss { margin-top: 20px; }',
   ]) {
     assert.ok(phoneBlock.includes(rule), `the phone hero rule is missing: ${rule}`);
   }

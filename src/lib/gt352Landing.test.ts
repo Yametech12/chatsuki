@@ -397,8 +397,8 @@ test('GT-352 (A-351-19): the breakpoint flips are staggered, not one cliff', () 
     'the 900px block must no longer flip the grids',
   );
   assert.ok(
-    css.includes('@media (max-width: 820px) {\n  .ss .steps, .ss .cards, .ss .faq-list { grid-template-columns: 1fr; }'),
-    'the grids must stack at 820px instead',
+    css.includes('@media (max-width: 820px) {\n  .ss .steps, .ss .cards, .ss .faq-list { grid-template-columns: 1fr; gap: 24px; }'),
+    'the grids must stack at 820px instead (GT-355: stacked gap 24px)',
   );
   assert.ok(css.includes('@media (max-width: 700px)'), 'the hero column must flip at 700px, not 640px');
   assert.ok(
