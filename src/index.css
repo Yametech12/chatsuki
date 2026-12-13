@@ -628,6 +628,21 @@
   }
 }
 
+/* GT-352 (S-351-01): the rescue above fires only at max-height
+   500px, leaving the 501-704px band with no rescue: the anchored
+   panel top clamped to 12px there, so the header X hid behind the
+   sticky header (z-index 60) with no visible close. The anchor
+   clamp in panelAnchor.ts now keeps the top below the header, and
+   this rule is the second lock: at any height up to 704px the panel
+   paints above the header, so the close control can never hide
+   behind it. It only matters where the panel actually overlaps
+   the header band; elsewhere the z-index is invisible. */
+@media (max-height: 704px) {
+  .chat-panel {
+    z-index: 65;
+  }
+}
+
 /* GT-304: on short viewports (laptop heights), the greeting bubble
    compacts so it cannot park over hero text or cards: a narrower
    measure, tighter padding, a smaller voice, and a lower offset

@@ -2,7 +2,10 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { Send, X } from 'lucide-react';
@@ -254,6 +257,22 @@ const GREETING_STORAGE_KEY = 'chatsuki_greeting_seen';
 const LAUNCHER_SIZE_PX = 56;
 const LAUNCHER_EDGE_PX = 8;
 const LAUNCHER_DRAG_THRESHOLD_PX = 6;
+/*
+  GT-352 (A-351-10): the launcher can never park under the sticky
+  header. The old clamp let y go to 8px, so the cat hid behind the
+  opaque header (65px on phones and desktop, about 134px where the
+  nav is two rows, 641-1080px) and was invisible and untappable
+  until a reload. The floor is now the header height plus the edge:
+  73px on phones and desktop, 142px in the two-row band.
+*/
+const LAUNCHER_MIN_TOP_PHONE_PX = 73;
+const LAUNCHER_MIN_TOP_TABLET_PX = 142;
+
+function launcherMinTopPx(viewportWidth: number): number {
+  return viewportWidth >= 641 && viewportWidth < 1081
+    ? LAUNCHER_MIN_TOP_TABLET_PX
+    : LAUNCHER_MIN_TOP_PHONE_PX;
+}
 
 interface LauncherPos {
   x: number;
@@ -272,9 +291,9 @@ function clampLauncherPos(x: number, y: number): LauncherPos {
       ),
     ),
     y: Math.min(
-      Math.max(LAUNCHER_EDGE_PX, y),
+      Math.max(launcherMinTopPx(window.innerWidth), y),
       Math.max(
-        LAUNCHER_EDGE_PX,
+        launcherMinTopPx(window.innerWidth),
         window.innerHeight - LAUNCHER_SIZE_PX - LAUNCHER_EDGE_PX,
       ),
     ),
@@ -342,6 +361,14 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
     width: typeof window !== 'undefined' ? window.innerWidth : 0,
     height: typeof window !== 'undefined' ? window.innerHeight : 0,
   }));
+  // GT-352 (A-351-02): on-screen keyboard height in px, from the
+  // visualViewport shrink (see the resize effect below). Zero when
+  // no keyboard is open. The panel lifts above it so the composer
+  // never hides behind the keyboard.
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  // GT-352 (A-351-07): the panel section, for the dialog focus move
+  // on open and the focus trap.
+  const panelRef = useRef<HTMLElement>(null);
 
   // Until the visitor interacts, the greeting follows the language toggle.
   useEffect(() => {
@@ -437,27 +464,112 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
     launcherRef.current?.focus({ preventScroll: true });
   };
 
+  /*
+    GT-352 (A-351-07): the panel is a dialog, so Tab stays inside
+    it. Without a trap, Tab escapes behind the scrim to the page
+    underneath, which the visitor cannot see or reach while the
+    sheet is open. Shift+Tab on the first control wraps to the
+    last, Tab on the last wraps to the first.
+  */
+  const onPanelKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (event.key !== 'Tab') return;
+    const panel = panelRef.current;
+    if (!panel) return;
+    const focusable = Array.from(
+      panel.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((el) => el.offsetParent !== null);
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  };
+
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') closePanel();
     };
     document.addEventListener('keydown', onKey);
+    /*
+      GT-352 (A-351-07): focus moves into the dialog on open on
+      every device, not only hover-capable ones. The panel section
+      itself takes focus, so a keyboard user lands inside the dialog
+      without popping the on-screen keyboard on touch. Hover-capable
+      devices still land straight in the composer, ready to type,
+      exactly as before.
+    */
+    panelRef.current?.focus({ preventScroll: true });
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
       inputRef.current?.focus({ preventScroll: true });
     }
     return () => document.removeEventListener('keydown', onKey);
   }, [open ]);
 
+  /*
+    GT-352 (A-351-08): when a focused widget control unmounts
+    mid-flow, focus drops to body and the keyboard user is stranded
+    outside the dialog. Chips unmount on send, lead and order
+    buttons unmount as the flow advances. Whenever the panel is open
+    and focus has fallen to body after one of those steps, return it
+    to the composer. Touch devices are exempt: focusing the input
+    there would pop the on-screen keyboard after every chip tap.
+  */
+  useEffect(() => {
+    if (!open) return;
+    if (document.activeElement !== document.body) return;
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      return;
+    }
+    inputRef.current?.focus({ preventScroll: true });
+  }, [chipsDismissed, leadStep, orderStep, leadDone, open]);
+
+  /*
+    GT-352 (improvement 9): tapping "See the demo" while the sheet
+    is open closes the sheet. The landing dispatches a window event
+    named exactly 'chatsuki:close-chat'; this listener closes the
+    panel without moving focus, so the visitor lands on the demo
+    they asked to see.
+  */
+  useEffect(() => {
+    const onCloseChat = () => setOpen(false);
+    window.addEventListener('chatsuki:close-chat', onCloseChat);
+    return () => window.removeEventListener('chatsuki:close-chat', onCloseChat);
+  }, []);
+
   // GT-313: keep a dragged launcher inside the viewport on resize.
   // GT-315: the same handler tracks the viewport size for the
   // panel anchor.
+  // GT-352 (A-351-02, A-351-11): the handler also listens to
+  // visualViewport resizes, so a toolbar show/hide that flips the
+  // anchor half-decision recomputes the anchor instead of leaving
+  // a parked launcher in the dead band, and an on-screen keyboard
+  // is measured from the visualViewport shrink. The keyboard
+  // threshold (150px) separates a keyboard from a toolbar flip:
+  // on Android the layout viewport does not move when the keyboard
+  // opens, so the shrink is the keyboard; on iOS the layout
+  // viewport itself shrinks, so fixed bottom-anchored content
+  // already sits above the keyboard and no offset is needed.
   useEffect(() => {
-    const onResize = () => {
+    const recompute = () => {
       setViewportSize({
         width: window.innerWidth,
         height: window.innerHeight,
       });
+      const visual = window.visualViewport;
+      if (visual) {
+        const shrink = window.innerHeight - visual.height;
+        setKeyboardHeight(shrink > 150 ? Math.round(shrink) : 0);
+      } else {
+        setKeyboardHeight(0);
+      }
       setLauncherPos((pos) => {
         if (!pos) return pos;
         const next = clampLauncherPos(pos.x, pos.y);
@@ -465,8 +577,12 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
         return next;
       });
     };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    window.addEventListener('resize', recompute);
+    window.visualViewport?.addEventListener('resize', recompute);
+    return () => {
+      window.removeEventListener('resize', recompute);
+      window.visualViewport?.removeEventListener('resize', recompute);
+    };
   }, []);
 
   /*
@@ -496,6 +612,14 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
   const onLauncherPointerDown = (
     event: ReactPointerEvent<HTMLButtonElement>,
   ) => {
+    /*
+      GT-352 (A-351-09): the open-state X is a close button, not a
+      drag handle. The old code let a close tap with finger jitter
+      pass the 6px drag threshold, so the tap became a drag and the
+      post-drag click suppression ate the close. While the panel is
+      open no drag ever starts, so a close tap always closes.
+    */
+    if (open) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     const rect = event.currentTarget.getBoundingClientRect();
     launcherDragRef.current = {
@@ -554,9 +678,23 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
     takeLauncherDrag(event);
   };
 
-  const onLauncherClick = () => {
+  const onLauncherClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
     if (launcherSuppressClickRef.current) {
       launcherSuppressClickRef.current = false;
+      return;
+    }
+    /*
+      GT-352 (A-351-10): in-session reset. A double-click on the
+      launcher parks it back in its default corner for the rest of
+      the session (the clamp already keeps it out from under the
+      header, so this is the escape hatch, not the recovery: the
+      first click of the pair still toggles, the second resets the
+      position and leaves the panel open at the default corner).
+    */
+    if (event.detail >= 2) {
+      sessionLauncherPos = null;
+      setLauncherPos(null);
+      if (!open) openPanel();
       return;
     }
     if (open) {
@@ -800,6 +938,12 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
     { label: copy.chipsHow, action: () => void sendText(copy.chipsHow) },
     { label: copy.chipsRegular, action: () => void sendText(copy.chipsRegular) },
     { label: copy.chipsDeposit, action: () => void sendText(copy.chipsDeposit) },
+    // GT-352 (improvement 3): Start a pilot sits with the questions
+    // up front, so the ready visitor starts from inside the chat
+    // instead of finishing a 4-step lead flow or scrolling to
+    // pricing. It starts the lead flow directly; it never goes
+    // through sendText, so it does not count toward the session cap.
+    { label: copy.chipsStart, action: () => beginLead() },
   ];
 
   /*
@@ -828,6 +972,49 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
           panelHeight: panelSize.height,
         })
       : null;
+
+  /*
+    GT-352 (A-351-02, NA4): the inline panel style. The classes
+    carry the docked geometry (12px bottom gap, height
+    min(560px, 78dvh) on phones and desktop alike); the anchor
+    carries the dragged geometry. When the on-screen keyboard is
+    open, the panel lifts above it: the docked panel gets a bottom
+    of keyboard height plus the 12px gap, and either state gets its
+    height cut so the composer stays above the keyboard, with a
+    200px floor so the panel stays usable on short screens.
+  */
+  const panelInlineStyle: CSSProperties | undefined = (() => {
+    const style: CSSProperties = {};
+    if (panelAnchor) {
+      style.left = panelAnchor.left;
+      style.top = panelAnchor.top;
+      /*
+        GT-329: on phones the docked panel is a full-bleed
+        bottom sheet (inset-x-0); an anchored panel keeps
+        the 12px right margin the anchor math assumes, so
+        its width stays viewport minus both margins.
+      */
+      if (viewportSize.width < PANEL_SM_BREAKPOINT_PX) {
+        style.right = PANEL_EDGE_PX;
+      }
+    }
+    if (keyboardHeight > 0) {
+      const top = panelAnchor
+        ? panelAnchor.top
+        : viewportSize.height - PANEL_EDGE_PX - panelSize.height;
+      style.height = Math.max(
+        200,
+        Math.min(
+          panelSize.height,
+          viewportSize.height - keyboardHeight - PANEL_EDGE_PX - top,
+        ),
+      );
+      if (!panelAnchor) {
+        style.bottom = keyboardHeight + PANEL_EDGE_PX;
+      }
+    }
+    return Object.keys(style).length > 0 ? style : undefined;
+  })();
 
   // GT-342 W-01: phones are 640px and under. The greeting renders as
   // the compact chip docked under the header there; wider screens keep
@@ -910,7 +1097,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
         aria-label={open ? copy.closeLabel : copy.openLabel}
         aria-expanded={open}
         className={`fixed z-50 inline-flex h-14 w-14 touch-none select-none items-center justify-center transition-[filter,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
-          launcherPos ? '' : 'bottom-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.75rem))] right-4 sm:right-5'
+          launcherPos ? '' : 'bottom-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))] right-4 sm:right-5'
         } ${
           launcherDragging
             ? ''
@@ -946,40 +1133,40 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
         )}
       </button>
 
-      {/* Mobile scrim */}
+      {/* Mobile scrim. GT-352 (A-351-15): the scrim now runs up to
+          the lg breakpoint, so at tablet widths the block over the
+          demo is signaled instead of looking usable while its Send
+          button sits under the panel. */}
       {open && (
         <button
           type="button"
           aria-hidden="true"
           tabIndex={-1}
           onClick={closePanel}
-          className="fixed inset-0 z-40 bg-brand-deep/50 cursor-default sm:hidden"
+          className="fixed inset-0 z-40 bg-brand-deep/50 cursor-default lg:hidden"
         />
       )}
 
       {/* Chat panel: bottom sheet on phones, anchored panel on desktop.
           GT-315: after the launcher is dragged, the inline anchor
-          below moves the panel next to the cat instead. */}
+          below moves the panel next to the cat instead.
+          GT-352 (A-351-07): the panel is a dialog now (role, modal,
+          focus trap), so keyboard focus cannot escape behind the
+          scrim. GT-352 (NA4): the phone panel floats 12px off the
+          bottom edge at height min(560px, 78dvh), the desktop
+          panel's exact numbers. GT-352 (A-351-15, A-351-16): below
+          the xl breakpoint the panel docks left, clear of the demo
+          Send button and the preview controls on the right. */}
       {open && (
         <section
+          ref={panelRef}
+          role="dialog"
+          aria-modal="true"
           aria-label={copy.title}
-          style={
-            panelAnchor
-              ? {
-                  left: panelAnchor.left, top: panelAnchor.top,
-                  /*
-                    GT-329: on phones the docked panel is a full-bleed
-                    bottom sheet (inset-x-0); an anchored panel keeps
-                    the 12px right margin the anchor math assumes, so
-                    its width stays viewport minus both margins.
-                  */
-                  ...(viewportSize.width < PANEL_SM_BREAKPOINT_PX
-                    ? { right: PANEL_EDGE_PX }
-                    : {}),
-                }
-              : undefined
-          }
-          className="chat-panel bubble-in border-gradient-hairline border-gradient-hairline-surface fixed z-50 inset-x-0 bottom-0 flex h-[min(640px,92dvh)] flex-col overflow-hidden rounded-3xl max-sm:rounded-b-none bg-surface shadow-modal max-sm:pb-[env(safe-area-inset-bottom)] sm:left-auto sm:right-5 sm:bottom-24 sm:h-[560px] sm:max-h-[78dvh] sm:w-[380px]"
+          tabIndex={-1}
+          onKeyDown={onPanelKeyDown}
+          style={panelInlineStyle}
+          className="chat-panel bubble-in border-gradient-hairline border-gradient-hairline-surface fixed z-50 inset-x-0 bottom-3 flex h-[min(560px,78dvh)] flex-col overflow-hidden rounded-3xl max-sm:rounded-b-none bg-surface shadow-modal max-sm:pb-[env(safe-area-inset-bottom)] sm:left-5 sm:right-auto sm:bottom-24 sm:h-[560px] sm:max-h-[78dvh] sm:w-[380px] xl:left-auto xl:right-5"
         >
           <header className="flex items-center gap-3 border-b border-line px-5 py-3.5 shadow-[inset_0_1px_0_rgba(248,249,253,0.06)]">
             <span className="relative inline-flex h-11 w-11 shrink-0">
@@ -1118,19 +1305,6 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
                   </>
                 )}
               </div>
-            ) : !chipsDismissed && !leadDone ? (
-              <div className="chat-chips mb-3 flex flex-wrap gap-2">
-                {suggestionChips.map((chip) => (
-                  <button
-                    key={chip.label}
-                    type="button"
-                    onClick={chip.action}
-                    className="min-h-[44px] rounded-full border border-accent/45 bg-card px-4 py-2 text-sm font-semibold text-ink hover:border-accent hover:bg-surface active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                  >
-                    {chip.label}
-                  </button>
-                ))}
-              </div>
             ) : leadDone ? (
               <div className="mb-3 flex flex-wrap gap-2">
                 <button
@@ -1144,7 +1318,34 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
                   {copy.chipsStart}
                 </button>
               </div>
-            ) : null}
+            ) : !chipsDismissed ? (
+              <div className="chat-chips mb-3 flex flex-wrap gap-2">
+                {suggestionChips.map((chip) => (
+                  <button
+                    key={chip.label}
+                    type="button"
+                    onClick={chip.action}
+                    className="min-h-[44px] rounded-full border border-accent/45 bg-card px-4 py-2 text-sm font-semibold text-ink hover:border-accent hover:bg-surface active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              // GT-352 (improvement 11): the chips come back. They
+              // still dismiss after the first send, as before, but a
+              // restore button brings them back instead of a reload,
+              // so the second and third questions stay one tap each.
+              <div className="mb-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setChipsDismissed(false)}
+                  className="min-h-[44px] rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-muted hover:border-accent/45 hover:bg-surface hover:text-ink active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-state ease-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  {copy.chipsShowLabel}
+                </button>
+              </div>
+            )}
 
             {/* One designed control: the shell carries the border and
                 the focus state (accent border plus accent ring with a

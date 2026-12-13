@@ -381,6 +381,7 @@ export interface SiteCopy {
     chipsRegular: string;
     chipsDeposit: string;
     chipsStart: string;
+    chipsShowLabel: string;
     leadCancelLabel: string;
     inputPlaceholder: string;
     inputLabel: string;
@@ -835,6 +836,7 @@ export const EN_COPY: SiteCopy = {
     chipsRegular: 'What is included in the regular plan?',
     chipsDeposit: 'How do I pay the deposit?',
     chipsStart: 'Start a pilot',
+    chipsShowLabel: 'Show suggestions',
     leadCancelLabel: 'Cancel',
     inputPlaceholder: 'Type your message…',
     inputLabel: 'Message Chatsuki',
