@@ -52,7 +52,7 @@ const strings: Record<'en', Record<string, string>> = {
     navHow: 'How it works', navDemo: 'Demo', navPreview: 'The desk at work', navPricing: 'Pricing', navFaq: 'Questions', navCta: 'See the demo',
     heroStatement: 'For shops on Messenger.',
     heroEyebrow: 'Philippine Messenger front desk',
-    heroGloss: 'Answers in seconds, books the table, saves the lead.',
+    heroGloss: 'Answers your customers, books the table, saves the lead.',
     heroNoteA: 'Pilot:', heroNoteB: 'one-time. No monthly fee.',
     heroCite: 'Your part: send your price list and business hours, then sign in with your own accounts.',
     secLabel1: 'Three steps', secLabel2: 'Demo', secLabel3: 'One-time', secLabel4: 'Questions',
@@ -785,6 +785,7 @@ export function StillSpaceLanding({
                   of reloading to a blank page and losing it; the
                   mount effect answers it. After hydration
                   handleDemoSubmit prevents the default submit. */}
+              <label className="composer-label" htmlFor="demo-question">Ask the demo desk</label>
               <form className="chat-composer" action="/#demo" method="get" onSubmit={handleDemoSubmit}>
                 <input
                   type="text"
@@ -875,6 +876,7 @@ export function StillSpaceLanding({
                     API is deliberately not listed: per the GT-328
                     pin, the owner has not decided whether it is
                     included in a setup price or an add-on. */}
+                <p className="price-split">Same setup as the pilot, paid once in full. No deposit split.</p>
                 <h4 className="price-list-label">{t.whatYouGet}</h4>
                 <ul className="price-list">
                   <li>{t.pilotGet1}</li>

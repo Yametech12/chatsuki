@@ -5,12 +5,12 @@
 @keyframes lamp-breathe{0%,100%{opacity:.55}50%{opacity:1}}
 @keyframes lamp-blink{50%{opacity:0}}
 .lamp-wrap{max-width:960px;margin:0 auto;padding:18px 20px 22px;position:relative;z-index:1}
-.lamp-kicker{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#C98A2B;font-weight:700}
+.lamp-kicker{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#8A5A12;font-weight:700}
 .lamp-h1{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:clamp(24px,4.6vw,28px);line-height:1.2;margin:6px 0 0;max-width:680px}
 .lamp-desk{background:#1A2432;border:1px solid #2C3A4E;border-radius:14px;padding:12px 18px;margin:12px 0 10px}
 .lamp-desk-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
 .lamp-desk-head h2{font-family:Fraunces,Georgia,serif;font-size:20px;font-weight:700}
-.lamp-on{display:flex;align-items:center;gap:8px;font-size:12px;color:#C98A2B;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.lamp-on{display:flex;align-items:center;gap:8px;font-size:12px;color:#8A5A12;font-weight:700;letter-spacing:1px;text-transform:uppercase}
 .lamp-on i{width:12px;height:12px;border-radius:50%;background:#C98A2B;box-shadow:0 0 14px 4px rgba(201,138,43,.8)}
 .lamp-sim{font-size:11px;letter-spacing:1px;text-transform:uppercase;border:1px dashed #4A5A6E;border-radius:999px;padding:3px 9px;color:#9FB0A8}
 .lamp-askrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -20,12 +20,12 @@
 .lamp-ask-btn:hover{background:#D99A3A}
 .lamp-ask-btn:disabled{opacity:.6;cursor:wait}
 .lamp-timer{font-size:13px;color:#9FB0A8;font-variant-numeric:tabular-nums;border:1px solid #3A4A5E;border-radius:8px;padding:11px 12px;white-space:nowrap}
-.lamp-timer b{color:#C98A2B}
+.lamp-timer b{color:#8A5A12}
 .lamp-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
 .lamp-chip{padding:6px 12px;border-radius:999px;border:1px solid #3A4A5E;background:transparent;color:#D8DEDD;font:inherit;font-size:13px;cursor:pointer}
-.lamp-chip:hover{border-color:#C98A2B;color:#C98A2B}
+.lamp-chip:hover{border-color:#8A5A12;color:#8A5A12}
 .lamp-answer{margin-top:10px;min-height:34px;border-top:1px solid #2C3A4E;padding-top:10px}
-.lamp-who{font-family:Fraunces,Georgia,serif;font-weight:700;color:#C98A2B;font-size:14px}
+.lamp-who{font-family:Fraunces,Georgia,serif;font-weight:700;color:#8A5A12;font-size:14px}
 .lamp-answer-text{margin-top:6px;font-size:15px;color:#E4E9E4;white-space:pre-wrap}
 .lamp-cursor{display:inline-block;width:8px;height:15px;background:#C98A2B;vertical-align:-2px}
 .lamp-book{margin-top:10px;border-top:1px solid #2C3A4E;padding-top:10px}
@@ -33,16 +33,17 @@
 .lamp-book p{font-size:13px;color:#9FB0A8;margin-bottom:8px}
 .lamp-slots{display:flex;flex-wrap:wrap;gap:8px}
 .lamp-slot{padding:8px 14px;border-radius:8px;border:1px solid #3A4A5E;background:#0F1620;color:#E4E9E4;font:inherit;font-size:14px;cursor:pointer}
-.lamp-slot:hover{border-color:#C98A2B}
-.lamp-slot.sel{background:#C98A2B;border-color:#C98A2B;color:#131B26;font-weight:700}
+.lamp-slot:hover{border-color:#8A5A12}
+.lamp-slot.sel{background:#C98A2B;border-color:#8A5A12;color:#131B26;font-weight:700}
 .lamp-receipt{margin-top:12px;background:#0F1620;border:1px dashed #4A5A6E;border-radius:8px;padding:14px;font-size:13.5px;color:#D8DEDD}
 .lamp-receipt-head{font-family:Fraunces,Georgia,serif;font-weight:700;color:#E8ECE7;font-size:15px;margin-bottom:6px}
 .lamp-seal{color:#E08A7A;font-weight:700}
 .lamp-note{font-size:13px;color:#9FB0A8}
-.lamp-note a{color:#C98A2B;font-weight:700}
+.lamp-note a{color:#8A5A12;font-weight:700}
 .lamp-desk button:focus-visible,.lamp-night a:focus-visible,#lamp-ask:focus-visible{outline:2px solid #C98A2B;outline-offset:2px}
 @media (max-width:640px){.lamp-askrow{flex-direction:column;align-items:stretch}.lamp-ask-btn{width:100%}.lamp-timer{text-align:center}.lamp-h1{font-size:22px}.lamp-wrap{padding:14px 14px 18px}}
 .lamp-night{font-family:Inter,system-ui,sans-serif}
 .lamp-night .lamp-h1{font-size:clamp(24px,4.6vw,28px);line-height:1.2}
 .lamp-night .lamp-desk-head h2{font-size:20px}
 .lamp-night .lamp-book h3{font-size:17px}
+.lamp-chip,.lamp-slot{min-height:44px}.lamp-timer{font-variant-numeric:tabular-nums}

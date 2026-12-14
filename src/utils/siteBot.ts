@@ -55,7 +55,7 @@ export interface SiteBotAnswer {
 */
 const ANSWERS: Record<SiteLanguage, Record<SiteBotTopic | 'fallback', string>> = {
   en: {
-    what: 'Chatsuki is a Messenger front desk for Philippine local businesses. It answers customer messages on your Facebook Page in seconds, quotes only the prices written in your own price sheet, collects bookings, and records each confirmed booking in your business dashboard.',
+    what: 'Chatsuki is a Messenger front desk for Philippine local businesses. It answers customer messages on your Facebook Page, quotes only the prices written in your own price sheet, collects bookings, and records each confirmed booking in your business dashboard.',
     who: 'Chatsuki is built for cafes, restaurants, salons and barbershops, spas, laundry shops, car wash and detailing, clinics, fitness studios, pet services, and pickleball and sports courts.',
     how: 'Three steps. 1) Customers ask on Messenger: prices, hours, services, and the bot quotes only what is written in your price sheet. 2) The bot collects the booking: full name, mobile number, and preferred date and time. 3) You see it in your business dashboard: bookings and leads land in your bookings register and sales pipeline. Telegram alerts, calendar events, and reminders are not part of the current setup.',
     prices:
