@@ -26,6 +26,7 @@ import {
 } from '../lib/businessFacts';
 import { answerQuestion } from '../utils/siteBot';
 import { WorkspacePreview } from './WorkspacePreview';
+import { LampDesk } from './LampDesk';
 import '../still-space.css';
 
 /*
@@ -630,81 +631,7 @@ export function StillSpaceLanding({
       </header>
 
       <main id="main">
-        <section id="hero" aria-labelledby="hero-title">
-          <div className="wrap hero">
-            <div className="hero-copy">
-              <p className="eyebrow">{t.heroEyebrow}</p>
-              <p className="statement">{t.heroStatement}</p>
-              {/* GT-275: the red accent rule that sat here is removed
-                  (owner's decorative-line ban). */}
-              <h1 id="hero-title">{t.heroH1}</h1>
-              <p className="hero-sub">{t.heroSub}</p>
-              <div className="hero-cta">
-                <a className="btn btn-solid" href="#demo" onClick={closeChatSheet}>
-                  {t.heroCta1}
-                </a>
-                <a className="btn btn-outline" href="#pricing">
-                  {t.heroCta2}
-                </a>
-              </div>
-              {/* GT-352 (improvement 13): the price line above
-                  (Pilot, P5,500 one-time, no monthly fee) plus a
-                  start anchor scrolling to pricing. It opens
-                  pricing, not checkout: no payment is promised. */}
-              <a className="hero-start" href="#pricing" onClick={closeChatSheet}>
-                {t.heroStart}
-              </a>
-            </div>
-            <div className="hero-side">
-              <div className="mascot-wrap" aria-hidden="true">
-                <div className="mascot">
-                  {/* GT-275: the official cat badge replaces the
-                      hand-drawn mascot SVG, same .mascot box.
-                      GT-335 F-11: the mascot renders the 96 px WebP
-                      variant, matching its 46 px display size. */}
-                  <img
-                    src={brandIconSrc}
-                    alt=""
-                    width={96}
-                    height={96}
-                    className="mascot-img"
-                  />
-                </div>
-                <div className="mascot-shadow" />
-              </div>
-              <div className="hero-desk" role="group" aria-label="Demo exchange: a customer asks the hours, and Chatsuki answers">
-                <p className="hero-desk-label">
-                  <span>{t.chatHead}</span>
-                  <span className="hero-desk-tag">{t.demoTag}</span>
-                </p>
-                <p className="hero-desk-q">{t.bubble1}</p>
-                <p className="typing hero-typing">
-                  <span />
-                  <span />
-                  <span />
-                </p>
-                <p className="hero-desk-a">{t.bubble2}</p>
-              </div>
-            </div>
-            {/* GT-342 L-01: the gloss, pilot note, and cite live in
-                their own notes block AFTER the desk card in the DOM,
-                so screen readers meet the desk card before the notes
-                and phones need no display:contents or order rules to
-                show the card above them. Desktop keeps the grid: the
-                notes sit in column 1 under the copy (see
-                still-space.css .hero-notes). */}
-            <div className="hero-notes">
-              <p className="hero-gloss">{t.heroGloss}</p>
-              <p className="hero-note">
-                {t.heroNoteA} <span className="price">{formatPeso(PILOT_PRICE_PHP)}</span> {t.heroNoteB}
-              </p>
-              <p className="hero-note hero-cite">{t.heroCite}</p>
-            </div>
-            <div className="vertical-col" aria-hidden="true">
-              CHATSUKI
-            </div>
-          </div>
-        </section>
+        <LampDesk />
 
         <section id="how" aria-labelledby="how-title">
           <div className="wrap">
