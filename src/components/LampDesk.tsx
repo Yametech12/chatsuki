@@ -11,7 +11,7 @@ import './lamp-desk.css';
 const CHIPS = ['What time do you open?', 'How much is the pilot?', 'Can I book a table?'];
 const SLOTS = ['6:00 PM', '6:30 PM', '7:00 PM', '7:30 PM'];
 
-export function LampDesk() {
+export function LampDesk({ closeChatSheet }: { closeChatSheet: () => void }) {
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
   const [typing, setTyping] = useState(false);
@@ -146,9 +146,24 @@ export function LampDesk() {
           </div>
         </div>
 
+        {/* GT-365: the hero scroll controls the old hero carried.
+            Both close the open chat sheet first (GT-352 fresh-eye
+            rule), so the tap scrolls to a section the visitor can
+            actually see instead of scrolling behind the sheet. */}
+        <div className="lamp-cta">
+          <a className="btn btn-solid" href="#demo" onClick={closeChatSheet}>
+            See the demo
+          </a>
+          <a className="hero-start" href="#pricing" onClick={closeChatSheet}>
+            Start with the ₱5,500 pilot
+          </a>
+        </div>
+
         <p className="lamp-note">
           Pilot ₱5,500 one-time, ₱2,750 deposit, regular setup ₱12,000. No monthly fee.{' '}
-          <a href="#pricing">See pricing</a>
+          <a href="#pricing" onClick={closeChatSheet}>
+            See pricing
+          </a>
         </p>
       </div>
     </section>

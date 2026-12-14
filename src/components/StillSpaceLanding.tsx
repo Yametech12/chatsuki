@@ -631,7 +631,7 @@ export function StillSpaceLanding({
       </header>
 
       <main id="main">
-        <LampDesk />
+        <LampDesk closeChatSheet={closeChatSheet} />
 
         <section id="how" aria-labelledby="how-title">
           <div className="wrap">
