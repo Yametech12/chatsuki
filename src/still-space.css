@@ -1159,3 +1159,12 @@
 .ss .composer-label{display:block;margin-top:16px;font-weight:700;font-size:14px}
 .ss .demo-example,.ss .nav-links a,.ss .foot-links a{min-height:44px;display:inline-flex;align-items:center}
 .ss .price-figure,.ss .price-split,.ss .price-sum{font-variant-numeric:tabular-nums}
+
+/* Premium pass 2: form guidance, founding honesty, button states */
+.ss .composer-hint{font-size:13px;opacity:.75;margin-top:8px;font-variant-numeric:tabular-nums}
+.ss .composer-error{font-size:14px;color:var(--seal-deep,#983021);font-weight:600;margin-top:6px}
+.ss .founding-note{font-size:15px;line-height:1.55;margin-top:12px;max-width:560px;border-left:3px solid var(--seal);padding-left:14px}
+.ss .foot-support-note{font-size:13px;line-height:1.5;opacity:.8;max-width:220px;margin-top:4px}
+.ss .btn{min-height:44px}
+.ss .btn:disabled{opacity:.55;cursor:wait;transform:none}
+.ss .btn:active{transform:translateY(0)}

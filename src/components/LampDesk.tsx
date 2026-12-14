@@ -18,6 +18,7 @@ export function LampDesk() {
   const [elapsed, setElapsed] = useState(0);
   const [slot, setSlot] = useState<string | null>(null);
   const [clock, setClock] = useState('');
+  const [askError, setAskError] = useState('');
   const timers = useRef<number[]>([]);
 
   useEffect(() => {
@@ -58,6 +59,11 @@ export function LampDesk() {
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
+    if (!question.trim()) {
+      setAskError('Type a question first, or tap an example below.');
+      return;
+    }
+    setAskError('');
     ask(question);
   };
 
@@ -91,7 +97,13 @@ export function LampDesk() {
               enterKeyHint="send"
               placeholder="Or ask anything"
               value={question}
-              onChange={(e) => setQuestion(e.target.value)}
+              maxLength={240}
+              aria-describedby="lamp-ask-hint"
+              aria-invalid={askError ? true : undefined}
+              onChange={(e) => {
+                setQuestion(e.target.value);
+                if (askError) setAskError('');
+              }}
             />
             <button type="submit" className="lamp-ask-btn" disabled={typing}>
               Ask the desk
@@ -101,9 +113,18 @@ export function LampDesk() {
             </span>
           </form>
 
+          <p id="lamp-ask-hint" className="lamp-hint">
+            One short question works best. {question.length}/240
+          </p>
+          {askError ? (
+            <p className="lamp-error" role="alert">
+              {askError}
+            </p>
+          ) : null}
+
           <div className="lamp-chips" aria-label="Example questions">
             {CHIPS.map((chip) => (
-              <button key={chip} type="button" className="lamp-chip" onClick={() => ask(chip)}>
+              <button key={chip} type="button" className="lamp-chip" onClick={() => { setAskError(''); ask(chip); }}>
                 {chip}
               </button>
             ))}

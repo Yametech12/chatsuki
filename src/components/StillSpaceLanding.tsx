@@ -292,6 +292,7 @@ export function StillSpaceLanding({
   /* GT-352 (improvement 17): the typing indicator shown during
      the 1800 ms typed-answer wait. */
   const [demoTyping, setDemoTyping] = useState(false);
+  const [demoError, setDemoError] = useState('');
   const demoFrameRef = useRef<HTMLDivElement>(null);
   /* GT-352 (NA9): refs for the phone menu's focus management. */
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -345,6 +346,11 @@ export function StillSpaceLanding({
 
   const handleDemoSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!demoInput.trim()) {
+      setDemoError('Type a question first, or tap an example above.');
+      return;
+    }
+    setDemoError('');
     submitDemoQuestion(demoInput);
   };
   /* GT-277: the Motion toggle is removed by owner order and the
@@ -788,11 +794,18 @@ export function StillSpaceLanding({
               <label className="composer-label" htmlFor="demo-question">Ask the demo desk</label>
               <form className="chat-composer" action="/#demo" method="get" onSubmit={handleDemoSubmit}>
                 <input
+                  id="demo-question"
                   type="text"
                   name="q"
+                  maxLength={240}
+                  aria-describedby="demo-question-hint"
+                  aria-invalid={demoError ? true : undefined}
                   enterKeyHint="send"
                   value={demoInput}
-                  onChange={(event) => setDemoInput(event.target.value)}
+                  onChange={(event) => {
+                    setDemoInput(event.target.value);
+                    if (demoError) setDemoError('');
+                  }}
                   placeholder={t.demoPlaceholder}
                   aria-label="Ask the demo desk a question"
                 />
@@ -800,6 +813,14 @@ export function StillSpaceLanding({
                   {t.demoSend}
                 </button>
               </form>
+              <p id="demo-question-hint" className="composer-hint">
+                One short question works best. {demoInput.length}/240
+              </p>
+              {demoError ? (
+                <p className="composer-error" role="alert">
+                  {demoError}
+                </p>
+              ) : null}
               <p className="chat-caption">{t.chatCaption}</p>
             </div>
             <p className="lead-note">{t.leadNote}</p>
@@ -895,6 +916,11 @@ export function StillSpaceLanding({
                 under the cards so no button promises a payment it
                 cannot take. */}
             <p className="pricing-signin-note">{t.pricingSigninNote}</p>
+            <p className="founding-note">
+              Founding pilot: we are onboarding our first shops now, so we would rather
+              earn the first testimonial than invent one. The pilot price above is the
+              price you lock in.
+            </p>
             {/* GT-352 (improvement 10): what happens after
                 starting, grounded in siteBot's process answer and
                 the hero cite. */}
@@ -1006,6 +1032,9 @@ export function StillSpaceLanding({
                 <a href="mailto:epimetheus.support@gmail.com">
                   {t.footEmail}
                 </a>
+                <p className="foot-support-note">
+                  Email us and we reply from that same address.
+                </p>
               </div>
               {/* GT-277: the footer language column is removed
                   with the header toggle (owner order). */}
