@@ -998,6 +998,8 @@ export function StillSpaceLanding({
                   alt=""
                   width={192}
                   height={192}
+                  loading="lazy"
+                  decoding="async"
                   className="seal-mark-img"
                 />
               </div>
@@ -1057,6 +1059,8 @@ export function StillSpaceLanding({
               alt=""
               width={192}
               height={192}
+              loading="lazy"
+              decoding="async"
               className="foot-close-seal"
             />
             <span className="foot-close-wordmark">

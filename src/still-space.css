@@ -1168,3 +1168,5 @@
 .ss .btn{min-height:44px}
 .ss .btn:disabled{opacity:.55;cursor:wait;transform:none}
 .ss .btn:active{transform:translateY(0)}
+
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
