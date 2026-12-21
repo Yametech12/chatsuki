@@ -566,6 +566,21 @@ async function getBusinessName(
   together. English mode is unchanged. Prices, grounding rules, and
   every factual behavior are untouched by this wording.
 */
+export function normalizeReply(reply: string): string {
+  return reply
+    .replace(/\bChatsuchi\b/gi, 'Chatsuki')
+    .replace(/\bChatski\b/gi, 'Chatsuki')
+    .replace(/\bChatsuky\b/gi, 'Chatsuki')
+    .replace(/\s*—\s*/g, ', ')
+    .trim();
+}
+
+export function looksTaglish(text: string): boolean {
+  const words = new Set(text.toLowerCase().match(/[a-z]+/g) ?? []);
+  const markers = ['ano','magkano','paano','saan','kailan','pwede','puwede','gusto','kailangan','salamat','kumusta','kamusta','meron','mayroon','wala','hindi','oo','sige','tapos','lang','naman','ba','po','natin','ninyo','inyo','ako','ikaw','siya','kami','tayo'];
+  return markers.filter((w) => words.has(w)).length >= 2;
+}
+
 export function replyLanguageLine(lang: 'en' | 'tl'): string {
   return lang === 'tl'
     ? 'Reply in Taglish, the natural mix of Tagalog and English that local business staff actually use with customers: conversational and warm, code-switching the way people really talk, never formal pure Tagalog.'
@@ -687,7 +702,7 @@ export async function generateGroundedReply(
       console.error(`${upstreamTag} model=${model} class=empty_reply`);
       return { ok: false, error: 'empty_reply' };
     }
-    return { ok: true, reply };
+    return { ok: true, reply: normalizeReply(reply) };
   } catch (err) {
     console.error(
       `${upstreamTag} model=${model} class=${
@@ -849,9 +864,11 @@ export function createChatHandler(deps: ChatHandlerDeps = {}) {
     desk and Messenger surfaces call generateGroundedReply directly
     and are unchanged by this handler-level retry.
   */
-  let result = await generateGroundedReply(messages, lang, { env, fetchFn, now });
+  const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.text ?? '';
+  const effectiveLang = lang === 'tl' || looksTaglish(lastUser) ? 'tl' : 'en';
+  let result = await generateGroundedReply(messages, effectiveLang, { env, fetchFn, now });
   if (!result.ok && result.error !== 'not_configured') {
-    result = await generateGroundedReply(messages, lang, { env, fetchFn, now });
+    result = await generateGroundedReply(messages, effectiveLang, { env, fetchFn, now });
   }
   if (!result.ok) {
     if (result.error === 'not_configured') {

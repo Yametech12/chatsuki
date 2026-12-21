@@ -153,7 +153,7 @@ export function WorkspacePreview() {
         <p className="workspace-preview-next">
           <a className="btn btn-solid" href="#pricing">See pricing and start</a>
         </p>
-        <p className="workspace-preview-price">Pilot P5,500, no monthly fee.</p>
+        <p className="workspace-preview-price">Pilot ₱5,500, no monthly fee.</p>
       </div>
     </section>
   );

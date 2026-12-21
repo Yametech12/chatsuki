@@ -21,6 +21,8 @@ import {
   formatSheetPriceBlock,
   loadBusinessPriceBlock,
   loadLivePriceBlock,
+  looksTaglish,
+  normalizeReply,
   maxDuration,
   pruneThrottleForTest,
   replyLanguageLine,
@@ -1568,5 +1570,16 @@ describe('GT-323: one bounded retry of a failed upstream call', () => {
     assert.equal(box.code, 200);
     assert.deepEqual(box.payload, { reply: 'Recovered grounded reply' });
     assert.equal(geminiCalls, 1, 'a healthy upstream sees exactly one call');
+  });
+});
+
+
+describe('reply polish', () => {
+  it('fixes brand misspellings and em dashes from the model', () => {
+    assert.equal(normalizeReply('Chatsuchi and Chatski — ready'), 'Chatsuki and Chatsuki, ready');
+  });
+  it('detects Taglish questions in English mode', () => {
+    assert.equal(looksTaglish('Magkano po ang pilot at paano magsimula?'), true);
+    assert.equal(looksTaglish('How much is the pilot?'), false);
   });
 });

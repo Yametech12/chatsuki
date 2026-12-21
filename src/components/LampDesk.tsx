@@ -9,7 +9,17 @@ import './lamp-desk.css';
    never "hold"; no reference numbers, no confirmed/booked language. */
 
 const CHIPS = ['What time do you open?', 'How much is the pilot?', 'Can I book a table?'];
-const SLOTS = ['6:00 PM', '6:30 PM', '7:00 PM', '7:30 PM'];
+export function nextTableSlots(now = new Date()): string[] {
+  const start = new Date(now);
+  start.setSeconds(0, 0);
+  start.setMinutes(start.getMinutes() + 60);
+  start.setMinutes(Math.ceil(start.getMinutes() / 30) * 30);
+  return Array.from({ length: 4 }, (_, i) => {
+    const slot = new Date(start.getTime() + i * 30 * 60000);
+    const day = slot.toDateString() === now.toDateString() ? '' : 'Tomorrow ';
+    return day + slot.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' });
+  });
+}
 
 export function LampDesk({ closeChatSheet }: { closeChatSheet: () => void }) {
   const [question, setQuestion] = useState('');
@@ -18,11 +28,15 @@ export function LampDesk({ closeChatSheet }: { closeChatSheet: () => void }) {
   const [elapsed, setElapsed] = useState(0);
   const [slot, setSlot] = useState<string | null>(null);
   const [clock, setClock] = useState('');
+  const [slots, setSlots] = useState<string[]>(() => nextTableSlots());
   const timers = useRef<number[]>([]);
 
   useEffect(() => {
-    const tick = () =>
-      setClock(new Date().toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' }));
+    const tick = () => {
+      const now = new Date();
+      setClock(now.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' }));
+      setSlots(nextTableSlots(now));
+    };
     tick();
     const id = window.setInterval(tick, 30000);
     return () => window.clearInterval(id);
@@ -119,10 +133,10 @@ export function LampDesk({ closeChatSheet }: { closeChatSheet: () => void }) {
           </div>
 
           <div className="lamp-book">
-            <h3>Note a table for tonight</h3>
+            <h3>Note a table</h3>
             <p>Pick a time and the desk notes it in this preview. Nothing is sent anywhere.</p>
             <div className="lamp-slots">
-              {SLOTS.map((s) => (
+              {slots.map((s) => (
                 <button
                   key={s}
                   type="button"

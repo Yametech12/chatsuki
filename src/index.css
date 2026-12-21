@@ -306,6 +306,7 @@
      65px header, which 80px clears. */
   section[id] {
     scroll-margin-top: 5rem;
+    scroll-padding-top: 5rem;
   }
 
   @media (min-width: 641px) and (max-width: 1120px) {

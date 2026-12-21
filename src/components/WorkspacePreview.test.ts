@@ -306,7 +306,7 @@ test('GT-352 (A1, A2, improvement 15): section 03 ends with a pricing CTA and a 
     'the next-step CTA must reuse the demo wording and the pricing anchor',
   );
   assert.ok(
-    component.includes('Pilot P5,500, no monthly fee.'),
+    component.includes('Pilot ₱5,500, no monthly fee.'),
     'the preview must render the exact pilot price, P5,500 with no monthly fee',
   );
   assert.ok(

@@ -350,7 +350,7 @@ test('GT-335 F-10: the static landing snapshot in index.html matches the React h
     'Kape Kalma Cafe (sample shop)',
     'Preview simulation',
     'Ask about hours, prices, or a table. The desk answers from the sample shop sheet.',
-    'Note a table for tonight',
+    'Note a table',
     'Start with the \u20b15,500 pilot',
     'Pilot \u20b15,500 one-time, \u20b12,750 deposit, regular setup \u20b112,000. No monthly fee.',
   ]) {
