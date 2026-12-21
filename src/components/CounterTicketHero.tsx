@@ -71,11 +71,10 @@ export function CounterTicketHero({
   const [state, setState] = useState<TicketState>('waiting');
   const [slot, setSlot] = useState<string | null>(null);
   const [slots, setSlots] = useState<string[]>(() => nextTableSlots());
-  const [announcement, setAnnouncement] = useState('');
   const timers = useRef<number[]>([]);
 
   useEffect(() => {
-    const tick = () => { const next = nextTableSlots(); setSlots(next); setSlot((cur) => (cur && next.includes(cur) ? cur : null)); };
+    const tick = () => { const next = nextTableSlots(); setSlots(next); setSlot((cur) => { if (cur && !next.includes(cur)) { setState((st) => st === 'lead' ? 'answered' : st); return null; } return cur; }); };
     const id = window.setInterval(tick, 30000);
     return () => window.clearInterval(id);
   }, []);
@@ -86,7 +85,6 @@ export function CounterTicketHero({
     setAnswer(full);
     setState(next);
     setSlot(null);
-setAnnouncement(`${q} ${full}${next === 'passed' ? ' Passed to owner.' : ''}`);
   };
 
   const ask = (raw: string) => {
@@ -110,7 +108,6 @@ setAnnouncement(`${q} ${full}${next === 'passed' ? ' Passed to owner.' : ''}`);
   const pickSlot = (s: string) => {
     setSlot(s);
     setState('lead');
-    setAnnouncement(`Lead captured for ${s}. Owner notified in this preview.`);
   };
 
   const doneCount = state === 'waiting' ? 0 : state === 'lead' ? 4 : 2;
@@ -193,9 +190,6 @@ setAnnouncement(`${q} ${full}${next === 'passed' ? ' Passed to owner.' : ''}`);
               </p>
             ) : null}
           </div>
-          <p className="sr-only" role="status">
-            {announcement}
-          </p>
 
           <form className="ct-askrow" action="/#demo" method="get" onSubmit={onSubmit}>
             <label className="sr-only" htmlFor="ct-ask">
