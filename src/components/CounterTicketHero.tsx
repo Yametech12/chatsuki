@@ -72,9 +72,11 @@ export function CounterTicketHero({
   const [slot, setSlot] = useState<string | null>(null);
   const [slots, setSlots] = useState<string[]>(() => nextTableSlots());
   const timers = useRef<number[]>([]);
+  const preSlotState = useRef<TicketState>('waiting');
+  const slotRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const tick = () => { const next = nextTableSlots(); setSlots(next); setSlot((cur) => { if (cur && !next.includes(cur)) { setState((st) => st === 'lead' ? 'answered' : st); return null; } return cur; }); };
+    const tick = () => { const next = nextTableSlots(); setSlots(next); if (slotRef.current && !next.includes(slotRef.current)) { slotRef.current = null; setSlot(null); setState(preSlotState.current); } };
     const id = window.setInterval(tick, 30000);
     return () => window.clearInterval(id);
   }, []);
@@ -84,6 +86,7 @@ export function CounterTicketHero({
     setAsked(q);
     setAnswer(full);
     setState(next);
+    slotRef.current = null;
     setSlot(null);
   };
 
@@ -106,6 +109,8 @@ export function CounterTicketHero({
   };
 
   const pickSlot = (s: string) => {
+    if (!slotRef.current) preSlotState.current = state;
+    slotRef.current = s;
     setSlot(s);
     setState('lead');
   };

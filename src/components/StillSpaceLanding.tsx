@@ -812,7 +812,6 @@ export function StillSpaceLanding({
                 <p className="price-figure">{formatPeso(REGULAR_PRICE_PHP)}</p>
                 <p className="price-kind">one-time</p>
                 <p>{t.storyRegular}</p>
-                <p>{t.priceDesc3}</p>
                 {/* GT-352 (A10): the Regular card gets the same
                     "What you get" list as the Pilot card. Nothing
                     here is invented: the setup is the same as the
