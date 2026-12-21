@@ -62,7 +62,7 @@ const strings: Record<'en', Record<string, string>> = {
     footSupport: 'Support', footFaq: 'FAQ', footEmail: SUPPORT_EMAIL,
     footBrand: 'A counter ticket front desk for Philippine local businesses. Built to answer on your page, set up together in your walkthrough.',
     heroH1: 'Every customer question becomes a ticket you can act on.',
-    heroSub: 'Chatsuki is built to answer on your Facebook Page from your own price sheet, collect booking details, and save the lead to your dashboard. Built to answer on your page. We set it up together in your walkthrough.',
+    heroSub: 'Chatsuki is built to answer on your Facebook Page from your own price sheet, collect booking details, and save the lead to your dashboard. We set it up together in your walkthrough.',
     heroCta1: 'See the demo', heroCta2: 'See pricing',
     heroStart: `Start with the ${formatPeso(PILOT_PRICE_PHP)} pilot`,
     demoCta: 'See pricing and start',
@@ -118,7 +118,7 @@ const strings: Record<'en', Record<string, string>> = {
     faqHead: 'Frequently asked questions',
     faqSub: 'Short answers on what Chatsuki is, what it costs, and how to start.',
     faqQ1: 'What is Chatsuki?',
-    faqA1: 'Chatsuki is a counter ticket front desk for Philippine local businesses. It is built to answer on your Facebook Page from your own price sheet and collect booking leads. Built to answer on your page. We set it up together in your walkthrough.',
+    faqA1: 'Chatsuki is a counter ticket front desk for Philippine local businesses. It is built to answer on your Facebook Page from your own price sheet and collect booking leads. We set it up together in your walkthrough.',
     faqQ2: 'How much does it cost?',
     faqA2: `The Pilot is ${formatPeso(PILOT_PRICE_PHP)} one-time: ${formatPeso(PILOT_DEPOSIT_PHP)} deposit, then ${formatPeso(PILOT_BALANCE_PHP)} at the live walkthrough. The Regular setup is ${formatPeso(REGULAR_PRICE_PHP)} one-time. No monthly fees.`,
     faqQ3: 'How do I start?',
@@ -552,7 +552,6 @@ export function StillSpaceLanding({
               )}
               <span className="pill-text">{loginLabel}</span>
             </button>
-            <span className="nav-divider" aria-hidden="true" />
             {/* GT-352 (A-351-01): "See the demo" closes the open
                 phone menu like the menu links do, and tells the chat
                 widget to close (event name agreed with the widget
@@ -743,6 +742,7 @@ export function StillSpaceLanding({
               <label className="composer-label" htmlFor="demo-question">Ask the demo desk</label>
               <form className="chat-composer" action="/#demo" method="get" onSubmit={handleDemoSubmit}>
                 <input
+                  id="demo-question"
                   type="text"
                   name="q"
                   enterKeyHint="send"

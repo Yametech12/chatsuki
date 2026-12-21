@@ -12,15 +12,22 @@ import { answerDemoQuestion } from './StillSpaceLanding';
 */
 
 export function nextTableSlots(now = new Date()): string[] {
-  const start = new Date(now);
-  start.setSeconds(0, 0);
-  start.setMinutes(start.getMinutes() + 60);
-  start.setMinutes(Math.ceil(start.getMinutes() / 30) * 30);
-  return Array.from({ length: 4 }, (_, i) => {
-    const slot = new Date(start.getTime() + i * 30 * 60000);
-    const day = slot.toDateString() === now.toDateString() ? '' : 'Tomorrow ';
-    return day + slot.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' });
-  });
+  const slots: string[] = [];
+  const cursor = new Date(now);
+  cursor.setSeconds(0, 0);
+  cursor.setMinutes(cursor.getMinutes() + 60);
+  cursor.setMinutes(Math.ceil(cursor.getMinutes() / 30) * 30);
+  while (slots.length < 4) {
+    const hour = cursor.getHours() + cursor.getMinutes() / 60;
+    if (hour < 8) cursor.setHours(8, 0, 0, 0);
+    else if (hour > 20.5) { cursor.setDate(cursor.getDate() + 1); cursor.setHours(8, 0, 0, 0); }
+    else {
+      const day = cursor.toDateString() === now.toDateString() ? '' : 'Tomorrow ';
+      slots.push(day + cursor.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' }));
+      cursor.setMinutes(cursor.getMinutes() + 30);
+    }
+  }
+  return slots;
 }
 
 type TicketState = 'waiting' | 'answered' | 'lead' | 'passed';
@@ -68,7 +75,7 @@ export function CounterTicketHero({
   const timers = useRef<number[]>([]);
 
   useEffect(() => {
-    const tick = () => setSlots(nextTableSlots());
+    const tick = () => { const next = nextTableSlots(); setSlots(next); setSlot((cur) => (cur && next.includes(cur) ? cur : null)); };
     const id = window.setInterval(tick, 30000);
     return () => window.clearInterval(id);
   }, []);
@@ -79,11 +86,7 @@ export function CounterTicketHero({
     setAnswer(full);
     setState(next);
     setSlot(null);
-    setAnnouncement(
-      next === 'passed'
-        ? 'Passed to owner. The question is outside the demo shop sheet.'
-        : 'Answered from the demo shop sheet.',
-    );
+setAnnouncement(`${q} ${full}${next === 'passed' ? ' Passed to owner.' : ''}`);
   };
 
   const ask = (raw: string) => {
@@ -122,8 +125,7 @@ export function CounterTicketHero({
           </h1>
           <p className="ct-lead">
             Chatsuki is built to answer on your Facebook Page from your own price sheet,
-            collect booking details, and save the lead to your dashboard. Built to answer
-            on your page. We set it up together in your walkthrough.
+            collect booking details, and save the lead to your dashboard. We set it up together in your walkthrough.
           </p>
           <div className="ct-cta">
             <a className="btn btn-solid" href="#pricing" onClick={closeChatSheet}>
@@ -178,7 +180,7 @@ export function CounterTicketHero({
             ))}
           </div>
 
-          <div className="ct-exchange" aria-hidden="true">
+          <div className="ct-exchange" aria-live="polite">
             {asked ? (
               <p className="ct-msg ct-msg-customer">{asked}</p>
             ) : (
