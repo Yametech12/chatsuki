@@ -1,0 +1,57 @@
+/* GT-365: selectors scoped under .ss (see below); amber text raised to #C98A2B for contrast on the lamp-night ground. */
+/* V1 The Lamp Is the Desk: paper #E8ECE7 / ink #131B26 / amber #C98A2B / seal #B23A2A */
+.ss .lamp-night{background:#131B26;color:#E8ECE7;position:relative;overflow:hidden}
+.ss .lamp-night::before{content:"";position:absolute;top:-140px;right:-60px;width:420px;height:420px;background:radial-gradient(circle,rgba(201,138,43,.45) 0%,rgba(201,138,43,.12) 45%,transparent 70%);border-radius:50%;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){.ss .lamp-night::before{animation:lamp-breathe 8s ease-in-out infinite}.ss .lamp-on i{animation:lamp-breathe 8s ease-in-out infinite}.ss .lamp-cursor{animation:lamp-blink 1s steps(1) infinite}}
+@keyframes lamp-breathe{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes lamp-blink{50%{opacity:0}}
+.ss .lamp-wrap{max-width:960px;margin:0 auto;padding:18px 20px 22px;position:relative;z-index:1}
+.ss .lamp-kicker{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#C98A2B;font-weight:700}
+.ss .lamp-h1{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:clamp(24px,4.6vw,28px);line-height:1.2;margin:6px 0 0;max-width:680px}
+.ss .lamp-desk{background:#1A2432;border:1px solid #2C3A4E;border-radius:14px;padding:12px 18px;margin:12px 0 10px}
+.ss .lamp-desk-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.ss .lamp-desk-head h2{font-family:Fraunces,Georgia,serif;font-size:20px;font-weight:700}
+.ss .lamp-on{display:flex;align-items:center;gap:8px;font-size:12px;color:#C98A2B;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.ss .lamp-on i{width:12px;height:12px;border-radius:50%;background:#C98A2B;box-shadow:0 0 14px 4px rgba(201,138,43,.8)}
+.ss .lamp-sim{font-size:11px;letter-spacing:1px;text-transform:uppercase;border:1px dashed #4A5A6E;border-radius:999px;padding:3px 9px;color:#9FB0A8}
+.ss .lamp-askrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#lamp-ask{flex:1;min-width:200px;padding:12px 14px;border-radius:8px;border:1px solid #3A4A5E;background:#0F1620;color:#E8ECE7;font:inherit;font-size:15px}
+#lamp-ask::placeholder{color:#7C8A99}
+.ss .lamp-ask-btn{padding:12px 18px;border-radius:8px;border:0;background:#C98A2B;color:#131B26;font:inherit;font-weight:700;cursor:pointer}
+.ss .lamp-ask-btn:hover{background:#D99A3A}
+.ss .lamp-ask-btn:disabled{opacity:.6;cursor:wait}
+.ss .lamp-timer{font-size:13px;color:#9FB0A8;font-variant-numeric:tabular-nums;border:1px solid #3A4A5E;border-radius:8px;padding:11px 12px;white-space:nowrap}
+.ss .lamp-timer b{color:#C98A2B}
+.ss .lamp-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.ss .lamp-chip{padding:6px 12px;border-radius:999px;border:1px solid #3A4A5E;background:transparent;color:#D8DEDD;font:inherit;font-size:13px;cursor:pointer}
+.ss .lamp-chip:hover{border-color:#C98A2B;color:#C98A2B}
+.ss .lamp-answer{margin-top:10px;min-height:34px;border-top:1px solid #2C3A4E;padding-top:10px}
+.ss .lamp-who{font-family:Fraunces,Georgia,serif;font-weight:700;color:#C98A2B;font-size:14px}
+.ss .lamp-answer-text{margin-top:6px;font-size:15px;color:#E4E9E4;white-space:pre-wrap}
+.ss .lamp-cursor{display:inline-block;width:8px;height:15px;background:#C98A2B;vertical-align:-2px}
+.ss .lamp-book{margin-top:10px;border-top:1px solid #2C3A4E;padding-top:10px}
+.ss .lamp-book h3{font-family:Fraunces,Georgia,serif;font-size:17px;margin-bottom:4px}
+.ss .lamp-book p{font-size:13px;color:#9FB0A8;margin-bottom:8px}
+.ss .lamp-slots{display:flex;flex-wrap:wrap;gap:8px}
+.ss .lamp-slot{padding:8px 14px;border-radius:8px;border:1px solid #3A4A5E;background:#0F1620;color:#E4E9E4;font:inherit;font-size:14px;cursor:pointer}
+.ss .lamp-slot:hover{border-color:#8A5A12}
+.ss .lamp-slot.sel{background:#C98A2B;border-color:#8A5A12;color:#131B26;font-weight:700}
+.ss .lamp-receipt{margin-top:12px;background:#0F1620;border:1px dashed #4A5A6E;border-radius:8px;padding:14px;font-size:13.5px;color:#D8DEDD}
+.ss .lamp-receipt-head{font-family:Fraunces,Georgia,serif;font-weight:700;color:#E8ECE7;font-size:15px;margin-bottom:6px}
+.ss .lamp-seal{color:#E08A7A;font-weight:700}
+.ss .lamp-note{font-size:13px;color:#9FB0A8}
+.ss .lamp-note a{color:#C98A2B;font-weight:700}
+.ss .lamp-desk button:focus-visible,.ss .lamp-night a:focus-visible,#lamp-ask:focus-visible{outline:2px solid #C98A2B;outline-offset:2px}
+@media (max-width:640px){.ss .lamp-askrow{flex-direction:column;align-items:stretch}.ss .lamp-ask-btn{width:100%}.ss .lamp-timer{text-align:center}.ss .lamp-h1{font-size:22px}.ss .lamp-wrap{padding:14px 14px 18px}}
+.ss .lamp-night{font-family:Inter,system-ui,sans-serif}
+.ss .lamp-night .ss .lamp-h1{font-size:clamp(24px,4.6vw,28px);line-height:1.2}
+.ss .lamp-night .ss .lamp-desk-head h2{font-size:20px}
+.ss .lamp-night .ss .lamp-book h3{font-size:17px}
+.ss .lamp-chip,.ss .lamp-slot{min-height:44px}.ss .lamp-timer{font-variant-numeric:tabular-nums}
+/* GT-365: hero scroll controls under the desk card. The seal-red
+   hero-start ink fails contrast on the lamp-night ground, so the
+   lamp hero carries it in amber; both targets meet the 44px floor. */
+.ss .lamp-cta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin:14px 0 10px}
+.ss .lamp-cta .btn{min-height:44px;display:inline-flex;align-items:center}
+.ss .lamp-night .hero-start{margin-top:0;color:#E0A83E;min-height:44px;display:inline-flex;align-items:center}
+.ss .lamp-night .hero-start:hover{color:#EDBE63}

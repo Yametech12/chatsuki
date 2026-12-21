@@ -298,13 +298,25 @@ test('GT-352 (fresh-eye follow-up): every scroll control above the open chat she
       `the desktop nav link ${href} must close the chat sheet before scrolling`,
     );
   }
+  /* GT-365: the hero is LampDesk now (Egris V1). The same two
+     controls live there and receive the helper as a prop; the
+     behavior pin is unchanged, only the file it reads. */
+  const lamp = read('src/components/LampDesk.tsx');
   assert.ok(
-    landing.includes('<a className="btn btn-solid" href="#demo" onClick={closeChatSheet}>'),
+    landing.includes('<LampDesk closeChatSheet={closeChatSheet} />'),
+    'the landing must hand the close-sheet helper to the lamp hero',
+  );
+  assert.ok(
+    lamp.includes('<a className="btn btn-solid" href="#demo" onClick={closeChatSheet}>'),
     'the hero "See the demo" button must close the chat sheet before scrolling',
   );
   assert.ok(
-    landing.includes('<a className="hero-start" href="#pricing" onClick={closeChatSheet}>'),
+    lamp.includes('<a className="hero-start" href="#pricing" onClick={closeChatSheet}>'),
     'the hero start anchor must close the chat sheet before scrolling',
+  );
+  assert.ok(
+    lamp.includes('<a href="#pricing" onClick={closeChatSheet}>'),
+    'the lamp note pricing link must close the chat sheet before scrolling',
   );
 });
 
@@ -382,7 +394,10 @@ test('GT-352 (A16, A17, improvements 10, 13, 14): honest hero, hours, types, and
   );
   assert.ok(landing.includes('<p className="demo-hours">{t.demoHours}</p>'), 'the demo hours line is missing');
   assert.ok(landing.includes('<p className="demo-types">{t.demoTypes}</p>'), 'the business-types line is missing');
-  assert.ok(landing.includes('<a className="hero-start" href="#pricing" onClick={closeChatSheet}>'), 'the hero start anchor is missing');
+  /* GT-365: the start anchor moved into the lamp hero with the
+     rest of the hero; same anchor, same close-sheet behavior. */
+  const lamp = read('src/components/LampDesk.tsx');
+  assert.ok(lamp.includes('<a className="hero-start" href="#pricing" onClick={closeChatSheet}>'), 'the hero start anchor is missing');
   assert.ok(landing.includes('<div className="after-start">'), 'the After you start strip is missing');
   assert.ok(landing.includes('afterStart1:'), 'the strip must ground its first step in the process answer');
 });
@@ -412,7 +427,12 @@ test('GT-352 (A18): the snapshot carries the preview, the renumbering, and the n
   assert.ok(html.includes('The desk at work'), 'the snapshot must carry the preview section');
   assert.ok(html.includes('04 · <span class="sec-label">One-time</span>'), 'the snapshot pricing must number 04');
   assert.ok(html.includes('05 · <span class="sec-label">Questions</span>'), 'the snapshot FAQ must number 05');
-  assert.ok(html.includes("Your shop's Messenger front desk."), 'the snapshot must carry the new H1');
+  /* GT-365: the lamp hero H1 replaced the old hero H1 in the
+     snapshot; the old line survives only in the footer signoff. */
+  assert.ok(
+    html.includes('Chatsuki is the front desk that keeps answering after your shop closes'),
+    'the snapshot must carry the lamp hero H1',
+  );
   assert.ok(!html.includes('Every Messenger message, answered.'), 'the snapshot still carries the old H1');
   assert.ok(!html.includes('once the pilot price has passed'), 'the snapshot still carries the undefined claim');
   assert.ok(html.includes('action="/#demo"'), 'the snapshot form must carry the preserving action');

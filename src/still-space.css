@@ -1156,3 +1156,8 @@
    the signoff, so the return link drops to the next line. */
 .ss .foot-signoff .foot-start-btn { display: flex; width: fit-content; margin: 16px auto 0; }
 .ss .foot-signoff .foot-top-link { display: inline-flex; margin-top: 4px; }
+
+/* Premium audit 2026-12-14: visible composer label, 44px targets, tabular prices */
+.ss .composer-label{display:block;margin-top:16px;font-weight:700;font-size:14px}
+.ss .demo-example,.ss .nav-links a,.ss .foot-links a{min-height:44px;display:inline-flex;align-items:center}
+.ss .price-figure,.ss .price-split,.ss .price-sum{font-variant-numeric:tabular-nums}

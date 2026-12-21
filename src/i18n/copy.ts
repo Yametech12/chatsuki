@@ -426,7 +426,7 @@ export const EN_COPY: SiteCopy = {
   },
   hero: {
     eyebrow: 'CONNECT ONCE, REPLY FOREVER',
-    headline: 'Reply to every customer in seconds. Never lose a booking again.',
+    headline: 'Reply to every customer. Never lose a booking again.',
     subtext:
       "Chatsuki answers your business's Messenger for you. It quotes the prices from your own price sheet, collects the booking, and records it in your business dashboard, where every booking and lead lands in one place.",
     localLine: 'Even when the store is closed, someone still answers your customers.',
@@ -476,7 +476,7 @@ export const EN_COPY: SiteCopy = {
     seeBookingBtn: 'See a booking happen',
     resetBtn: 'Reset the demo',
     businessName: 'Kape Kalma Cafe',
-    previewSubtitle: 'Messenger preview · Replies in seconds',
+    previewSubtitle: 'Messenger preview · Replies while you work',
     languageGroupAria: 'Demo reply language',
     customerLabel: 'Customer',
     botLabel: 'Chatsuki Bot',

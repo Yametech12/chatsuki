@@ -26,6 +26,7 @@ import {
 } from '../lib/businessFacts';
 import { answerQuestion } from '../utils/siteBot';
 import { WorkspacePreview } from './WorkspacePreview';
+import { LampDesk } from './LampDesk';
 import '../still-space.css';
 
 /*
@@ -51,7 +52,7 @@ const strings: Record<'en', Record<string, string>> = {
     navHow: 'How it works', navDemo: 'Demo', navPreview: 'The desk at work', navPricing: 'Pricing', navFaq: 'Questions', navCta: 'See the demo',
     heroStatement: 'For shops on Messenger.',
     heroEyebrow: 'Philippine Messenger front desk',
-    heroGloss: 'Answers in seconds, books the table, saves the lead.',
+    heroGloss: 'Answers your customers, books the table, saves the lead.',
     heroNoteA: 'Pilot:', heroNoteB: 'one-time. No monthly fee.',
     heroCite: 'Your part: send your price list and business hours, then sign in with your own accounts.',
     secLabel1: 'Three steps', secLabel2: 'Demo', secLabel3: 'One-time', secLabel4: 'Questions',
@@ -630,81 +631,7 @@ export function StillSpaceLanding({
       </header>
 
       <main id="main">
-        <section id="hero" aria-labelledby="hero-title">
-          <div className="wrap hero">
-            <div className="hero-copy">
-              <p className="eyebrow">{t.heroEyebrow}</p>
-              <p className="statement">{t.heroStatement}</p>
-              {/* GT-275: the red accent rule that sat here is removed
-                  (owner's decorative-line ban). */}
-              <h1 id="hero-title">{t.heroH1}</h1>
-              <p className="hero-sub">{t.heroSub}</p>
-              <div className="hero-cta">
-                <a className="btn btn-solid" href="#demo" onClick={closeChatSheet}>
-                  {t.heroCta1}
-                </a>
-                <a className="btn btn-outline" href="#pricing">
-                  {t.heroCta2}
-                </a>
-              </div>
-              {/* GT-352 (improvement 13): the price line above
-                  (Pilot, P5,500 one-time, no monthly fee) plus a
-                  start anchor scrolling to pricing. It opens
-                  pricing, not checkout: no payment is promised. */}
-              <a className="hero-start" href="#pricing" onClick={closeChatSheet}>
-                {t.heroStart}
-              </a>
-            </div>
-            <div className="hero-side">
-              <div className="mascot-wrap" aria-hidden="true">
-                <div className="mascot">
-                  {/* GT-275: the official cat badge replaces the
-                      hand-drawn mascot SVG, same .mascot box.
-                      GT-335 F-11: the mascot renders the 96 px WebP
-                      variant, matching its 46 px display size. */}
-                  <img
-                    src={brandIconSrc}
-                    alt=""
-                    width={96}
-                    height={96}
-                    className="mascot-img"
-                  />
-                </div>
-                <div className="mascot-shadow" />
-              </div>
-              <div className="hero-desk" role="group" aria-label="Demo exchange: a customer asks the hours, and Chatsuki answers">
-                <p className="hero-desk-label">
-                  <span>{t.chatHead}</span>
-                  <span className="hero-desk-tag">{t.demoTag}</span>
-                </p>
-                <p className="hero-desk-q">{t.bubble1}</p>
-                <p className="typing hero-typing">
-                  <span />
-                  <span />
-                  <span />
-                </p>
-                <p className="hero-desk-a">{t.bubble2}</p>
-              </div>
-            </div>
-            {/* GT-342 L-01: the gloss, pilot note, and cite live in
-                their own notes block AFTER the desk card in the DOM,
-                so screen readers meet the desk card before the notes
-                and phones need no display:contents or order rules to
-                show the card above them. Desktop keeps the grid: the
-                notes sit in column 1 under the copy (see
-                still-space.css .hero-notes). */}
-            <div className="hero-notes">
-              <p className="hero-gloss">{t.heroGloss}</p>
-              <p className="hero-note">
-                {t.heroNoteA} <span className="price">{formatPeso(PILOT_PRICE_PHP)}</span> {t.heroNoteB}
-              </p>
-              <p className="hero-note hero-cite">{t.heroCite}</p>
-            </div>
-            <div className="vertical-col" aria-hidden="true">
-              CHATSUKI
-            </div>
-          </div>
-        </section>
+        <LampDesk closeChatSheet={closeChatSheet} />
 
         <section id="how" aria-labelledby="how-title">
           <div className="wrap">
@@ -858,6 +785,7 @@ export function StillSpaceLanding({
                   of reloading to a blank page and losing it; the
                   mount effect answers it. After hydration
                   handleDemoSubmit prevents the default submit. */}
+              <label className="composer-label" htmlFor="demo-question">Ask the demo desk</label>
               <form className="chat-composer" action="/#demo" method="get" onSubmit={handleDemoSubmit}>
                 <input
                   type="text"
@@ -948,6 +876,7 @@ export function StillSpaceLanding({
                     API is deliberately not listed: per the GT-328
                     pin, the owner has not decided whether it is
                     included in a setup price or an add-on. */}
+                <p className="price-split">Same setup as the pilot, paid once in full. No deposit split.</p>
                 <h4 className="price-list-label">{t.whatYouGet}</h4>
                 <ul className="price-list">
                   <li>{t.pilotGet1}</li>

@@ -256,68 +256,35 @@ test('GT-304: desk.html loads the self-hosted fonts and the warm palette tokens'
 });
 
 test('GT-342 L-01: the phone hero puts the desk card above the gloss and notes by DOM order', () => {
+  /* GT-365: Egris V1 replaced the old hero with LampDesk. The
+     L-01 behavior is preserved in the new structure: the desk
+     card comes before the price note in DOM order, so screen
+     readers and phones meet the working desk before the notes,
+     with no order shuffle. The old hero-copy/hero-side/hero-notes
+     nodes are gone from the landing entirely. */
   const landing = readRepoFile('src/components/StillSpaceLanding.tsx');
-  /* The desk card precedes the notes block in the DOM: the gloss,
-     pilot note, and cite live inside .hero-notes after .hero-side,
-     and none of them sits inside .hero-copy any more. */
-  const deskAt = landing.indexOf('className="hero-desk"');
-  const notesAt = landing.indexOf('className="hero-notes"');
-  assert.ok(deskAt >= 0, 'the hero desk card is missing from the landing');
-  assert.ok(notesAt >= 0, 'the hero notes block is missing from the landing');
-  assert.ok(deskAt < notesAt, 'the desk card must precede the notes block in the DOM');
-  const copySlice = landing.slice(
-    landing.indexOf('className="hero-copy"'),
-    landing.indexOf('className="hero-side"'),
-  );
-  for (const node of ['heroGloss', 'heroNoteA', 'heroCite']) {
-    assert.ok(!copySlice.includes(node), `the ${node} node is still inside .hero-copy`);
+  for (const gone of ['className="hero-copy"', 'className="hero-side"', 'className="hero-notes"', 'className="hero-desk"']) {
+    assert.ok(!landing.includes(gone), `the retired hero node is back in the landing: ${gone}`);
   }
-  const notesSlice = landing.slice(notesAt, landing.indexOf('className="vertical-col"'));
-  for (const node of ['heroGloss', 'heroNoteA', 'heroCite']) {
-    assert.ok(notesSlice.includes(node), `the ${node} node is missing from .hero-notes`);
-  }
-  const css = readRepoFile('src/still-space.css');
-  /* The notes block takes column 1 under the copy on desktop, and
-     the grid row gap spaces it, so the gloss drops its own margin
-     there and keeps it only in the phone block. */
+  const lamp = readRepoFile('src/components/LampDesk.tsx');
+  const deskAt = lamp.indexOf('className="lamp-desk"');
+  const ctaAt = lamp.indexOf('className="lamp-cta"');
+  const noteAt = lamp.indexOf('className="lamp-note"');
+  assert.ok(deskAt >= 0, 'the lamp desk card is missing');
+  assert.ok(ctaAt > deskAt, 'the hero scroll controls must follow the desk card');
+  assert.ok(noteAt > ctaAt, 'the price note must follow the desk card and controls in the DOM');
+  /* The static snapshot carries the same order pre-JS. */
+  const html = readRepoFile('index.html');
   assert.ok(
-    css.includes('.ss .hero-notes { grid-column: 1; }'),
-    'the notes block is not placed in column 1 under the copy',
+    html.indexOf('class="lamp-desk"') >= 0 &&
+      html.indexOf('class="lamp-desk"') < html.indexOf('class="lamp-note"'),
+    'the snapshot hero order drifted from the React hero',
   );
-  assert.ok(
-    css.includes('.ss .hero-notes .hero-gloss { margin-top: 0; }'),
-    'the gloss keeps a double top margin on desktop (row gap plus own margin)',
-  );
-  const blockStart = css.indexOf('@media (max-width: 640px)');
-  assert.ok(blockStart >= 0, 'the max-width 640px phone block is missing');
-  const phoneBlock = css.slice(blockStart);
-  /* No display:contents or order shuffle any more: DOM order is
-     the visual order, so the old GT-335 reorder rules must be gone. */
-  for (const dead of [
-    '.ss .hero-copy { display: contents; }',
-    '.ss .hero-side { order: 6; }',
-    '.ss .hero-gloss { order: 7; }',
-    '.ss .hero-note { order: 8; }',
-    '.ss .hero-note.hero-cite { order: 9; }',
-  ]) {
-    assert.ok(!phoneBlock.includes(dead), `the retired phone reorder rule is back: ${dead}`);
-  }
-  /* The desk card moves above the mascot inside .hero-side on
-     phones, and the gloss keeps its top margin in the gapless
-     flex column (GT-355: 32px to 20px). */
-  for (const rule of [
-    '.ss .hero-side .hero-desk { order: 1; }',
-    '.ss .hero-side .mascot-wrap { order: 2; }',
-    '.ss .hero-notes .hero-gloss { margin-top: 20px; }',
-  ]) {
-    assert.ok(phoneBlock.includes(rule), `the phone hero rule is missing: ${rule}`);
-  }
-  /* Desktop keeps the grid: no flex hero rule may sit outside the
-     phone block, or the desktop side column would lose its place. */
-  assert.ok(
-    !css.slice(0, blockStart).includes('.ss .hero { display: flex;'),
-    'the flex hero leaked out of the phone block onto desktop',
-  );
+  /* No display:contents or order shuffle on the lamp hero: DOM
+     order is the visual order. */
+  const lampCss = readRepoFile('src/components/lamp-desk.css');
+  assert.ok(!lampCss.includes('display:contents'), 'the lamp hero must not use display:contents');
+  assert.ok(!/\.lamp-(desk|cta|note)\{[^}]*[{;]\s*order:/.test(lampCss), 'the lamp hero must not shuffle order');
 });
 
 test('GT-335 F-04 and F-05: the eyebrow is one line at 390px and the Pilot tag is a factual marker', () => {
@@ -373,19 +340,29 @@ test('GT-335 F-06 and F-08: the landing carries the press token and the demo fra
 test('GT-335 F-10: the static landing snapshot in index.html matches the React hero', () => {
   const html = readRepoFile('index.html');
   const landing = readRepoFile('src/components/StillSpaceLanding.tsx');
-  /* The snapshot is taken from the React render, so its hero strings
-     must be the component's own strings; a copy change in the
-     component that the snapshot does not follow fails here instead
-     of silently going stale. */
-  for (const key of ['heroH1', 'heroEyebrow', 'heroStatement', 'heroSub', 'demoPlaceholder']) {
-    /* GT-352: the pattern reads through an escaped quote (the H1
-       carries "shop\'s"), so the capture allows backslash escapes
-       and unescapes them before comparing with the snapshot. */
-    const match = landing.match(new RegExp(`${key}:\\s*'((?:[^'\\\\]|\\\\.)*)'`));
-    assert.ok(match, `${key} not found in StillSpaceLanding.tsx, the pattern is stale`);
-    const value = match[1]!.replace(/\\'/g, "'");
-    assert.ok(html.includes(value), `the index.html snapshot does not carry ${key}: ${value}`);
+  /* GT-365: the hero is LampDesk now. The snapshot hero must carry
+     the lamp component's own strings, so a copy change in LampDesk
+     that the snapshot does not follow fails here instead of
+     silently going stale (pre-JS flash of the old hero). */
+  const lamp = readRepoFile('src/components/LampDesk.tsx');
+  for (const s of [
+    'Chatsuki is the front desk that keeps answering after your shop closes',
+    'Kape Kalma Cafe (sample shop)',
+    'Preview simulation',
+    'Ask about hours, prices, or a table. The desk answers from the sample shop sheet.',
+    'Note a table for tonight',
+    'Start with the \u20b15,500 pilot',
+    'Pilot \u20b15,500 one-time, \u20b12,750 deposit, regular setup \u20b112,000. No monthly fee.',
+  ]) {
+    assert.ok(lamp.includes(s), `LampDesk no longer carries: ${s}`);
+    assert.ok(html.includes(s), `the index.html snapshot hero does not carry: ${s}`);
   }
+  assert.ok(!html.includes('class="hero-copy"'), 'the snapshot still carries the retired hero');
+  /* The demo section below the hero is unchanged: its placeholder
+     still comes from the landing copy object. */
+  const match = landing.match(/demoPlaceholder:\s*'((?:[^'\\]|\\.)*)'/);
+  assert.ok(match, 'demoPlaceholder not found in StillSpaceLanding.tsx, the pattern is stale');
+  assert.ok(html.includes(match[1]!.replace(/\\'/g, "'")), 'the snapshot does not carry demoPlaceholder');
   assert.ok(html.includes('Start here'), 'the snapshot does not carry the "Start here" tag');
   /* No JS-added reveal state may survive in the snapshot: with
      JavaScript off nothing adds in-view, so a clipped heading
@@ -434,42 +411,29 @@ test('GT-342 L-07: the pinned prices, FAQ cost line, hero subcopy, and shortened
     html.includes('The Pilot is ₱5,500 one-time. You can hold a pilot slot with a ₱2,750 deposit. The Regular setup is ₱12,000 one-time.'),
     'the snapshot FAQ answer does not carry the pinned prices',
   );
-  /* The hero subcopy, trimmed by L-01: the answer, book, and save
-     jobs plus the 15-minute part, with no repeated front-desk
-     definition. */
-  const subMatch = landing.match(/heroSub:\s*'([^']*)'/);
-  assert.ok(subMatch, 'heroSub not found, the pattern is stale');
-  assert.equal(
-    subMatch[1],
-    'Chatsuki is built to answer your customers on Messenger, book their table or order, and save the lead to your dashboard. Your part takes about 15 minutes.',
-    'the hero subcopy changed from the pinned L-01 trim',
-  );
+  /* GT-365: the lamp hero carries no subcopy or statement line;
+     its price note states the pinned prices instead, in the
+     component and in the snapshot. The retired hero subcopy must
+     not linger in the snapshot hero. */
+  const lamp = readRepoFile('src/components/LampDesk.tsx');
+  for (const s of ['Pilot \u20b15,500 one-time, \u20b12,750 deposit, regular setup \u20b112,000. No monthly fee.']) {
+    assert.ok(lamp.includes(s), `LampDesk lost the pinned price note: ${s}`);
+    assert.ok(html.includes(s), `the snapshot hero lost the pinned price note: ${s}`);
+  }
   assert.ok(
-    html.includes(subMatch[1]!),
-    'the index.html snapshot does not carry the trimmed hero subcopy',
+    !html.includes('Your part takes about 15 minutes.'),
+    'the snapshot still carries the retired hero subcopy',
   );
-  /* The shortened statement (L-02): one line at 390px, same meaning
-     as the 53-character form (who Chatsuki is for, on Messenger). */
   const statementMatch = landing.match(/heroStatement:\s*'([^']*)'/);
   assert.ok(statementMatch, 'heroStatement not found, the pattern is stale');
-  assert.equal(
-    statementMatch[1],
-    'For shops on Messenger.',
-    'the hero statement changed from the pinned L-02 short form',
-  );
-  /* Measured one-line boundary at 390px (26px Fraunces 500 in the
-     342px rail): 26 characters is the widest fitting form
-     ('For any shop on Messenger.', 337.4px); the pinned 23-character
-     form measures 299.2px. The first L-02 draft ('For local
-     businesses on Messenger.', 34 characters) wrapped to two lines
-     in a real render, so the auditor's 40-character estimate does
-     not hold for this face. */
   assert.ok(
     statementMatch[1]!.length <= 26,
     `the statement is ${statementMatch[1]!.length} characters, too long to hold one line at 390px`,
   );
+  /* GT-365: the statement line retired with the old hero; the
+     snapshot must not carry it any more. */
   assert.ok(
-    html.includes(statementMatch[1]!),
-    'the index.html snapshot does not carry the shortened statement',
+    !html.includes(statementMatch[1]!),
+    'the index.html snapshot still carries the retired statement',
   );
 });
