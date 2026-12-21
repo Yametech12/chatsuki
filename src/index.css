@@ -99,20 +99,20 @@
      on canvas, 6.30:1 on card, 5.56:1 on surface. Accent-hover
      #983021 is derived from the new accent by the old
      B23A2A -> 93301F per-channel ratio; white on it is 7.55:1. */
-  --color-canvas: #F8F6F1;
-  --color-surface: #EDEAE2;
-  --color-card: #FAF8F5;
-  --color-line: #E2DDD2;
+  --color-canvas: #F4F6F8;
+  --color-surface: #E9EEF2;
+  --color-card: #FFFFFF;
+  --color-line: #CBD6DF;
   /* Field edge: the border of a text field, which is a UI component and
      needs 3:1 against what it sits on (WCAG 1.4.11). --color-line is a
      1.25:1 hairline for decoration and fails that on purpose, so form
      controls use this token: 3.77:1 on canvas, 3.85:1 on card, 3.39:1
      on surface. */
-  --color-field: #857D6D;
-  --color-ink: #1C1B18;
-  --color-muted: #635B50;
-  --color-accent: #B83A2D;
-  --color-accent-hover: #983021;
+  --color-field: #758696;
+  --color-ink: #14202E;
+  --color-muted: #5B6B7A;
+  --color-accent: #A84307;
+  --color-accent-hover: #96400A;
   --color-accent-ink: #FFFFFF;
   /* Text tones for the one full-bleed accent ground (the demo stage,
      GT-242). White on the seal red passes AA for normal text; the
@@ -122,13 +122,13 @@
      mixed 0.85 toward white; the faithful 0.80 mix of the old tint
      measured 4.22:1 on the new accent, so the mix was raised until
      it cleared AA: #F4E1E0 measures 4.53:1 on #B83A2D). */
-  --color-on-accent-muted: #F4E1E0;
+  --color-on-accent-muted: #FFF3E8;
   /* Warning stays a warm terracotta, the one warm note against the
      warm field. GT-293 measured the earlier #AE4E2C at 4.95:1 on
      canvas but only 4.45:1 on the sand surface step, under the 4.5:1
      AA floor for normal text. #A64829 is the same hue, slightly
      deeper: 5.43:1 on canvas, 4.88:1 on surface. */
-  --color-warning: #A64829;
+  --color-warning: #96400A;
 
   /* Brand colors. GT-275: remapped into the Still Space family.
      Blue and violet become the landing's indigo steps (the connection
@@ -138,8 +138,8 @@
   --color-brand-blue: #33506B;
   --color-brand-sky: #7A97AC;
   --color-brand-violet: #27405A;
-  --color-brand-magenta: #B83A2D;
-  --color-brand-deep: #1C1B18;
+  --color-brand-magenta: #A84307;
+  --color-brand-deep: #14202E;
 
   /* Type scale by job (values as used in code today) */
   --text-display-hero: 4.5rem;
@@ -207,7 +207,7 @@
      onto it. One shadow token for the resting state, one for the
      pressed state, shared by .btn-primary and the hand-rolled primary
      buttons in the hero and demo. */
-  --shadow-press: 0 2px 0 0 #983021, 0 14px 28px -12px rgba(28, 27, 24, 0.38);
+  --shadow-press: 0 2px 0 0 #96400A, 0 14px 28px -12px rgba(28, 27, 24, 0.38);
   --shadow-press-active: 0 0 0 0 #983021, 0 4px 10px -6px rgba(28, 27, 24, 0.3);
   /* GT-304: the GT-243 stage shadow token is removed with the
      stage-card class, its only consumer. */
@@ -262,6 +262,30 @@
   --font-display: var(--font-serif);
   --font-data: var(--font-mono);
 }
+
+/* Counter Ticket dark ground: same ticket system, dark values.
+   Widget, login, and dashboard read these tokens, so they follow
+   the landing instead of staying light on a dark OS. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-canvas: #0D141C;
+    --color-surface: #16212D;
+    --color-card: #182635;
+    --color-line: #2A3A49;
+    --color-field: #8FA3B5;
+    --color-ink: #EDF3F7;
+    --color-muted: #A7B6C2;
+    --color-accent: #A84307;
+    --color-accent-hover: #96400A;
+    --color-brand-deep: #050A10;
+  }
+}
+/* Widget as a ticket tab: functional border, ticket radius. */
+.chat-panel { border: 1px solid var(--color-line); border-radius: 22px; }
+.chat-greeting { border: 1px solid var(--color-line); }
+/* Counter Ticket phone rule: the greeting chip never covers hero
+   price text or pricing on phones; the cat launcher stays. */
+@media (max-width: 640px) { .chat-greeting { display: none; } }
 
 @layer base {
   html,

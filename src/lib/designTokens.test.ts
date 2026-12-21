@@ -31,8 +31,12 @@ function contrast(a: string, b: string): number {
 }
 
 function themeTokens(css: string): Record<string, string> {
+  /* Light @theme tokens only: the dark prefers-color-scheme block
+     redeclares the same names later in the file, and last-wins
+     parsing would grade the light accent on the dark canvas. */
+  const theme = css.slice(css.indexOf('@theme'), css.indexOf('@media (prefers-color-scheme: dark)'));
   const tokens: Record<string, string> = {};
-  for (const m of css.matchAll(/--color-([a-z-]+):\s*(#[0-9A-Fa-f]{6})\s*;/g)) {
+  for (const m of theme.matchAll(/--color-([a-z-]+):\s*(#[0-9A-Fa-f]{6})\s*;/g)) {
     tokens[m[1]!] = m[2]!;
   }
   return tokens;

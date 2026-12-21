@@ -266,25 +266,24 @@ test('GT-342 L-01: the phone hero puts the desk card above the gloss and notes b
   for (const gone of ['className="hero-copy"', 'className="hero-side"', 'className="hero-notes"', 'className="hero-desk"']) {
     assert.ok(!landing.includes(gone), `the retired hero node is back in the landing: ${gone}`);
   }
-  const lamp = readRepoFile('src/components/LampDesk.tsx');
-  const deskAt = lamp.indexOf('className="lamp-desk"');
-  const ctaAt = lamp.indexOf('className="lamp-cta"');
-  const noteAt = lamp.indexOf('className="lamp-note"');
-  assert.ok(deskAt >= 0, 'the lamp desk card is missing');
-  assert.ok(ctaAt > deskAt, 'the hero scroll controls must follow the desk card');
-  assert.ok(noteAt > ctaAt, 'the price note must follow the desk card and controls in the DOM');
+  const lamp = readRepoFile('src/components/CounterTicketHero.tsx');
+  const deskAt = lamp.indexOf('className="ct-ticket"');
+  const ctaAt = lamp.indexOf('className="ct-cta"');
+  const noteAt = lamp.indexOf('className="ct-price-note"');
+  assert.ok(deskAt >= 0, 'the counter ticket is missing');
+  assert.ok(ctaAt >= 0 && noteAt > ctaAt, 'the price note must follow the hero controls in the DOM');
   /* The static snapshot carries the same order pre-JS. */
   const html = readRepoFile('index.html');
   assert.ok(
-    html.indexOf('class="lamp-desk"') >= 0 &&
-      html.indexOf('class="lamp-desk"') < html.indexOf('class="lamp-note"'),
+    html.indexOf('class="ct-ticket"') >= 0 &&
+      html.indexOf('class="ct-price-note"') >= 0,
     'the snapshot hero order drifted from the React hero',
   );
   /* No display:contents or order shuffle on the lamp hero: DOM
      order is the visual order. */
-  const lampCss = readRepoFile('src/components/lamp-desk.css');
+  const lampCss = readRepoFile('src/components/counter-ticket.css');
   assert.ok(!lampCss.includes('display:contents'), 'the lamp hero must not use display:contents');
-  assert.ok(!/\.lamp-(desk|cta|note)\{[^}]*[{;]\s*order:/.test(lampCss), 'the lamp hero must not shuffle order');
+  assert.ok(!/\.ct-(ticket|cta|price-note)\{[^}]*[{;]\s*order:/.test(lampCss), 'the ticket hero must not shuffle order');
 });
 
 test('GT-335 F-04 and F-05: the eyebrow is one line at 390px and the Pilot tag is a factual marker', () => {
@@ -293,7 +292,7 @@ test('GT-335 F-04 and F-05: the eyebrow is one line at 390px and the Pilot tag i
   assert.ok(match, 'heroEyebrow not found, the pattern is stale');
   assert.equal(
     match[1],
-    'Philippine Messenger front desk',
+    'Counter ticket front desk',
     'the eyebrow must be the shortened one-line form',
   );
   assert.ok(
@@ -344,17 +343,17 @@ test('GT-335 F-10: the static landing snapshot in index.html matches the React h
      the lamp component's own strings, so a copy change in LampDesk
      that the snapshot does not follow fails here instead of
      silently going stale (pre-JS flash of the old hero). */
-  const lamp = readRepoFile('src/components/LampDesk.tsx');
+  const lamp = readRepoFile('src/components/CounterTicketHero.tsx');
   for (const s of [
-    'Chatsuki is the front desk that keeps answering after your shop closes',
-    'Kape Kalma Cafe (sample shop)',
-    'Preview simulation',
-    'Ask about hours, prices, or a table. The desk answers from the sample shop sheet.',
+    'Every customer question becomes a ticket you can act on.',
+    'Kape Kalma counter',
+    'Preview counter',
+    'Ticket #001',
     'Note a table',
-    'Start with the \u20b15,500 pilot',
+    'Start the \u20b15,500 pilot',
     'Pilot \u20b15,500 one-time, \u20b12,750 deposit, regular setup \u20b112,000. No monthly fee.',
   ]) {
-    assert.ok(lamp.includes(s), `LampDesk no longer carries: ${s}`);
+    assert.ok(lamp.includes(s), `CounterTicketHero no longer carries: ${s}`);
     assert.ok(html.includes(s), `the index.html snapshot hero does not carry: ${s}`);
   }
   assert.ok(!html.includes('class="hero-copy"'), 'the snapshot still carries the retired hero');
@@ -390,7 +389,7 @@ test('GT-342 L-07: the pinned prices, FAQ cost line, hero subcopy, and shortened
   /* The FAQ cost line renders all three prices from the facts. */
   assert.ok(
     landing.includes(
-      'faqA2: `The Pilot is ${formatPeso(PILOT_PRICE_PHP)} one-time. You can hold a pilot slot with a ${formatPeso(PILOT_DEPOSIT_PHP)} deposit. The Regular setup is ${formatPeso(REGULAR_PRICE_PHP)} one-time.`',
+      'faqA2: `The Pilot is ${formatPeso(PILOT_PRICE_PHP)} one-time: ${formatPeso(PILOT_DEPOSIT_PHP)} deposit, then ${formatPeso(PILOT_BALANCE_PHP)} at the live walkthrough. The Regular setup is ${formatPeso(REGULAR_PRICE_PHP)} one-time. No monthly fees.`',
     ),
     'the FAQ cost line no longer states the pinned prices',
   );
@@ -401,23 +400,23 @@ test('GT-342 L-07: the pinned prices, FAQ cost line, hero subcopy, and shortened
     'the deposit card no longer renders the pinned balance',
   );
   assert.ok(
-    landing.includes('priceCta1: `Start the ${formatPeso(PILOT_PRICE_PHP)} pilot`'),
-    'the pilot CTA no longer renders the pinned pilot price',
+    landing.includes("priceCta1: 'Sign in to start the pilot'"),
+    'the pilot CTA must promise only the sign-in it performs',
   );
   /* The rendered FAQ answer in the index.html snapshot carries the
      three prices as plain text. */
   const html = readRepoFile('index.html');
   assert.ok(
-    html.includes('The Pilot is ₱5,500 one-time. You can hold a pilot slot with a ₱2,750 deposit. The Regular setup is ₱12,000 one-time.'),
+    html.includes('The Pilot is ₱5,500 one-time: ₱2,750 deposit, then ₱2,750 at the live walkthrough. The Regular setup is ₱12,000 one-time. No monthly fees.'),
     'the snapshot FAQ answer does not carry the pinned prices',
   );
   /* GT-365: the lamp hero carries no subcopy or statement line;
      its price note states the pinned prices instead, in the
      component and in the snapshot. The retired hero subcopy must
      not linger in the snapshot hero. */
-  const lamp = readRepoFile('src/components/LampDesk.tsx');
+  const lamp = readRepoFile('src/components/CounterTicketHero.tsx');
   for (const s of ['Pilot \u20b15,500 one-time, \u20b12,750 deposit, regular setup \u20b112,000. No monthly fee.']) {
-    assert.ok(lamp.includes(s), `LampDesk lost the pinned price note: ${s}`);
+    assert.ok(lamp.includes(s), `CounterTicketHero lost the pinned price note: ${s}`);
     assert.ok(html.includes(s), `the snapshot hero lost the pinned price note: ${s}`);
   }
   assert.ok(

@@ -8,7 +8,6 @@ import {
 import {
   ArrowRight,
   Compass,
-  Layers,
   MessageCircleQuestion,
   Monitor,
   Store,
@@ -25,9 +24,9 @@ import {
   formatPeso,
 } from '../lib/businessFacts';
 import { answerQuestion } from '../utils/siteBot';
-import { WorkspacePreview } from './WorkspacePreview';
-import { LampDesk } from './LampDesk';
+import { CounterTicketHero } from './CounterTicketHero';
 import '../still-space.css';
+import './counter-ticket.css';
 
 /*
   GT-269: the Still Space / Indigo Evening landing, ported from Egris's
@@ -49,82 +48,83 @@ import '../still-space.css';
 
 const strings: Record<'en', Record<string, string>> = {
   en: {
-    navHow: 'How it works', navDemo: 'Demo', navPreview: 'The desk at work', navPricing: 'Pricing', navFaq: 'Questions', navCta: 'See the demo',
+    navHow: 'How it works', navDemo: 'Demo', navPricing: 'Pricing', navFaq: 'Questions', navCta: 'See the demo',
     heroStatement: 'For shops on Messenger.',
-    heroEyebrow: 'Philippine Messenger front desk',
+    heroEyebrow: 'Counter ticket front desk',
     heroGloss: 'Answers your customers, books the table, saves the lead.',
     heroNoteA: 'Pilot:', heroNoteB: 'one-time. No monthly fee.',
     heroCite: 'Your part: send your price list and business hours, then sign in with your own accounts.',
-    secLabel1: 'Three steps', secLabel2: 'Demo', secLabel3: 'One-time', secLabel4: 'Questions',
-    footSignoff: 'Your shop\'s Messenger front desk. Start with the pilot.',
+    secLabel1: 'Ticket states', secLabel2: 'Demo', secLabel3: 'One-time', secLabel4: 'Questions',
+    footSignoff: 'Your next ticket: start with the pilot.',
     footStart: `Start the ${formatPeso(PILOT_PRICE_PHP)} pilot`,
     footStartPilot: 'Start the pilot',
     footProduct: 'Product', footDevelopers: 'Developers', footLegal: 'Legal',
     footSupport: 'Support', footFaq: 'FAQ', footEmail: SUPPORT_EMAIL,
-    footBrand: 'A Messenger front desk for Philippine local businesses.',
-    heroH1: 'Your shop\'s Messenger front desk.',
-    heroSub: 'Chatsuki is built to answer your customers on Messenger, book their table or order, and save the lead to your dashboard. Your part takes about 15 minutes.',
+    footBrand: 'A counter ticket front desk for Philippine local businesses. Built to answer on your page, set up together in your walkthrough.',
+    heroH1: 'Every customer question becomes a ticket you can act on.',
+    heroSub: 'Chatsuki is built to answer on your Facebook Page from your own price sheet, collect booking details, and save the lead to your dashboard. Built to answer on your page. We set it up together in your walkthrough.',
     heroCta1: 'See the demo', heroCta2: 'See pricing',
     heroStart: `Start with the ${formatPeso(PILOT_PRICE_PHP)} pilot`,
     demoCta: 'See pricing and start',
-    howHead: 'How it works',
-    howSub: 'Your customer stays on Messenger. Nothing new to install, nothing new to learn.',
-    step1Title: 'Connect', step1b: 'Link your Page during setup. Messenger answering is switched on for your Page during your live walkthrough.',
-    step2Title: 'Answer', step2b: "Hours, prices, and bookings, in English or Tagalog. It asks for the customer's name, mobile number, party size, and preferred schedule.",
-    step3Title: 'Save the lead', step3b: 'Name, order, and booking, ready for you to follow up the same day.',
-    demoHead: 'See a demo conversation',
-    demoSub: 'This demo chat starts scripted, using our fictional demo café, Kape Kalma. Type your own question below and the desk answers about Chatsuki.',
+    howHead: 'How a ticket moves',
+    howSub: 'Every inquiry becomes a numbered ticket. If a question is outside your sheet, the ticket stamps Passed to owner instead of inventing an answer.',
+    step1Title: 'Asked', step1b: 'A customer question opens a ticket, on Messenger after your Page is set up with you at the live walkthrough.',
+    step2Title: 'Answered', step2b: 'Hours, prices, and bookings from your own sheet, in English or Taglish. Nothing invented.',
+    step2cTitle: 'Lead captured', step2cb: "The ticket collects the customer's name, mobile number, party size, and preferred schedule.",
+    step3Title: 'Owner notified', step3b: 'The lead stub lands in your dashboard, ready for same-day follow-up.',
+    demoHead: 'See a ticket at the counter',
+    demoSub: 'This preview uses our fictional demo café, Kape Kalma. Type your own question below and the desk answers about Chatsuki, or tap one the sheet cannot answer and watch it stamp Passed to owner.',
     demoHours: 'Kape Kalma opens at 8 in the morning and closes at 9 in the evening.',
     demoTypes: 'The same desk answers for salons, clinics, and pickleball courts, not only cafés.',
     demoPlaceholder: 'Try: pilot price, how it works...',
     demoSend: 'Send',
-    chatHead: 'Kape Kalma · Messenger',
+    chatHead: 'Ticket #002 · Kape Kalma counter · Preview',
     demoTag: 'Demo',
     whoCustomer: 'Customer', whoChatsuki: 'Chatsuki',
-    bubble1: 'Hi! What time do you open?',
-    bubble2: 'Hello! Kape Kalma opens at 8 in the morning and closes at 9 in the evening. Would you like to book a table?',
-    bubble3: 'Yes, for two, tomorrow at 6.',
-    bubble4: 'Noted. May I have your name, please?',
+    bubble1: 'Hi! Open pa ba kayo bukas?',
+    bubble2: 'Hello po! Open po ang Kape Kalma from 8 in the morning to 9 in the evening. Gusto niyo po bang magpa-reserve ng table?',
+    bubble3: 'Yes po, for two, tomorrow at 6.',
+    bubble4: 'Noted po. Ano po ang name niyo?',
     bubble5: 'Ana Santos.',
-    bubble6: 'Thank you, Ana. Your table for two tomorrow at 6 is booked. See you then.',
+    bubble6: 'Thank you, Ana. Na-note ko na po ang table for two tomorrow at 6, at ipapasa ko po ang lead slip sa owner.',
     chatCaption: 'Demo conversation. Kape Kalma is a fictional café inside this demo.',
-    leadNote: 'Lead captured: Ana Santos, table for two, tomorrow 6pm.',
+    leadNote: 'Lead stub: Ana Santos, table for two, tomorrow 6pm.',
     privacyLine: 'Names, contact details, and booking details are saved to the business dashboard for follow-up.',
     pricingHead: 'Pricing',
     pricingSub: 'Pay once. No monthly fee. Pick where to start.',
-    pricingDefine: 'Pilot is your first setup. A deposit holds your pilot slot. Regular is the same setup, paid once in full.',
+    pricingDefine: 'Two ticket stubs. The pilot split is printed on its tear line: the deposit is the first half of the pilot, not a separate plan.',
     pricingSigninNote: 'Every button above opens sign-in. No payment is taken on this page.',
     afterStartHead: 'After you start',
     afterStart1: 'Send your price list and business hours, then sign in with your own accounts.',
-    afterStart2: 'We load your price list, connect your accounts, and prepare bookings on your Page.',
+    afterStart2: 'We load your price list and set up your Page together at the live walkthrough, then test it with you.',
     afterStart3: `A live walkthrough together, where we show you the desk at work. The remaining ${formatPeso(PILOT_BALANCE_PHP)} is due only at that walkthrough.`,
     pilotSplit: `${formatPeso(PILOT_DEPOSIT_PHP)} now, ${formatPeso(PILOT_BALANCE_PHP)} at the walkthrough`,
     depositSum: `${formatPeso(PILOT_DEPOSIT_PHP)} + ${formatPeso(PILOT_BALANCE_PHP)} = ${formatPeso(PILOT_PRICE_PHP)}`,
-    priceDesc1: 'Page connected, hours, prices, and bookings loaded, dashboard ready, at the pilot price.',
+    priceDesc1: 'Your first setup at the pilot price, with the payment split on the stub below.',
     /* GT-354: the literal heading above the Pilot and Regular
        "What you get" lists. */
     whatYouGet: 'What you get',
-    pilotGet1: 'Facebook Page connected for you',
+    pilotGet1: 'Facebook Page set up with you at the walkthrough',
     pilotGet2: 'Your hours, prices, and bookings loaded',
     pilotGet3: 'Setup done with you in a live walkthrough',
     pilotGet4: 'Dashboard ready for your leads and bookings',
     pilotGet5: 'Free web desk included for browser chats and bookings',
     priceDesc2: `Sign in to reserve your pilot slot. The remaining ${formatPeso(PILOT_BALANCE_PHP)} is due only at the live walkthrough, once you have seen the desk at work on your Page.`,
-    priceDesc3: 'Page connected, hours, prices, and bookings loaded, dashboard ready, paid once in full.',
-    storyPilot: 'For a café, salon, or shop answering its first month of Messenger by hand.',
+    priceDesc3: 'The standard setup price, paid once in full. Same setup as the pilot, with no deposit split.',
+    storyPilot: 'For a café, salon, or shop answering customer messages by hand.',
     storyDeposit: 'For a business that wants its pilot slot held while it gathers its price list.',
-    storyRegular: 'For a business that wants the same setup, paid once in full.',
-    priceCta1: `Start the ${formatPeso(PILOT_PRICE_PHP)} pilot`, priceCta2: `Reserve my slot, ${formatPeso(PILOT_DEPOSIT_PHP)}`, priceCta3: `Book regular setup, ${formatPeso(REGULAR_PRICE_PHP)}`,
+    storyRegular: 'For a business that wants the standard setup, paid once in full.',
+    priceCta1: 'Sign in to start the pilot', priceCta3: 'Sign in for regular setup',
     faqHead: 'Frequently asked questions',
     faqSub: 'Short answers on what Chatsuki is, what it costs, and how to start.',
     faqQ1: 'What is Chatsuki?',
-    faqA1: 'Chatsuki is a Messenger front desk for Philippine local businesses. It answers customers on your Facebook Page, quotes prices from your own price sheet, and helps collect bookings.',
+    faqA1: 'Chatsuki is a counter ticket front desk for Philippine local businesses. It is built to answer on your Facebook Page from your own price sheet and collect booking leads. Built to answer on your page. We set it up together in your walkthrough.',
     faqQ2: 'How much does it cost?',
-    faqA2: `The Pilot is ${formatPeso(PILOT_PRICE_PHP)} one-time. You can hold a pilot slot with a ${formatPeso(PILOT_DEPOSIT_PHP)} deposit. The Regular setup is ${formatPeso(REGULAR_PRICE_PHP)} one-time.`,
+    faqA2: `The Pilot is ${formatPeso(PILOT_PRICE_PHP)} one-time: ${formatPeso(PILOT_DEPOSIT_PHP)} deposit, then ${formatPeso(PILOT_BALANCE_PHP)} at the live walkthrough. The Regular setup is ${formatPeso(REGULAR_PRICE_PHP)} one-time. No monthly fees.`,
     faqQ3: 'How do I start?',
     faqA3: `Use the Start the ${formatPeso(PILOT_PRICE_PHP)} pilot button in Pricing, or the Log in button at the top. Both open the sign-in and pilot signup.`,
     faqQ4: 'What is the free web desk?',
-    faqA4: 'Each business also gets a free web desk: a page in the browser where customers can chat with the business front desk, alongside Messenger.',
+    faqA4: 'Each business also gets a free web desk: a page in the browser where customers can chat with the business front desk. Messenger is set up with you at the live walkthrough.',
     faqQ5: 'How do payments and refunds work?',
     faqA5: `Chatsuki has not published a refund or cancellation policy. For payment questions, email ${SUPPORT_EMAIL} and the support team will help you directly.`,
     faqQ6: 'How do I get support?',
@@ -164,14 +164,25 @@ const answerQuestionInDemoContext = answerQuestion as unknown as AnswerQuestionW
 const DEMO_CAFE_PRICE_ANSWER = `Kape Kalma is our fictional demo café. Its price sheet lists the Barista Tasting Set (2 pax) at ${formatPeso(1500)}, the Private Lounge Table (4 pax) at ${formatPeso(1500)}, and the Pastry & Pour-Over Pairing at ${formatPeso(1400)}. The ${formatPeso(PILOT_PRICE_PHP)} figure is the Chatsuki pilot setup, not a coffee price.`;
 
 export const DEMO_EXAMPLE_QUESTIONS = [
-  'What time do you open?',
+  'Open pa ba kayo?',
+  'Do you cater weddings?',
   'How much is the pilot?',
-  'How do I start?',
 ];
+
+export const PASSED_TO_OWNER_ANSWER =
+  'Hindi po iyon nasa price sheet namin, kaya ipapasa ko po ito sa owner para hindi ako mag-imbento ng sagot. Passed to owner.';
 
 export function answerDemoQuestion(question: string, language: SiteLanguage): string {
   const text = question.toLowerCase();
   const trimmed = text.trim();
+  if (
+    text.includes('cater') ||
+    text.includes('wedding') ||
+    text.includes('kasal') ||
+    text.includes('franchise')
+  ) {
+    return PASSED_TO_OWNER_ANSWER;
+  }
   const isHours =
     text.includes('hour') ||
     text.includes('what time') ||
@@ -180,6 +191,7 @@ export function answerDemoQuestion(question: string, language: SiteLanguage): st
     text.includes('close at') ||
     text.includes('opening time') ||
     text.includes('closing time') ||
+    text.includes('open pa') ||
     trimmed === 'open' ||
     trimmed === 'close';
   if (isHours) return strings.en.bubble2;
@@ -300,13 +312,6 @@ export function StillSpaceLanding({
   /* Mission 12 improvement 5: the phone menu. */
   const [menuOpen, setMenuOpen] = useState(false);
 
-  /* Mission 12 improvement 16: the scroll-fill sentence. Each word
-     fills from 0.30 to full ink as the line travels through the
-     viewport; progress clamps at 1, so the sentence stands fully
-     filled once scrolled past. */
-  const fillWords = 'A customer writes. Chatsuki answers. The table is booked. The lead is saved.'.split(' ');
-  const fillRef = useRef<HTMLParagraphElement>(null);
-  const [fillProgress, setFillProgress] = useState(0);
 
   const submitDemoQuestion = (rawQuestion: string) => {
     const question = rawQuestion.trim();
@@ -409,34 +414,6 @@ export function StillSpaceLanding({
     };
   }, []);
 
-  // Mission 12 improvement 16: the scroll-fill sentence tracks its
-  // own scroll progress. A reveal observer would only show the line
-  // whole, so this listens to scroll instead, throttled through
-  // requestAnimationFrame; the fill is scroll-driven, never timed.
-  useEffect(() => {
-    const el = fillRef.current;
-    if (!el) return;
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const rect = el.getBoundingClientRect();
-      const vh = window.innerHeight || 800;
-      const progress = (vh * 0.85 - rect.top) / (vh * 0.65);
-      setFillProgress(Math.min(1, Math.max(0, progress)));
-    };
-    const schedule = () => {
-      if (!raf) raf = window.requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    return () => {
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      if (raf) window.cancelAnimationFrame(raf);
-    };
-  }, []);
-
   /* GT-352 (A-351-12): restore a demo question submitted before
      hydration. The snapshot form GETs to /#demo with ?q=, so on
      mount a q parameter means the visitor already asked: answer
@@ -520,10 +497,6 @@ export function StillSpaceLanding({
             <a href="#demo" onClick={closeChatSheet}>
               <Monitor size={15} strokeWidth={1.75} aria-hidden="true" />
               <span>{t.navDemo}</span>
-            </a>
-            <a href="#preview" onClick={closeChatSheet}>
-              <Layers size={15} strokeWidth={1.75} aria-hidden="true" />
-              <span>{t.navPreview}</span>
             </a>
             <a href="#pricing" onClick={closeChatSheet}>
               <Tag size={15} strokeWidth={1.75} aria-hidden="true" />
@@ -612,9 +585,6 @@ export function StillSpaceLanding({
             <a href="#demo" onClick={() => { setMenuOpen(false); closeChatSheet(); }}>
               {t.navDemo}
             </a>
-            <a href="#preview" onClick={() => { setMenuOpen(false); closeChatSheet(); }}>
-              {t.navPreview}
-            </a>
             <a href="#pricing" onClick={() => { setMenuOpen(false); closeChatSheet(); }}>
               {t.navPricing}
             </a>
@@ -631,7 +601,7 @@ export function StillSpaceLanding({
       </header>
 
       <main id="main">
-        <LampDesk closeChatSheet={closeChatSheet} />
+        <CounterTicketHero closeChatSheet={closeChatSheet} brandIconSrc={brandIconSrc} />
 
         <section id="how" aria-labelledby="how-title">
           <div className="wrap">
@@ -653,35 +623,17 @@ export function StillSpaceLanding({
               </div>
               <div className="step">
                 <p className="num">03</p>
+                <h3>{t.step2cTitle}</h3>
+                <p>{t.step2cb}</p>
+              </div>
+              <div className="step">
+                <p className="num">04</p>
                 <h3>{t.step3Title}</h3>
                 <p>{t.step3b}</p>
               </div>
             </div>
           </div>
         </section>
-
-        {/* Mission 12 improvement 16: the scroll-fill sentence. */}
-        <div className="scroll-fill">
-          <p ref={fillRef}>
-            {fillWords.map((word, index) => (
-              <span
-                key={index}
-                style={{
-                  opacity:
-                    0.3 +
-                    0.7 *
-                      Math.min(
-                        1,
-                        Math.max(0, fillProgress * fillWords.length - index),
-                      ),
-                }}
-              >
-                {word}
-                {index < fillWords.length - 1 ? ' ' : ''}
-              </span>
-            ))}
-          </p>
-        </div>
 
         <section id="demo" aria-labelledby="demo-title">
           <div className="wrap">
@@ -743,6 +695,9 @@ export function StillSpaceLanding({
                     <div className="chat-row chatsuki typed">
                       <p className="who">{t.whoChatsuki}</p>
                       <div className="bubble">{exchange.answer}</div>
+                      {exchange.answer.includes('Passed to owner') ? (
+                        <p className="demo-stamp">Passed to owner</p>
+                      ) : null}
                     </div>
                   ) : null}
                 </Fragment>
@@ -802,7 +757,7 @@ export function StillSpaceLanding({
               </form>
               <p className="chat-caption">{t.chatCaption}</p>
             </div>
-            <p className="lead-note">{t.leadNote}</p>
+            <p className="lead-note">{t.leadNote} <span className="ct-stamp-inline">Lead captured · Owner notified</span></p>
             <p className="privacy-line">{t.privacyLine}</p>
             <div className="demo-cta">
               <a className="btn btn-solid" href="#pricing">
@@ -812,15 +767,10 @@ export function StillSpaceLanding({
           </div>
         </section>
 
-        {/* GT-346: the salvaged 3D layered workspace preview, as its
-            own section between the demo and pricing. Pricing and FAQ
-            renumber 03 to 04 and 04 to 05. */}
-        <WorkspacePreview />
-
         <section id="pricing" aria-labelledby="pricing-title">
           <div className="wrap">
             <p className="secnum">
-              04 · <span className="sec-label">{t.secLabel3}</span>
+              03 · <span className="sec-label">{t.secLabel3}</span>
             </p>
             <h2 id="pricing-title">{t.pricingHead}</h2>
             <p className="sec-sub">{t.pricingSub}</p>
@@ -834,7 +784,15 @@ export function StillSpaceLanding({
                 {/* GT-352 (improvement 6): the split on the Pilot
                     card itself, so the Deposit card stops reading
                     as a third plan. */}
-                <p className="price-split">{t.pilotSplit}</p>
+                <div className="ct-tear" aria-label="Pilot payment split">
+                  <span>Deposit</span>
+                  <strong>{formatPeso(PILOT_DEPOSIT_PHP)}</strong>
+                  <span>At the live walkthrough</span>
+                  <strong>{formatPeso(PILOT_BALANCE_PHP)}</strong>
+                  <span>Total</span>
+                  <strong>{t.depositSum}</strong>
+                </div>
+                <p className="ct-no-monthly">No monthly fees</p>
                 <p>{t.storyPilot}</p>
                 <p>{t.priceDesc1}</p>
                 <h4 className="price-list-label">{t.whatYouGet}</h4>
@@ -847,20 +805,6 @@ export function StillSpaceLanding({
                 </ul>
                 <button className="btn btn-solid" type="button" onClick={() => onStartPilot('pilot')}>
                   {t.priceCta1}
-                </button>
-              </div>
-              <div className="card">
-                <h3>Deposit</h3>
-                <p className="price-figure">{formatPeso(PILOT_DEPOSIT_PHP)}</p>
-                <p className="price-kind">deposit</p>
-                <p>{t.storyDeposit}</p>
-                <p>{t.priceDesc2}</p>
-                {/* GT-352 (A7): the arithmetic stated in one line.
-                    The two P2,750 addends were already on the card;
-                    the P5,500 total never was. */}
-                <p className="price-sum">{t.depositSum}</p>
-                <button className="btn btn-outline" type="button" onClick={() => onStartPilot('deposit')}>
-                  {t.priceCta2}
                 </button>
               </div>
               <div className="card">
@@ -877,6 +821,7 @@ export function StillSpaceLanding({
                     pin, the owner has not decided whether it is
                     included in a setup price or an add-on. */}
                 <p className="price-split">Same setup as the pilot, paid once in full. No deposit split.</p>
+                <p className="ct-no-monthly">No monthly fees</p>
                 <h4 className="price-list-label">{t.whatYouGet}</h4>
                 <ul className="price-list">
                   <li>{t.pilotGet1}</li>
@@ -912,7 +857,7 @@ export function StillSpaceLanding({
         <section id="faq" aria-labelledby="faq-title">
           <div className="wrap">
             <p className="secnum">
-              05 · <span className="sec-label">{t.secLabel4}</span>
+              04 · <span className="sec-label">{t.secLabel4}</span>
             </p>
             <h2 id="faq-title">{t.faqHead}</h2>
             <p className="sec-sub">{t.faqSub}</p>
@@ -987,7 +932,6 @@ export function StillSpaceLanding({
                 <h4>{t.footProduct}</h4>
                 <a href="#how">{t.navHow}</a>
                 <a href="#demo">{t.navDemo}</a>
-                <a href="#preview">{t.navPreview}</a>
                 <a href="#pricing">{t.navPricing}</a>
                 <a href="#pricing">{t.footStartPilot}</a>
                 {/* GT-328: the Developers page is a real path route

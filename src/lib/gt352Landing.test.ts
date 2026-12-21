@@ -90,7 +90,7 @@ test('GT-352 (S-351-02): every booking variant probed in batch C gets the script
     assert.ok(!answer.includes(FALLBACK), `"${probe}" hit the fallback: ${answer}`);
     assert.equal(
       answer,
-      'Noted. May I have your name, please?',
+      'Noted po. Ano po ang name niyo?',
       `"${probe}" did not get the scripted booking reply: ${answer}`,
     );
   }
@@ -137,9 +137,9 @@ test('GT-352 (A-351-03): café questions get a café answer, never Chatsuki pilo
 test('GT-352 (improvement 7): every tappable example question returns a real answer', async () => {
   const { answerDemoQuestion, DEMO_EXAMPLE_QUESTIONS } = await loadLandingModule();
   assert.deepEqual(DEMO_EXAMPLE_QUESTIONS, [
-    'What time do you open?',
+    'Open pa ba kayo?',
+    'Do you cater weddings?',
     'How much is the pilot?',
-    'How do I start?',
   ]);
   for (const question of DEMO_EXAMPLE_QUESTIONS) {
     const answer = answerDemoQuestion(question, 'en');
@@ -198,10 +198,11 @@ test('GT-352 (A7, improvement 6): the split and the total are stated on the card
   );
   assert.ok(
     landing.includes('depositSum: `${formatPeso(PILOT_DEPOSIT_PHP)} + ${formatPeso(PILOT_BALANCE_PHP)} = ${formatPeso(PILOT_PRICE_PHP)}`'),
-    'the Deposit card must state the total in one line',
+    'the pilot stub must state the total in one line',
   );
-  assert.ok(landing.includes('<p className="price-split">{t.pilotSplit}</p>'), 'the split line must render');
-  assert.ok(landing.includes('<p className="price-sum">{t.depositSum}</p>'), 'the total line must render');
+  assert.ok(landing.includes('className="ct-tear"'), 'the pilot tear stub must render the split');
+  assert.ok(landing.includes('<strong>{t.depositSum}</strong>'), 'the total line must render on the stub');
+  assert.ok(!landing.includes('<h3>Deposit</h3>'), 'the deposit must not be a third pricing card');
 });
 
 test('GT-352 (A8, A-351-06, A11): no undefined price claim, no payment the flow cannot perform', () => {
@@ -210,20 +211,20 @@ test('GT-352 (A8, A-351-06, A11): no undefined price claim, no payment the flow 
   assert.ok(!landing.includes('past the pilot price'), 'storyRegular still names the undefined pilot-price end');
   assert.ok(!landing.includes('Pay the deposit now'), 'the Deposit card still promises an immediate payment');
   assert.ok(
-    landing.includes('Sign in to reserve your pilot slot.'),
-    'the Deposit card must promise only the sign-in it performs',
+    landing.includes("priceCta1: 'Sign in to start the pilot'"),
+    'the pilot button must promise only the sign-in it performs',
   );
   assert.ok(
     landing.includes('Every button above opens sign-in. No payment is taken on this page.'),
     'the pricing buttons must be labeled honestly as sign-in',
   );
   assert.ok(
-    landing.includes('priceCta2: `Reserve my slot, ${formatPeso(PILOT_DEPOSIT_PHP)}`'),
-    'the Deposit button must name its price',
+    !landing.includes('Reserve my slot'),
+    'no button may promise a reservation the click does not perform',
   );
   assert.ok(
-    landing.includes('priceCta3: `Book regular setup, ${formatPeso(REGULAR_PRICE_PHP)}`'),
-    'the Regular button must name its price',
+    landing.includes("priceCta3: 'Sign in for regular setup'"),
+    'the Regular button must promise only the sign-in it performs',
   );
 });
 
@@ -268,7 +269,7 @@ test('GT-352 (A-351-20, A-351-21): the support email is tappable and the page bo
   );
 });
 
-test('GT-352 (A-351-01, A1): the header CTA and wordmark close the menu, and section 03 is in the nav', () => {
+test('Counter Ticket: the header CTA and wordmark close the menu, and pricing is in the nav', () => {
   const landing = read('src/components/StillSpaceLanding.tsx');
   assert.ok(
     landing.includes('onClick={() => setMenuOpen(false)}'),
@@ -278,11 +279,10 @@ test('GT-352 (A-351-01, A1): the header CTA and wordmark close the menu, and sec
     landing.includes("window.dispatchEvent(new Event('chatsuki:close-chat'))"),
     '"See the demo" must tell the widget to close',
   );
-  assert.ok(landing.includes('<a href="#preview">'), 'the nav must link section 03');
-  assert.ok(landing.includes('navPreview: \'The desk at work\''), 'the nav entry must name the section');
+  assert.ok(!landing.includes('href="#preview"'), 'the replay preview section is retired');
   assert.ok(
-    landing.includes('<a href="#preview" onClick={() => { setMenuOpen(false); closeChatSheet(); }}>'),
-    'the phone menu must link section 03 too',
+    landing.includes('<a href="#pricing" onClick={() => { setMenuOpen(false); closeChatSheet(); }}>'),
+    'the phone menu must link pricing too',
   );
 });
 
@@ -292,7 +292,7 @@ test('GT-352 (fresh-eye follow-up): every scroll control above the open chat she
     landing.includes('const closeChatSheet'),
     'the close-sheet helper must exist',
   );
-  for (const href of ['#how', '#demo', '#preview', '#pricing', '#faq']) {
+  for (const href of ['#how', '#demo', '#pricing', '#faq']) {
     assert.ok(
       landing.includes(`<a href="${href}" onClick={closeChatSheet}>`),
       `the desktop nav link ${href} must close the chat sheet before scrolling`,
@@ -301,22 +301,22 @@ test('GT-352 (fresh-eye follow-up): every scroll control above the open chat she
   /* GT-365: the hero is LampDesk now (Egris V1). The same two
      controls live there and receive the helper as a prop; the
      behavior pin is unchanged, only the file it reads. */
-  const lamp = read('src/components/LampDesk.tsx');
+  const lamp = read('src/components/CounterTicketHero.tsx');
   assert.ok(
-    landing.includes('<LampDesk closeChatSheet={closeChatSheet} />'),
-    'the landing must hand the close-sheet helper to the lamp hero',
+    landing.includes('<CounterTicketHero closeChatSheet={closeChatSheet} brandIconSrc={brandIconSrc} />'),
+    'the landing must hand the close-sheet helper to the ticket hero',
   );
   assert.ok(
-    lamp.includes('<a className="btn btn-solid" href="#demo" onClick={closeChatSheet}>'),
-    'the hero "See the demo" button must close the chat sheet before scrolling',
+    lamp.includes('<a className="btn btn-outline" href="#demo" onClick={closeChatSheet}>'),
+    'the hero demo button must close the chat sheet before scrolling',
   );
   assert.ok(
-    lamp.includes('<a className="hero-start" href="#pricing" onClick={closeChatSheet}>'),
+    lamp.includes('<a className="btn btn-solid" href="#pricing" onClick={closeChatSheet}>'),
     'the hero start anchor must close the chat sheet before scrolling',
   );
   assert.ok(
-    lamp.includes('<a href="#pricing" onClick={closeChatSheet}>'),
-    'the lamp note pricing link must close the chat sheet before scrolling',
+    lamp.includes('Passed to owner'),
+    'the ticket hero must carry the honest Passed to owner stamp',
   );
 });
 
@@ -389,15 +389,15 @@ test('GT-352 (A16, A17, improvements 10, 13, 14): honest hero, hours, types, and
   const landing = read('src/components/StillSpaceLanding.tsx');
   assert.ok(!landing.includes('Every Messenger message, answered.'), 'the absolute H1 must be gone');
   assert.ok(
-    landing.includes("heroH1: 'Your shop\\'s Messenger front desk.'"),
-    'the H1 must name what the product is, not guarantee every message',
+    landing.includes("heroH1: 'Every customer question becomes a ticket you can act on.'"),
+    'the H1 must name the ticket mechanism, not guarantee every message',
   );
   assert.ok(landing.includes('<p className="demo-hours">{t.demoHours}</p>'), 'the demo hours line is missing');
   assert.ok(landing.includes('<p className="demo-types">{t.demoTypes}</p>'), 'the business-types line is missing');
   /* GT-365: the start anchor moved into the lamp hero with the
      rest of the hero; same anchor, same close-sheet behavior. */
-  const lamp = read('src/components/LampDesk.tsx');
-  assert.ok(lamp.includes('<a className="hero-start" href="#pricing" onClick={closeChatSheet}>'), 'the hero start anchor is missing');
+  const lamp = read('src/components/CounterTicketHero.tsx');
+  assert.ok(lamp.includes('Start the ₱5,500 pilot'), 'the hero start anchor is missing');
   assert.ok(landing.includes('<div className="after-start">'), 'the After you start strip is missing');
   assert.ok(landing.includes('afterStart1:'), 'the strip must ground its first step in the process answer');
 });
@@ -422,16 +422,16 @@ test('GT-352 (A-351-19): the breakpoint flips are staggered, not one cliff', () 
   );
 });
 
-test('GT-352 (A18): the snapshot carries the preview, the renumbering, and the new copy', () => {
+test('Counter Ticket: the snapshot carries the ticket, the renumbering, and the new copy', () => {
   const html = read('index.html');
-  assert.ok(html.includes('The desk at work'), 'the snapshot must carry the preview section');
-  assert.ok(html.includes('04 · <span class="sec-label">One-time</span>'), 'the snapshot pricing must number 04');
-  assert.ok(html.includes('05 · <span class="sec-label">Questions</span>'), 'the snapshot FAQ must number 05');
+  assert.ok(!html.includes('The desk at work'), 'the snapshot must not carry the retired replay');
+  assert.ok(html.includes('03 · <span class="sec-label">One-time</span>'), 'the snapshot pricing must number 03');
+  assert.ok(html.includes('04 · <span class="sec-label">Questions</span>'), 'the snapshot FAQ must number 04');
   /* GT-365: the lamp hero H1 replaced the old hero H1 in the
      snapshot; the old line survives only in the footer signoff. */
   assert.ok(
-    html.includes('Chatsuki is the front desk that keeps answering after your shop closes'),
-    'the snapshot must carry the lamp hero H1',
+    html.includes('Every customer question becomes a ticket you can act on.'),
+    'the snapshot must carry the ticket hero H1',
   );
   assert.ok(!html.includes('Every Messenger message, answered.'), 'the snapshot still carries the old H1');
   assert.ok(!html.includes('once the pilot price has passed'), 'the snapshot still carries the undefined claim');
@@ -441,8 +441,9 @@ test('GT-352 (A18): the snapshot carries the preview, the renumbering, and the n
   /* GT-352 QA re-check: the snapshot preview H2 must match the
      hydrated H2, and the snapshot must carry neither the removed
      Agent API pricing claim nor the removed dashboard claim. */
-  assert.ok(html.includes('Six messages in, a booked table out.'), 'the snapshot must carry the new preview H2');
-  assert.ok(!html.includes('One message in, a booked table out.'), 'the snapshot still carries the old preview H2');
+  assert.ok(html.includes('Ticket #001'), 'the snapshot must carry the ticket number');
+  assert.ok(html.includes('Passed to owner'), 'the snapshot must carry the honest stamp');
+  assert.ok(!html.includes('Six messages in, a booked table out.'), 'the snapshot still carries the retired replay H2');
   assert.ok(!html.includes('Agent API included'), 'the snapshot still claims the Agent API is included');
   assert.ok(!html.includes('Ready in your dashboard.'), 'the snapshot still carries the dashboard claim');
 });

@@ -58,7 +58,7 @@ test('index.html references the favicon set and the OG image', () => {
      base canvas #F8F6F1 (owner brief), replacing the GT-287 paper
      value #EEF0EC. */
   assert.ok(
-    html.includes('content="#F8F6F1"'),
+    html.includes('content="#F4F6F8"'),
     'theme-color meta does not match the Phase C base canvas value',
   );
 });
@@ -70,13 +70,13 @@ test('theme tokens carry the brand mark palette', () => {
        canvas is now the warm page ground, ink the warm near-black,
        magenta the new accent, deep the new ink. Blue, sky, and
        violet are unchanged by the brief and stay pinned as-is. */
-    '--color-canvas: #F8F6F1',
-    '--color-ink: #1C1B18',
+    '--color-canvas: #F4F6F8',
+    '--color-ink: #14202E',
     '--color-brand-blue: #33506B',
     '--color-brand-sky: #7A97AC',
     '--color-brand-violet: #27405A',
-    '--color-brand-magenta: #B83A2D',
-    '--color-brand-deep: #1C1B18',
+    '--color-brand-magenta: #A84307',
+    '--color-brand-deep: #14202E',
   ]) {
     assert.ok(css.includes(token), `index.css is missing token ${token}`);
   }
@@ -104,7 +104,7 @@ test('GT-335 F-01: index.html carries a noscript core message for JavaScript-off
   const html = readRepoFile('index.html');
   assert.ok(html.includes('<noscript>'), 'index.html has no noscript block');
   assert.ok(
-    html.includes('Chatsuki is a Messenger front desk for Philippine local businesses.'),
+    html.includes('Chatsuki is a counter ticket front desk for Philippine local businesses.'),
     'the noscript block does not say what Chatsuki is',
   );
   assert.ok(html.includes('₱5,500'), 'the noscript block does not carry the pilot price');
@@ -143,8 +143,8 @@ test('GT-335 F-11 and F-12: the 96px WebP brand icon ships and the manifest is l
     icons?: { src?: string }[];
   };
   assert.equal(manifest.name, 'Chatsuki', 'the manifest name is not Chatsuki');
-  assert.equal(manifest.theme_color, '#F8F6F1', 'the manifest theme color is not #F8F6F1');
-  assert.equal(manifest.background_color, '#F8F6F1', 'the manifest background color is not #F8F6F1');
+  assert.equal(manifest.theme_color, '#F4F6F8', 'the manifest theme color is not #F4F6F8');
+  assert.equal(manifest.background_color, '#F4F6F8', 'the manifest background color is not #F4F6F8');
   const iconSrcs = (manifest.icons ?? []).map((icon) => icon.src);
   assert.ok(iconSrcs.includes('/brand/icon-192.png?v=614599a3'), 'the manifest does not list icon-192.png');
   assert.ok(iconSrcs.includes('/brand/icon-512.jpg?v=7a307278'), 'the manifest does not list icon-512.jpg');
