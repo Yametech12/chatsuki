@@ -103,7 +103,9 @@
    opaque header band. The focus top stays 12px: the ink ground
    reads on the paper header. */
 .ss .skip-link:focus { top: 12px; color: #fff; }
-.ss .wrap { max-width: 1120px; margin: 0 auto; padding: 0 clamp(24px, 4vw, 48px); }
+/* Owner order: the landing page spans the full screen width.
+   No centered rail, no outer margin, no side gutter. */
+.ss .wrap { width: 100%; max-width: none; margin: 0; padding: 0; }
 /* GT-275: section divider hairlines removed (owner's decorative-line
    ban). Sections separate by spacing and ground changes alone. */
 .ss section { padding: var(--section-pad) 0; }
@@ -496,7 +498,7 @@
 .ss .step h3 { margin-bottom: 12px; }
 /* Mission 12 improvement 16: the scroll-fill sentence between How
    and Demo. Fraunces 500 at the hero-sub size, centred, 680px max. */
-.ss .scroll-fill { max-width: 680px; margin: 0 auto; padding: 0 clamp(24px, 4vw, 48px); text-align: center; font-family: var(--font-display); font-weight: 500; font-size: 17px; line-height: 1.6; }
+.ss .scroll-fill { max-width: none; margin: 0 auto; padding: 0; text-align: center; font-family: var(--font-display); font-weight: 500; font-size: 17px; line-height: 1.6; }
 .ss #demo { background: var(--sand); }
 .ss .chat-frame {
     max-width: 680px; margin: var(--block-gap) 0 0;

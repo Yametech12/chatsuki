@@ -441,7 +441,7 @@ test('GT-342 L-07: the pinned prices, FAQ cost line, hero subcopy, and shortened
   assert.ok(subMatch, 'heroSub not found, the pattern is stale');
   assert.equal(
     subMatch[1],
-    'Chatsuki answers your customers on Messenger, books their table or order, and saves the lead to your dashboard. Your part takes about 15 minutes.',
+    'Chatsuki is built to answer your customers on Messenger, book their table or order, and save the lead to your dashboard. Your part takes about 15 minutes.',
     'the hero subcopy changed from the pinned L-01 trim',
   );
   assert.ok(
