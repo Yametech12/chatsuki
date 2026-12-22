@@ -92,22 +92,23 @@ let noIpCounter = 0;
 const PRUNE_THRESHOLD = 256;
 
 export function throttleEntryCountForTest(): number {
-  return hits.size + getHits.size;
+  return hits.size + getHits.size + bookingBusinessHits.size;
 }
 
 export function pruneThrottleForTest(now: number): void {
   pruneThrottleHits(hits, now);
   pruneThrottleHits(getHits, now);
+  pruneThrottleHits(bookingBusinessHits, now);
 }
 
-function checkThrottle(map: Map<string, number[]>, ip: string, now: number): boolean {
+function checkThrottle(map: Map<string, number[]>, ip: string, now: number, max: number = THROTTLE_MAX): boolean {
   if (map.size > PRUNE_THRESHOLD) {
     pruneThrottleHits(map, now);
   }
   const recent = (map.get(ip) ?? []).filter((t) => now - t < THROTTLE_WINDOW_MS);
   recent.push(now);
   map.set(ip, recent);
-  return recent.length > THROTTLE_MAX;
+  return recent.length > max;
 }
 
 function isThrottled(ip: string, now: number): boolean {
@@ -123,6 +124,8 @@ function isThrottled(ip: string, now: number): boolean {
   same IP, and chat traffic never blocks the page heading lookup.
 */
 const getHits = new Map<string, number[]>();
+const bookingBusinessHits = new Map<string, number[]>();
+const BOOKING_BUSINESS_MAX = 20;
 
 function isGetThrottled(ip: string, now: number): boolean {
   return checkThrottle(getHits, ip, now);
@@ -411,6 +414,19 @@ export async function createDeskBooking(
   }
   if (booking.notes) noteLines.push(booking.notes);
   try {
+    const since = new Date(Date.now() - 10 * 60_000).toISOString();
+    const dupeRes = await fetchWithTimeout(
+      `${base}/rest/v1/bookings?select=id,notes&business_id=eq.${encodeURIComponent(booking.businessId)}&customer_mobile=eq.${encodeURIComponent(booking.contact)}&service_name=eq.${encodeURIComponent(booking.service)}&created_at=gte.${encodeURIComponent(since)}&limit=5`,
+      { headers: { apikey: key, Authorization: `Bearer ${key}` } },
+      SHEET_TIMEOUT_MS,
+      fetchFn,
+    );
+    if (dupeRes.ok) {
+      const rows = (await dupeRes.json()) as Array<{ notes?: unknown }> | null;
+      if (Array.isArray(rows) && rows.some((r) => typeof r.notes === 'string' && r.notes.includes(`Preferred: ${booking.preferred}`))) {
+        return true;
+      }
+    }
     const res = await fetchWithTimeout(
       `${base}/rest/v1/bookings`,
       {
@@ -633,6 +649,13 @@ export function createDeskHandler(deps: DeskHandlerDeps = {}) {
       unchanged.
     */
     if (record.action === 'booking') {
+      if (
+        checkThrottle(bookingBusinessHits, identity.id, now(), BOOKING_BUSINESS_MAX) ||
+        (await checkDurableThrottle(env, fetchFn, 'desk-booking-business', identity.id, BOOKING_BUSINESS_MAX)) === true
+      ) {
+        res.status(429).json({ error: 'rate_limited' });
+        return;
+      }
       const rawBooking = isPlainRecord(record.booking) ? record.booking : {};
       const name = readBookingField(rawBooking.name, 'name', true);
       if (!name.ok) {

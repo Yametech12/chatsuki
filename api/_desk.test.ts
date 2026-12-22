@@ -114,6 +114,7 @@ function makeFetch(
       };
     }
     if (url.includes('/rest/v1/bookings')) {
+      if (init?.method !== 'POST') return { ok: true, status: 200, json: async () => [] };
       bookingLog?.push({
         url,
         body: JSON.parse(init?.body ?? '{}') as Record<string, unknown>,
@@ -173,7 +174,7 @@ async function postDesk(
 ): Promise<MockRes> {
   const res = makeRes();
   await handler(
-    { method: 'POST', headers: { 'x-forwarded-for': ip }, body },
+    { method: 'POST', headers: { 'x-vercel-forwarded-for': ip }, body },
     res,
   );
   return res;
@@ -360,7 +361,7 @@ describe('guard parity with the widget handler', () => {
     await handler(
       {
         method: 'PUT',
-        headers: { 'x-forwarded-for': '10.0.2.1' },
+        headers: { 'x-vercel-forwarded-for': '10.0.2.1' },
         body: {
           business: BUSINESS_A,
           messages: [{ role: 'user', text: 'Hi' }],
@@ -505,7 +506,7 @@ describe('GT-290 B1: GET name lookup throttle', () => {
       await handler(
         {
           method: 'GET',
-          headers: { 'x-forwarded-for': '10.0.9.1' },
+          headers: { 'x-vercel-forwarded-for': '10.0.9.1' },
           query: { business: BUSINESS_A },
         },
         res,
@@ -528,7 +529,7 @@ describe('GT-290 B1: GET name lookup throttle', () => {
       await handler(
         {
           method: 'GET',
-          headers: { 'x-forwarded-for': '10.0.9.2' },
+          headers: { 'x-vercel-forwarded-for': '10.0.9.2' },
           query: { business: BUSINESS_A },
         },
         res,
@@ -566,7 +567,7 @@ describe('GT-291: desk booking capture', () => {
   ): Promise<MockRes> {
     const res = makeRes();
     await handler(
-      { method: 'POST', headers: { 'x-forwarded-for': ip }, body },
+      { method: 'POST', headers: { 'x-vercel-forwarded-for': ip }, body },
       res,
     );
     return res;
@@ -749,7 +750,7 @@ describe('GT-291: durable rate limiter (011_rate_limits.sql), fail open', () => 
     await handler(
       {
         method: 'GET',
-        headers: { 'x-forwarded-for': '10.9.0.2' },
+        headers: { 'x-vercel-forwarded-for': '10.9.0.2' },
         query: { business: BUSINESS_A },
       },
       res,
@@ -775,7 +776,7 @@ describe('GT-291: durable rate limiter (011_rate_limits.sql), fail open', () => 
     await handler(
       {
         method: 'GET',
-        headers: { 'x-forwarded-for': '10.9.0.3' },
+        headers: { 'x-vercel-forwarded-for': '10.9.0.3' },
         query: { business: BUSINESS_A },
       },
       getRes,
@@ -896,7 +897,7 @@ describe('GT-292 Phase A: booking partySize', () => {
     await handler(
       {
         method: 'POST',
-        headers: { 'x-forwarded-for': ip },
+        headers: { 'x-vercel-forwarded-for': ip },
         body: { business: BUSINESS_A, action: 'booking', booking },
       },
       res,
@@ -1080,7 +1081,7 @@ describe('GT-303: desk scheduled_for from a parseable preferred schedule', () =>
     await handler(
       {
         method: 'POST',
-        headers: { 'x-forwarded-for': '10.0.40.1' },
+        headers: { 'x-vercel-forwarded-for': '10.0.40.1' },
         body: {
           business: BUSINESS_A,
           action: 'booking',
@@ -1117,7 +1118,7 @@ describe('GT-303: desk scheduled_for from a parseable preferred schedule', () =>
     await handler(
       {
         method: 'POST',
-        headers: { 'x-forwarded-for': '10.0.40.2' },
+        headers: { 'x-vercel-forwarded-for': '10.0.40.2' },
         body: {
           business: BUSINESS_A,
           action: 'booking',
@@ -1140,7 +1141,7 @@ describe('GT-303: desk scheduled_for from a parseable preferred schedule', () =>
     );
   });
 
-  it('x-vercel-forwarded-for wins over x-forwarded-for for desk throttling', async () => {
+  it('spoofable x-forwarded-for is ignored for desk throttling', async () => {
     const handler = makeHandler([]);
     let last: MockRes | undefined;
     for (let i = 0; i < 11; i += 1) {
@@ -1163,10 +1164,8 @@ describe('GT-303: desk scheduled_for from a parseable preferred schedule', () =>
       last = res;
     }
     assert.equal(last?.code, 429);
-    const forwardedOnly = await postDesk(handler, '10.0.40.11', {
-      business: BUSINESS_A,
-      messages: [{ role: 'user', text: 'Still here' }],
-    });
+    const forwardedOnly = makeRes();
+    await handler({ method: 'POST', headers: { 'x-forwarded-for': '10.0.40.11' }, body: { business: BUSINESS_A, messages: [{ role: 'user', text: 'Still here' }] } }, forwardedOnly);
     assert.equal(forwardedOnly.code, 200);
   });
 });

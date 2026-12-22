@@ -225,7 +225,7 @@ describe('GT-257 Phase 1: upstream deadlines', () => {
     await handler(
       {
         method: 'POST',
-        headers: { 'x-forwarded-for': '203.0.113.57' },
+        headers: { 'x-vercel-forwarded-for': '203.0.113.57' },
         body: { messages: [{ role: 'user', text: 'How do I cancel?' }], lang: 'en' },
       },
       res,
@@ -295,7 +295,7 @@ describe('GT-257 Phase 1: the same hard questions on the Gemini path (mocked ups
       await handler(
         {
           method: 'POST',
-          headers: { 'x-forwarded-for': '203.0.113.99' },
+          headers: { 'x-vercel-forwarded-for': '203.0.113.99' },
           body: { messages: [{ role: 'user', text: question }], lang: 'en' },
         },
         res,
@@ -441,7 +441,7 @@ describe('GT-294: website handler grounding regression (live incident 2026-12-02
     await handler(
       {
         method: 'POST',
-        headers: { 'x-forwarded-for': '203.0.113.77' },
+        headers: { 'x-vercel-forwarded-for': '203.0.113.77' },
         body: {
           messages: [{ role: 'user', text: 'What are your prices?' }],
           lang: 'en',
@@ -505,7 +505,7 @@ describe('GT-264: Tagalog mode is Taglish (owner order, Nov 30, 2026)', () => {
     await handler(
       {
         method: 'POST',
-        headers: { 'x-forwarded-for': '203.0.113.211' },
+        headers: { 'x-vercel-forwarded-for': '203.0.113.211' },
         body: { messages: [{ role: 'user', text: 'Magkano po?' }], lang: 'tl' },
       },
       res,
@@ -525,7 +525,7 @@ describe('GT-264: Tagalog mode is Taglish (owner order, Nov 30, 2026)', () => {
     await handler(
       {
         method: 'POST',
-        headers: { 'x-forwarded-for': '203.0.113.212' },
+        headers: { 'x-vercel-forwarded-for': '203.0.113.212' },
         body: { messages: [{ role: 'user', text: 'How much?' }], lang: 'en' },
       },
       res,
@@ -547,7 +547,7 @@ describe('GT-264: Tagalog mode is Taglish (owner order, Nov 30, 2026)', () => {
       await handler(
         {
           method: 'POST',
-          headers: { 'x-forwarded-for': '203.0.113.213' },
+          headers: { 'x-vercel-forwarded-for': '203.0.113.213' },
           body: { messages: [{ role: 'user', text: `Ping ${i}` }], lang: 'tl' },
         },
         res,
@@ -605,7 +605,7 @@ describe('GT-290 B1: chat guard parity (caps, history, method, throttle shape)',
     await handler(
       {
         method: 'POST',
-        headers: { 'x-forwarded-for': '203.0.113.301' },
+        headers: { 'x-vercel-forwarded-for': '203.0.113.301' },
         body: { messages: [{ role: 'user', text: 'x'.repeat(600) }], lang: 'en' },
       },
       res,
@@ -641,7 +641,7 @@ describe('GT-290 B1: chat guard parity (caps, history, method, throttle shape)',
     await handler(
       {
         method: 'POST',
-        headers: { 'x-forwarded-for': '203.0.113.302' },
+        headers: { 'x-vercel-forwarded-for': '203.0.113.302' },
         body: { messages, lang: 'en' },
       },
       res,
@@ -658,7 +658,7 @@ describe('GT-290 B1: chat guard parity (caps, history, method, throttle shape)',
     await handler(
       {
         method: 'PUT',
-        headers: { 'x-forwarded-for': '203.0.113.303' },
+        headers: { 'x-vercel-forwarded-for': '203.0.113.303' },
         body: { messages: [{ role: 'user', text: 'Hi' }], lang: 'en' },
       },
       put.res,
@@ -670,7 +670,7 @@ describe('GT-290 B1: chat guard parity (caps, history, method, throttle shape)',
     await handler(
       {
         method: 'POST',
-        headers: { 'x-forwarded-for': '203.0.113.304' },
+        headers: { 'x-vercel-forwarded-for': '203.0.113.304' },
         body: { messages: [], lang: 'en' },
       },
       empty.res,
@@ -688,7 +688,7 @@ describe('GT-290 B1: chat guard parity (caps, history, method, throttle shape)',
       await handler(
         {
           method: 'POST',
-          headers: { 'x-forwarded-for': '203.0.113.305' },
+          headers: { 'x-vercel-forwarded-for': '203.0.113.305' },
           body: { messages: [{ role: 'user', text: `Ping ${i}` }], lang: 'en' },
         },
         res,
@@ -734,7 +734,7 @@ describe('GT-290 B1: throttle map pruning', () => {
       await handler(
         {
           method: 'POST',
-          headers: { 'x-forwarded-for': ip },
+          headers: { 'x-vercel-forwarded-for': ip },
           body: { messages: [{ role: 'user', text: 'Hi' }], lang: 'en' },
         },
         res,
@@ -751,7 +751,7 @@ describe('GT-290 B1: throttle map pruning', () => {
     await handler(
       {
         method: 'POST',
-        headers: { 'x-forwarded-for': '198.51.100.201' },
+        headers: { 'x-vercel-forwarded-for': '198.51.100.201' },
         body: { messages: [{ role: 'user', text: 'Hi again' }], lang: 'en' },
       },
       res,
@@ -869,7 +869,7 @@ describe('GT-291: durable rate limiter (011_rate_limits.sql), fail open', () => 
     await handler(
       {
         method: 'POST',
-        headers: { 'x-forwarded-for': '203.0.113.401' },
+        headers: { 'x-vercel-forwarded-for': '203.0.113.401' },
         body: { messages: [{ role: 'user', text: 'Hi' }], lang: 'en' },
       },
       res,
@@ -902,7 +902,7 @@ describe('GT-291: durable rate limiter (011_rate_limits.sql), fail open', () => 
     await handler(
       {
         method: 'POST',
-        headers: { 'x-forwarded-for': '203.0.113.402' },
+        headers: { 'x-vercel-forwarded-for': '203.0.113.402' },
         body: { messages: [{ role: 'user', text: 'Hi' }], lang: 'en' },
       },
       res,
@@ -950,7 +950,7 @@ describe('GT-292 Phase A: strict payload validation on /api/chat', () => {
   ) {
     const { box, res } = makeResBox();
     await handler(
-      { method: 'POST', headers: { 'x-forwarded-for': ip }, body },
+      { method: 'POST', headers: { 'x-vercel-forwarded-for': ip }, body },
       res,
     );
     return box;
@@ -1144,34 +1144,14 @@ describe('GT-303: trusted IP extraction and model default', () => {
     }),
   });
 
-  it('extractClientIp prefers x-vercel-forwarded-for, then x-real-ip, then x-forwarded-for', () => {
-    assert.equal(
-      extractClientIp({
-        'x-vercel-forwarded-for': '198.51.100.1, 10.0.0.1',
-        'x-real-ip': '198.51.100.2',
-        'x-forwarded-for': '198.51.100.3',
-      }),
-      '198.51.100.1',
-    );
-    assert.equal(
-      extractClientIp({
-        'x-real-ip': ' 198.51.100.2 ',
-        'x-forwarded-for': '198.51.100.3',
-      }),
-      '198.51.100.2',
-    );
-    assert.equal(
-      extractClientIp({ 'x-forwarded-for': '198.51.100.3, 10.0.0.9' }),
-      '198.51.100.3',
-    );
-    assert.equal(
-      extractClientIp({ 'x-vercel-forwarded-for': ' , ', 'x-forwarded-for': '' }),
-      null,
-    );
+  it('extractClientIp trusts only x-vercel-forwarded-for', () => {
+    assert.equal(extractClientIp({ 'x-vercel-forwarded-for': '198.51.100.1, 10.0.0.1', 'x-real-ip': '198.51.100.2', 'x-forwarded-for': '198.51.100.3' }), '198.51.100.1');
+    assert.equal(extractClientIp({ 'x-real-ip': '198.51.100.2', 'x-forwarded-for': '198.51.100.3' }), null);
+    assert.equal(extractClientIp({ 'x-vercel-forwarded-for': ' , ' }), null);
     assert.equal(extractClientIp({}), null);
   });
 
-  it('x-vercel-forwarded-for wins over x-forwarded-for for throttling', async () => {
+  it('spoofable x-forwarded-for is ignored for throttling', async () => {
     const handler = createChatHandler({
       fetchFn: okFetch as never,
       env: { GEMINI_API_KEY: 'test-key' },

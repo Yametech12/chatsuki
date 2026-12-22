@@ -355,7 +355,11 @@ async function listOrders(
     deps.fetchFn,
     `orders?select=id,created_at,contact_name,mobile,business_name,business_type,plan,plan_price,deposit_due,status,source&business_id=eq.${encodeURIComponent(ctx.businessId)}&order=created_at.desc&limit=${limit}`,
   );
-  if (!rows) return upstreamUnavailable();
+  if (!rows) {
+    const probe = await restGetRows(deps.env, deps.fetchFn, 'orders?select=id&limit=1');
+    if (probe) return { status: 200, body: { orders: [], note: 'orders.business_id is not available yet, so no scoped orders can be returned.' } };
+    return upstreamUnavailable();
+  }
   return { status: 200, body: { orders: rows } };
 }
 
@@ -369,7 +373,11 @@ async function listLeads(
     deps.fetchFn,
     `leads?select=id,created_at,name,mobile,business_type,schedule,language,source,status&business_id=eq.${encodeURIComponent(ctx.businessId)}&order=created_at.desc&limit=${limit}`,
   );
-  if (!rows) return upstreamUnavailable();
+  if (!rows) {
+    const probe = await restGetRows(deps.env, deps.fetchFn, 'leads?select=id&limit=1');
+    if (probe) return { status: 200, body: { leads: [], note: 'leads.business_id is not available yet, so no scoped leads can be returned.' } };
+    return upstreamUnavailable();
+  }
   return { status: 200, body: { leads: rows } };
 }
 
