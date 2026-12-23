@@ -1229,7 +1229,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
               );
             })}
             {sending && (
-              <div className="mt-3.5 flex justify-start" aria-hidden="true">
+              <div className="mt-3.5 flex justify-start" role="status" aria-label="Chatsuki is typing">
                 <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-line bg-canvas px-4 py-3">
                   <span className="typing-dot" />
                   <span className="typing-dot" style={{ animationDelay: '150ms' }} />

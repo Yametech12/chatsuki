@@ -71,43 +71,28 @@ const vercel = JSON.parse(readRepoFile('vercel.json')) as {
 
 const rewrites = vercel.rewrites ?? [];
 
-test('GT-332: the only rewrite to the SPA entry is the named-parameter lookahead fallback, last in the array', () => {
+test('Cycle 1 Phase B: no SPA catch-all, unknown paths fall through to true 404, /login rewrites to SPA entry', () => {
   const spaRules = rewrites.filter((rule) => rule.destination === '/index.html');
-  assert.equal(spaRules.length, 1, 'exactly one rewrite must send paths to the SPA entry');
-  assert.equal(
-    rewrites[rewrites.length - 1]?.destination,
-    '/index.html',
-    'the SPA fallback rewrite must be last so the specific rewrites win',
+  assert.deepEqual(
+    spaRules.map((rule) => rule.source),
+    ['/login'],
+    'only /login may rewrite to the SPA entry; a catch-all would restore the soft 404',
   );
-  const source = spaRules[0]?.source ?? '';
-  assert.equal(
-    source,
-    '/:path((?!api/).*)',
-    'the fallback must be the documented named-parameter lookahead excluding /api: the bare-group lookahead was rejected by Vercel with 400 invalid_rewrite, and the catch-all /(.*) that replaced it swallowed the dynamic /api/agent route live',
-  );
-  /* The /api exclusion lives in the pattern, not in a regex this
-     test can exercise: the source contains the path-to-regexp
-     parameter :path, so it is asserted as an exact string above.
-     Whether Vercel honors the exclusion is verified live after
-     deploy (fetch a real /api route and confirm JSON, not the SPA
-     shell). Real files are served before rewrites by Vercel's
-     filesystem check, and the specific rewrites before the fallback
-     win by first-match order. */
-  const before = rewrites.slice(0, -1).map((rule) => rule.destination);
-  assert.ok(before.includes('/desk.html'), 'the desk rewrites must sit before the fallback');
-  assert.ok(before.includes('/developers.html'), 'the developers rewrite must sit before the fallback');
-  assert.ok(before.includes('/privacy.html'), 'the privacy rewrite must sit before the fallback');
-  assert.ok(before.includes('/terms.html'), 'the terms rewrite must sit before the fallback');
+  const destinations = rewrites.map((rule) => rule.destination);
+  assert.ok(destinations.includes('/desk.html'), 'the desk rewrites must stay');
+  assert.ok(destinations.includes('/developers.html'), 'the developers rewrite must stay');
+  assert.ok(destinations.includes('/privacy.html'), 'the privacy rewrite must stay');
+  assert.ok(destinations.includes('/terms.html'), 'the terms rewrite must stay');
 });
 
-test('GT-320: the only rewrites are the desk, developers, privacy, and terms routes, and the GT-332 SPA fallback', () => {
+test('Cycle 1 Phase B: the only rewrites are desk, developers, privacy, terms, and login', () => {
   assert.deepEqual(
     rewrites.map((rule) => `${rule.source} -> ${rule.destination}`).sort(),
     [
-      '/:path((?!api/).*) -> /index.html',
       '/desk -> /desk.html',
       '/desk/:id -> /desk.html',
       '/developers -> /developers.html',
+      '/login -> /index.html',
       '/privacy -> /privacy.html',
       '/terms -> /terms.html',
     ],
@@ -187,10 +172,10 @@ test('GT-328: the landing footer and the client dashboard both link to the devel
   );
 });
 
-test('GT-320: the app still knows only the root as a page path (login and dashboard are state views)', () => {
+test('Cycle 1 Phase B: known page paths are root and /login (dashboard stays a state view)', () => {
   const app = readRepoFile('src/App.tsx');
   assert.ok(
-    app.includes("const KNOWN_PATHS = new Set(['/', '/index.html']);"),
+    app.includes("const KNOWN_PATHS = new Set(['/', '/index.html', '/login']);"),
     'if real path-based client routes are ever added, this pin and vercel.json must be revisited together',
   );
 });
@@ -211,4 +196,33 @@ test('GT-335 F-03: a cold-load deep link scrolls to its section on mount', () =>
     app.includes("id.includes('=') || id.includes('&')"),
     'the hash scroll does not guard against OAuth error hashes',
   );
+});
+
+test('Cycle 1 Phase B: honesty sweep, no speed claim in bot sheet or desk meta', () => {
+  assert.equal(readRepoFile('api/chat.ts').includes('in seconds'), false);
+  assert.equal(readRepoFile('public/desk.html').includes('answered right away'), false);
+});
+
+test('Cycle 1 Phase B: generic /desk out of sitemap, /desk and /login noindex headers', () => {
+  assert.equal(readRepoFile('public/sitemap.xml').includes('/desk</loc>'), false);
+  for (const source of ['/desk', '/login']) {
+    const rule = (vercel.headers ?? []).find((r) => r.source === source);
+    assert.ok(rule, `${source} must carry a headers block`);
+    assert.ok(
+      rule.headers.some((h) => h.key === 'X-Robots-Tag' && h.value === 'noindex'),
+      `${source} must be noindex`,
+    );
+  }
+});
+
+test('Cycle 1 Phase B: 404 recovery links, twitter tags reuse og, typing status announced', () => {
+  const notFound = readRepoFile('public/404.html');
+  for (const href of ['href="/#pricing"', 'href="/#faq"', 'mailto:epimetheus.support@gmail.com']) {
+    assert.ok(notFound.includes(href), `404 page must link ${href}`);
+  }
+  const index = readRepoFile('index.html');
+  assert.ok(index.includes('name="twitter:title"'), 'twitter title present');
+  assert.ok(index.includes('name="twitter:description"'), 'twitter description present');
+  const widget = readRepoFile('src/components/ChatWidget.tsx');
+  assert.ok(widget.includes('role="status" aria-label="Chatsuki is typing"'), 'typing status announced');
 });

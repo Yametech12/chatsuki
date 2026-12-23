@@ -114,10 +114,10 @@ function readOAuthErrorNotice(): 'expired' | 'cancelled' | 'failed' | null {
 type AppView = 'landing' | 'login' | 'dashboard';
 
 /*
-  GT-272: branded 404. vercel.json now rewrites unknown paths to the
-  SPA entry (the fallback /:path((?!api/).*), last in the array), so
-  a direct visit to a path that is not a known view renders the
-  branded not-found view below instead of Vercel's platform page.
+  GT-272: branded 404 view, kept for in-app and local use. Cycle 1
+  Phase B removed the SPA catch-all rewrite, so on Vercel an unknown
+  path now falls through to public/404.html with a true 404 status.
+  /login rewrites to the SPA entry and opens the login view below.
   The specific rewrites (/desk, /developers, /privacy, /terms) win
   by first-match order, and real files are served before rewrites
   by Vercel's filesystem check. The /api prefix is excluded in the
@@ -128,7 +128,7 @@ type AppView = 'landing' | 'login' | 'dashboard';
   (400 invalid_rewrite). The app's own views all live at the root;
   login and dashboard are state, not paths.
 */
-const KNOWN_PATHS = new Set(['/', '/index.html']);
+const KNOWN_PATHS = new Set(['/', '/index.html', '/login']);
 
 function isUnknownPath(): boolean {
   if (typeof window === 'undefined') return false;
@@ -170,7 +170,11 @@ function sessionGateOpen(): boolean {
 }
 
 export default function App() {
-  const [view, setView] = useState<AppView>('landing');
+  const [view, setView] = useState<AppView>(() =>
+    typeof window !== 'undefined' && window.location.pathname === '/login'
+      ? 'login'
+      : 'landing',
+  );
   const [language, setLanguage] = useState<SiteLanguage>(readInitialLanguage);
   /* GT-318: userEmail and businessName start empty. GT-258 seeded
      them from the dictionary's sample demo identity, which let the
@@ -214,6 +218,17 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = language === 'tl' ? 'tl' : 'en';
   }, [language]);
+
+  /* Cycle 1 Phase B: /login is a real path that opens the login
+     view. It carries a distinct document title; the noindex header
+     for /login lives in vercel.json. Other views restore the home
+     title from index.html. */
+  useEffect(() => {
+    document.title =
+      view === 'login'
+        ? 'Log in · Chatsuki'
+        : 'Chatsuki | Counter Ticket Front Desk for Philippine Local Businesses';
+  }, [view]);
 
   /* GT-335 F-03: cold-load deep links land on their section. The
      browser cannot scroll to a hash target before React renders it
@@ -445,6 +460,23 @@ export default function App() {
             >
               {copy.notFound.homeLabel}
             </a>
+            <nav
+              aria-label="Recovery"
+              className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-1"
+            >
+              <a href="/#pricing" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-ink">
+                Pricing
+              </a>
+              <a href="/#faq" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-ink">
+                FAQ
+              </a>
+              <a
+                href="mailto:epimetheus.support@gmail.com"
+                className="inline-flex min-h-[44px] items-center text-sm font-semibold text-ink"
+              >
+                epimetheus.support@gmail.com
+              </a>
+            </nav>
           </div>
         </main>
         {/* GT-277: the owner credit line is removed by owner order. */}
@@ -465,7 +497,12 @@ export default function App() {
         plan={loginPlan}
         notice={loginNotice}
         onLanguageChange={handleLanguageChange}
-        onBack={() => setView('landing')}
+        onBack={() => {
+          if (window.location.pathname === '/login') {
+            window.history.replaceState(null, '', '/');
+          }
+          setView('landing');
+        }}
         onSuccess={(email, bizName) => {
           setUserEmail(email);
           setBusinessName(bizName);
@@ -500,7 +537,12 @@ export default function App() {
           plan={loginPlan}
           notice={loginNotice}
           onLanguageChange={handleLanguageChange}
-          onBack={() => setView('landing')}
+          onBack={() => {
+          if (window.location.pathname === '/login') {
+            window.history.replaceState(null, '', '/');
+          }
+          setView('landing');
+        }}
           onSuccess={(email, bizName) => {
             setUserEmail(email);
             setBusinessName(bizName);

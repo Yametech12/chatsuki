@@ -224,38 +224,17 @@ test('GT-332: an unknown OAuth error value falls back to the generic notice, nev
   );
 });
 
-test('GT-332 (D1): the SPA fallback rewrite is last and excludes /api in the pattern', () => {
+test('Cycle 1 Phase B: no SPA catch-all (true 404), only /login rewrites to the SPA entry', () => {
   const vercel = JSON.parse(readRepoFile('vercel.json')) as {
     rewrites?: { source: string; destination: string }[];
   };
   const rewrites = vercel.rewrites ?? [];
-  const fallback = rewrites.filter((rule) => rule.destination === '/index.html');
-  assert.equal(fallback.length, 1, 'exactly one rewrite must send paths to the SPA entry');
-  assert.equal(
-    rewrites[rewrites.length - 1]?.destination,
-    '/index.html',
-    'the SPA fallback rewrite must be last so the specific rewrites win',
-  );
-  /* The fallback is the documented named-parameter lookahead
-     /:path((?!api/).*). A bare-group lookahead was rejected by
-     Vercel with 400 invalid_rewrite, and the documented SPA
-     catch-all /(.*) that replaced it swallowed the dynamic
-     /api/agent route live, because the dynamic route is not matched
-     by the filesystem check. The source contains the path-to-regexp
-     parameter :path, so it is asserted as an exact string below,
-     not exercised as a regex. The /api exclusion is verified live
-     after deploy (fetch a real /api route and confirm JSON, not the
-     SPA shell); the specific rewrites sit before the fallback and
-     win by first-match order, and real files are served before
-     rewrites. */
-  assert.equal(
-    fallback[0]?.source,
-    '/:path((?!api/).*)',
-    'the fallback source must be the documented named-parameter lookahead excluding /api',
-  );
-  const specific = rewrites.slice(0, -1).map((rule) => `${rule.source} -> ${rule.destination}`);
+  const spa = rewrites.filter((rule) => rule.destination === '/index.html');
+  assert.deepEqual(spa.map((rule) => rule.source), ['/login'],
+    'only /login may rewrite to the SPA entry; the GT-332 catch-all caused the soft 404 and is removed');
+  const specific = rewrites.map((rule) => `${rule.source} -> ${rule.destination}`);
   for (const entry of ['/desk -> /desk.html', '/desk/:id -> /desk.html', '/developers -> /developers.html', '/privacy -> /privacy.html', '/terms -> /terms.html']) {
-    assert.ok(specific.includes(entry), `${entry} must sit before the fallback`);
+    assert.ok(specific.includes(entry), `${entry} must stay`);
   }
 });
 
