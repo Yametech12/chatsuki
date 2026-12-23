@@ -133,7 +133,7 @@ export function DashboardPage({
 
   return (
     <div className="min-h-screen bg-canvas text-ink flex flex-col">
-      <header className="border-b border-line bg-surface/92 backdrop-blur-md">
+      <header className="border-b border-line bg-surface">
         <div className="mx-auto max-w-[1440px] px-3 min-[375px]:px-4 sm:px-6 py-3 flex flex-wrap min-[360px]:flex-nowrap items-center justify-between gap-2 sm:gap-3">
           <button
             type="button"
@@ -246,7 +246,7 @@ export function DashboardPage({
           onClick={cancelSignOut}
         >
           <div
-            className="w-full max-w-md rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_28px_72px_rgba(28,27,24,0.28)]"
+            className="w-full max-w-md rounded-xl border border-line bg-card p-6 sm:p-8 shadow-[0_28px_72px_rgba(28,27,24,0.28)]"
             onClick={(e) => e.stopPropagation()}
           >
             <h2 id="sign-out-confirm-title" className="font-serif text-2xl font-semibold text-ink">

@@ -307,7 +307,7 @@ test('GT-352 (fresh-eye follow-up): every scroll control above the open chat she
     'the landing must hand the close-sheet helper to the ticket hero',
   );
   assert.ok(
-    lamp.includes('<a className="btn btn-outline" href="#demo" onClick={closeChatSheet}>'),
+    lamp.includes('<a className="btn btn-outline" href="#counter-demo" onClick={closeChatSheet}>'),
     'the hero demo button must close the chat sheet before scrolling',
   );
   assert.ok(
@@ -392,8 +392,7 @@ test('GT-352 (A16, A17, improvements 10, 13, 14): honest hero, hours, types, and
     landing.includes("heroH1: 'Every customer question becomes a ticket you can act on.'"),
     'the H1 must name the ticket mechanism, not guarantee every message',
   );
-  assert.ok(landing.includes('<p className="demo-hours">{t.demoHours}</p>'), 'the demo hours line is missing');
-  assert.ok(landing.includes('<p className="demo-types">{t.demoTypes}</p>'), 'the business-types line is missing');
+  assert.ok(landing.includes('Kape Kalma is fictional.'), 'the demo must label the fictional cafe');
   /* GT-365: the start anchor moved into the lamp hero with the
      rest of the hero; same anchor, same close-sheet behavior. */
   const lamp = read('src/components/CounterTicketHero.tsx');
@@ -425,8 +424,7 @@ test('GT-352 (A-351-19): the breakpoint flips are staggered, not one cliff', () 
 test('Counter Ticket: the snapshot carries the ticket, the renumbering, and the new copy', () => {
   const html = read('index.html');
   assert.ok(!html.includes('The desk at work'), 'the snapshot must not carry the retired replay');
-  assert.ok(html.includes('03 · <span class="sec-label">One-time</span>'), 'the snapshot pricing must number 03');
-  assert.ok(html.includes('04 · <span class="sec-label">Questions</span>'), 'the snapshot FAQ must number 04');
+  assert.ok(!html.includes('class="secnum"'), 'numbered section costume must stay removed');
   /* GT-365: the lamp hero H1 replaced the old hero H1 in the
      snapshot; the old line survives only in the footer signoff. */
   assert.ok(

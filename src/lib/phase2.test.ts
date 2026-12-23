@@ -309,7 +309,7 @@ test('P2R4 and P2I4: Still Space strings drop dead keys and fix the demo CTA', (
     assert.ok(!landing.includes(dead), `${dead} is still in the strings record`);
   }
   assert.ok(
-    landing.includes("demoCta: 'See pricing and start'"),
+    landing.includes("demoCta: 'See pricing'"),
     'the demo CTA label is not the audited copy',
   );
 });

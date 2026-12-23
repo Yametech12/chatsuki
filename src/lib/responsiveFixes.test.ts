@@ -304,7 +304,7 @@ test('GT-335 F-04 and F-05: the eyebrow is one line at 390px and the Pilot tag i
     false,
     'the unsourced "Most popular" tag is back',
   );
-  assert.ok(landing.includes('Start here'), 'the "Start here" tag is missing');
+  assert.equal(landing.includes('Start here'), false, 'generic Start here badge must stay removed');
 });
 
 test('GT-335 F-07: the h1 clamp minimum is 3rem', () => {
@@ -347,11 +347,11 @@ test('GT-335 F-10: the static landing snapshot in index.html matches the React h
   for (const s of [
     'Every customer question becomes a ticket you can act on.',
     'Kape Kalma counter',
-    'Preview counter',
+    'Fictional shop',
     'Ticket #001',
-    'Note a table',
+    'Book a table',
     'Start the \u20b15,500 pilot',
-    'Pilot \u20b15,500 one-time, \u20b12,750 deposit, regular setup \u20b112,000. No monthly fee.',
+    '\u20b12,750 deposit, \u20b12,750 at the walkthrough. Regular setup \u20b112,000. No monthly fee.',
   ]) {
     assert.ok(lamp.includes(s), `CounterTicketHero no longer carries: ${s}`);
     assert.ok(html.includes(s), `the index.html snapshot hero does not carry: ${s}`);
@@ -362,7 +362,7 @@ test('GT-335 F-10: the static landing snapshot in index.html matches the React h
   const match = landing.match(/demoPlaceholder:\s*'((?:[^'\\]|\\.)*)'/);
   assert.ok(match, 'demoPlaceholder not found in StillSpaceLanding.tsx, the pattern is stale');
   assert.ok(html.includes(match[1]!.replace(/\\'/g, "'")), 'the snapshot does not carry demoPlaceholder');
-  assert.ok(html.includes('Start here'), 'the snapshot does not carry the "Start here" tag');
+  assert.equal(html.includes('Start here'), false, 'snapshot must not carry generic badge');
   /* No JS-added reveal state may survive in the snapshot: with
      JavaScript off nothing adds in-view, so a clipped heading
      would stay clipped forever. */
@@ -415,7 +415,7 @@ test('GT-342 L-07: the pinned prices, FAQ cost line, hero subcopy, and shortened
      component and in the snapshot. The retired hero subcopy must
      not linger in the snapshot hero. */
   const lamp = readRepoFile('src/components/CounterTicketHero.tsx');
-  for (const s of ['Pilot \u20b15,500 one-time, \u20b12,750 deposit, regular setup \u20b112,000. No monthly fee.']) {
+  for (const s of ['\u20b12,750 deposit, \u20b12,750 at the walkthrough. Regular setup \u20b112,000. No monthly fee.']) {
     assert.ok(lamp.includes(s), `CounterTicketHero lost the pinned price note: ${s}`);
     assert.ok(html.includes(s), `the snapshot hero lost the pinned price note: ${s}`);
   }

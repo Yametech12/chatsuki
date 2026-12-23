@@ -104,7 +104,7 @@ test('GT-335 F-01: index.html carries a noscript core message for JavaScript-off
   const html = readRepoFile('index.html');
   assert.ok(html.includes('<noscript>'), 'index.html has no noscript block');
   assert.ok(
-    html.includes('Chatsuki is a counter ticket front desk for Philippine local businesses.'),
+    html.includes('Chatsuki answers customer questions from your price sheet'),
     'the noscript block does not say what Chatsuki is',
   );
   assert.ok(html.includes('₱5,500'), 'the noscript block does not carry the pilot price');

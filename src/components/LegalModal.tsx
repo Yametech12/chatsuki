@@ -69,12 +69,12 @@ export function LegalModal({ doc, copy, onClose }: LegalModalProps) {
   return (
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-canvas/85 px-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-canvas/90 px-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="legal-modal-title"
     >
-      <div className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-3xl border border-line bg-card p-6 sm:p-8 text-muted shadow-[0_28px_72px_rgba(28,27,24,0.28)]">
+      <div className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-xl border border-line bg-card p-6 sm:p-8 text-muted shadow-[0_28px_72px_rgba(28,27,24,0.28)]">
         <div className="flex items-center justify-between gap-4 pb-4">
           <h2 id="legal-modal-title" className="text-2xl font-semibold text-ink">
             {isPrivacy ? copy.privacyTitle : copy.termsTitle}

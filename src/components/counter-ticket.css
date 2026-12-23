@@ -179,3 +179,29 @@
 }
 
 .ss .ct-hero-copy,.ss .ct-ticket{min-width:0}.ss .ct-lead,.ss .ct-price-note{overflow-wrap:break-word}
+
+/* Dec 23 anti-slop pass: ticket mechanism stays, generic card/pill costume goes. */
+.ss section[id], .ss .ct-ticket[id] { scroll-margin-top: 84px; }
+.ss .btn, .ss .toggle-btn.utility-pill, .ss .nav-toggles .nav-cta-btn { border-radius: 10px; }
+.ss .ct-ticket, .ss .chat-frame, .ss .card { border-radius: 12px; box-shadow: none; }
+.ss .card.featured { box-shadow: none; }
+.ss .card:hover { transform: none; box-shadow: none; }
+.ss .ct-chip, .ss .ct-slot, .ss .demo-example, .ss .hero-desk-tag { border-radius: 10px; }
+.ss .ct-msg, .ss .bubble { border-radius: 12px; }
+.ss .ct-askrow input, .ss .chat-composer input { border-radius: 10px; }
+.ss .steps { gap: 0; margin-top: 20px; }
+.ss .step { background: transparent; border: 0; border-radius: 0; padding: 18px 20px 18px 0; }
+.ss .step h3 { margin-bottom: 6px; }
+.ss .included-strip { margin-top: 24px; padding: 20px 0 4px; }
+.ss .included-strip h3 { margin-bottom: 10px; }
+.ss .included-strip ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 28px; padding-left: 20px; color: var(--muted); }
+.ss .after-start { background: transparent; border: 0; border-radius: 0; padding: 20px 0 0; }
+.ss .faq-list { gap: 0; margin-top: 16px; }
+.ss .faq-item { background: transparent; border: 0; border-radius: 0; padding: 8px 0; }
+.ss .foot-signoff { background: transparent; border: 0; border-radius: 0; padding: 24px 0 0; }
+.ss .lead-note { border-radius: 0 0 12px 12px; }
+@media (max-width: 640px) {
+  .ss .included-strip ul { grid-template-columns: 1fr; }
+  .ss .step { padding: 14px 0; }
+  .ss section { padding: 36px 0; }
+}

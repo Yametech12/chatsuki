@@ -85,18 +85,18 @@ test('GT-354 (item 2): Pilot and Regular cards carry a literal "What you get" he
     tsx.includes("whatYouGet: 'What you get',"),
     'the strings dictionary must carry the whatYouGet label',
   );
-  const labels = tsx.match(/<h4 className="price-list-label">\{t\.whatYouGet\}<\/h4>/g) ?? [];
-  assert.equal(labels.length, 2, `expected 2 What you get labels, found ${labels.length}`);
+  const labels = tsx.match(/<h3>\{t\.whatYouGet\}<\/h3>/g) ?? [];
+  assert.equal(labels.length, 1, `expected 1 shared What you get label, found ${labels.length}`);
   /* Each label sits directly above its list, and the list items
      themselves are unchanged: the same five pilotGet items on
      both cards, no sixth item. */
   const listBlocks = tsx.match(
-    /<h4 className="price-list-label">\{t\.whatYouGet\}<\/h4>\s*<ul className="price-list">/g,
+    /<h3>\{t\.whatYouGet\}<\/h3>\s*<ul>/g,
   ) ?? [];
-  assert.equal(listBlocks.length, 2, 'each label must sit directly above a price list');
+  assert.equal(listBlocks.length, 1, 'shared label must sit directly above the included list');
   for (const item of ['{t.pilotGet1}', '{t.pilotGet2}', '{t.pilotGet3}', '{t.pilotGet4}', '{t.pilotGet5}']) {
     const hits = tsx.match(new RegExp(`<li>${item.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</li>`, 'g')) ?? [];
-    assert.equal(hits.length, 2, `${item} must appear once per card, found ${hits.length}`);
+    assert.equal(hits.length, 1, `${item} must appear once in the shared list, found ${hits.length}`);
   }
   assert.ok(!tsx.includes('Agent API included'), 'the undecided Agent API claim must stay off the cards');
   const css = read('src/still-space.css');
@@ -108,10 +108,10 @@ test('GT-354 (item 2): Pilot and Regular cards carry a literal "What you get" he
 
 test('GT-354 (item 2): the snapshot carries the "What you get" headings', () => {
   const html = read('index.html');
-  const hits = html.match(/<h4 class="price-list-label">What you get<\/h4>/g) ?? [];
-  assert.equal(hits.length, 2, `snapshot must carry 2 What you get headings, found ${hits.length}`);
+  const hits = html.match(/<h3>What you get<\/h3>/g) ?? [];
+  assert.equal(hits.length, 1, `snapshot must carry 1 shared What you get heading, found ${hits.length}`);
   assert.ok(
-    html.includes('What you get</h4><ul class="price-list">'),
+    html.includes('What you get</h3><ul>'),
     'the snapshot heading must sit directly above a price list',
   );
 });

@@ -416,7 +416,7 @@ export default function App() {
   if (unknownPath) {
     return (
       <div className="min-h-screen bg-canvas text-ink flex flex-col animate-view-enter">
-        <header className="border-b border-line bg-surface/92 backdrop-blur-md">
+        <header className="border-b border-line bg-surface">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
             <a
               href="/"
@@ -436,7 +436,7 @@ export default function App() {
           </div>
         </header>
         <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-16">
-          <div className="w-full max-w-md rounded-3xl border border-line bg-card p-6 sm:p-8 text-center shadow-[0_28px_72px_-16px_rgba(28,27,24,0.26)]">
+          <div className="w-full max-w-md rounded-xl border border-line bg-card p-6 sm:p-8 text-center shadow-[0_28px_72px_-16px_rgba(28,27,24,0.26)]">
             <h1 className="text-3xl font-semibold text-ink">{copy.notFound.heading}</h1>
             <p className="mt-3 text-sm leading-relaxed text-muted">{copy.notFound.body}</p>
             <a

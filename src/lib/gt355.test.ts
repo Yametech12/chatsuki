@@ -304,8 +304,8 @@ test('GT-355: GT-354 header grid and What you get headings survive', () => {
     'the GT-354 header grid must survive this pass',
   );
   const tsx = read('src/components/StillSpaceLanding.tsx');
-  const labels = tsx.match(/<h4 className="price-list-label">\{t\.whatYouGet\}<\/h4>/g) ?? [];
-  assert.equal(labels.length, 2, `expected 2 What you get labels, found ${labels.length}`);
+  const labels = tsx.match(/<h3>\{t\.whatYouGet\}<\/h3>/g) ?? [];
+  assert.equal(labels.length, 1, `expected 1 shared What you get label, found ${labels.length}`);
 });
 
 test('GT-355: prices unchanged, no new policy wording, no em dashes', () => {

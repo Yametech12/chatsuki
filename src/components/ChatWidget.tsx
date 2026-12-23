@@ -1169,7 +1169,7 @@ export function ChatWidget({ copy, language, onStartPilot }: ChatWidgetProps) {
           tabIndex={-1}
           onKeyDown={onPanelKeyDown}
           style={panelInlineStyle}
-          className="chat-panel bubble-in border-gradient-hairline border-gradient-hairline-surface fixed z-50 inset-x-0 bottom-3 flex h-[min(560px,78dvh)] flex-col overflow-hidden rounded-3xl max-sm:rounded-b-none bg-surface shadow-modal max-sm:pb-[env(safe-area-inset-bottom)] sm:left-5 sm:right-auto sm:bottom-24 sm:h-[560px] sm:max-h-[78dvh] sm:w-[380px] xl:left-auto xl:right-5"
+          className="chat-panel bubble-in border border-line fixed z-50 inset-x-0 bottom-3 flex h-[min(560px,78dvh)] flex-col overflow-hidden rounded-xl max-sm:rounded-b-none bg-surface shadow-modal max-sm:pb-[env(safe-area-inset-bottom)] sm:left-5 sm:right-auto sm:bottom-24 sm:h-[560px] sm:max-h-[78dvh] sm:w-[380px] xl:left-auto xl:right-5"
         >
           <header className="flex items-center gap-3 border-b border-line px-4 py-3 shadow-[inset_0_1px_0_rgba(248,249,253,0.06)]">
             <span className="relative inline-flex h-11 w-11 shrink-0">

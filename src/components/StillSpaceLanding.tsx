@@ -48,32 +48,32 @@ import './counter-ticket.css';
 
 const strings: Record<'en', Record<string, string>> = {
   en: {
-    navHow: 'How it works', navDemo: 'Demo', navPricing: 'Pricing', navFaq: 'Questions', navCta: 'See the demo',
+    navHow: 'How it works', navDemo: 'Demo', navPricing: 'Pricing', navFaq: 'Questions', navCta: 'Try ticket',
     heroStatement: 'For shops on Messenger.',
     heroEyebrow: 'Counter ticket front desk',
     heroGloss: 'Answers your customers, books the table, saves the lead.',
     heroNoteA: 'Pilot:', heroNoteB: 'one-time. No monthly fee.',
     heroCite: 'Your part: send your price list and business hours, then sign in with your own accounts.',
     secLabel1: 'Ticket states', secLabel2: 'Demo', secLabel3: 'One-time', secLabel4: 'Questions',
-    footSignoff: 'Your next ticket: start with the pilot.',
+    footSignoff: 'Start with one counter. Add your sheet at the walkthrough.',
     footStart: `Start the ${formatPeso(PILOT_PRICE_PHP)} pilot`,
     footStartPilot: 'Start the pilot',
     footProduct: 'Product', footDevelopers: 'Developers', footLegal: 'Legal',
     footSupport: 'Support', footFaq: 'FAQ', footEmail: SUPPORT_EMAIL,
-    footBrand: 'A counter ticket front desk for Philippine local businesses. Built to answer on your page, set up together in your walkthrough.',
+    footBrand: 'Customer questions in. Answered tickets and booking leads out.',
     heroH1: 'Every customer question becomes a ticket you can act on.',
-    heroSub: 'Chatsuki is built to answer on your Facebook Page from your own price sheet, collect booking details, and save the lead to your dashboard. We set it up together in your walkthrough.',
+    heroSub: 'Chatsuki answers from your price sheet, collects the booking, and puts the lead in your dashboard. If the answer is not on your sheet, it passes the question to you.',
     heroCta1: 'See the demo', heroCta2: 'See pricing',
     heroStart: `Start with the ${formatPeso(PILOT_PRICE_PHP)} pilot`,
-    demoCta: 'See pricing and start',
+    demoCta: 'See pricing',
     howHead: 'How a ticket moves',
-    howSub: 'Every inquiry becomes a numbered ticket. If a question is outside your sheet, the ticket stamps Passed to owner instead of inventing an answer.',
-    step1Title: 'Asked', step1b: 'A customer question opens a ticket, on Messenger after your Page is set up with you at the live walkthrough.',
-    step2Title: 'Answered', step2b: 'Hours, prices, and bookings from your own sheet, in English or Taglish. Nothing invented.',
-    step2cTitle: 'Lead captured', step2cb: "The ticket collects the customer's name, mobile number, party size, and preferred schedule.",
-    step3Title: 'Owner notified', step3b: 'The lead stub lands in your dashboard, ready for same-day follow-up.',
-    demoHead: 'See a ticket at the counter',
-    demoSub: 'This preview uses our fictional demo café, Kape Kalma. Type your own question below and the desk answers about Chatsuki, or tap one the sheet cannot answer and watch it stamp Passed to owner.',
+    howSub: 'The ticket only moves when there is something for you to do: follow up the lead, or answer a Passed to owner question.',
+    step1Title: 'Asked', step1b: 'A customer asks about hours, prices, or a booking.',
+    step2Title: 'Answered', step2b: 'Chatsuki replies from your sheet in English or Taglish. It does not invent prices.',
+    step2cTitle: 'Lead captured', step2cb: 'Name, mobile number, party size, and preferred schedule go on the ticket.',
+    step3Title: 'Owner notified', step3b: 'You get the lead stub in your dashboard for follow-up.',
+    demoHead: 'A booking, start to lead stub',
+    demoSub: 'Kape Kalma is fictional. Typed questions: the desk answers about Chatsuki. Try one its sheet cannot answer.',
     demoHours: 'Kape Kalma opens at 8 in the morning and closes at 9 in the evening.',
     demoTypes: 'The same desk answers for salons, clinics, and pickleball courts, not only cafés.',
     demoPlaceholder: 'Try: pilot price, how it works...',
@@ -91,7 +91,7 @@ const strings: Record<'en', Record<string, string>> = {
     leadNote: 'Lead stub: Ana Santos, table for two, tomorrow 6pm.',
     privacyLine: 'Names, contact details, and booking details are saved to the business dashboard for follow-up.',
     pricingHead: 'Pricing',
-    pricingSub: 'Pay once. No monthly fee. Pick where to start.',
+    pricingSub: 'One setup fee. No monthly fee.',
     pricingDefine: 'Two ticket stubs. The pilot split is printed on its tear line: the deposit is the first half of the pilot, not a separate plan.',
     pricingSigninNote: 'Every button above opens sign-in. No payment is taken on this page.',
     afterStartHead: 'After you start',
@@ -115,10 +115,10 @@ const strings: Record<'en', Record<string, string>> = {
     storyDeposit: 'For a business that wants its pilot slot held while it gathers its price list.',
     storyRegular: 'For a business that wants the standard setup, paid once in full.',
     priceCta1: 'Sign in to start the pilot', priceCta3: 'Sign in for regular setup',
-    faqHead: 'Frequently asked questions',
-    faqSub: 'Short answers on what Chatsuki is, what it costs, and how to start.',
+    faqHead: 'Questions owners ask',
+    faqSub: 'Cost, setup, and what happens after you sign in.',
     faqQ1: 'What is Chatsuki?',
-    faqA1: 'Chatsuki is a counter ticket front desk for Philippine local businesses. It is built to answer on your Facebook Page from your own price sheet and collect booking leads. We set it up together in your walkthrough.',
+    faqA1: 'Chatsuki answers customer questions from your price sheet, collects booking details, and saves each lead as a ticket in your dashboard. Questions outside your sheet are passed to you.',
     faqQ2: 'How much does it cost?',
     faqA2: `The Pilot is ${formatPeso(PILOT_PRICE_PHP)} one-time: ${formatPeso(PILOT_DEPOSIT_PHP)} deposit, then ${formatPeso(PILOT_BALANCE_PHP)} at the live walkthrough. The Regular setup is ${formatPeso(REGULAR_PRICE_PHP)} one-time. No monthly fees.`,
     faqQ3: 'How do I start?',
@@ -560,7 +560,7 @@ export function StillSpaceLanding({
                 open chat sheet. */}
             <a
               className="btn btn-solid nav-cta-btn"
-              href="#demo"
+              href="#counter-demo"
               onClick={() => {
                 setMenuOpen(false);
                 closeChatSheet();
@@ -604,29 +604,22 @@ export function StillSpaceLanding({
 
         <section id="how" aria-labelledby="how-title">
           <div className="wrap">
-            <p className="secnum">
-              01 · <span className="sec-label">{t.secLabel1}</span>
-            </p>
             <h2 id="how-title">{t.howHead}</h2>
             <p className="sec-sub">{t.howSub}</p>
             <div className="steps">
               <div className="step">
-                <p className="num">01</p>
                 <h3>{t.step1Title}</h3>
                 <p>{t.step1b}</p>
               </div>
               <div className="step">
-                <p className="num">02</p>
                 <h3>{t.step2Title}</h3>
                 <p>{t.step2b}</p>
               </div>
               <div className="step">
-                <p className="num">03</p>
                 <h3>{t.step2cTitle}</h3>
                 <p>{t.step2cb}</p>
               </div>
               <div className="step">
-                <p className="num">04</p>
                 <h3>{t.step3Title}</h3>
                 <p>{t.step3b}</p>
               </div>
@@ -636,19 +629,8 @@ export function StillSpaceLanding({
 
         <section id="demo" aria-labelledby="demo-title">
           <div className="wrap">
-            <p className="secnum">
-              02 · <span className="sec-label">{t.secLabel2}</span>
-            </p>
             <h2 id="demo-title">{t.demoHead}</h2>
             <p className="sec-sub">{t.demoSub}</p>
-            {/* GT-352 (improvement 14): Kape Kalma's hours as a
-                line under the demo head, grounded in bubble 2. */}
-            <p className="demo-hours">{t.demoHours}</p>
-            {/* GT-352 (A16): the same desk is not café-only. The
-                business types are the ones siteBot already lists
-                (salons, clinics, pickleball); no new example
-                exchange is invented here. */}
-            <p className="demo-types">{t.demoTypes}</p>
             {/* GT-335 F-08: the demo answer is announced. The demo
                 exchanges land inside this frame, so aria-live polite
                 on the frame announces a submitted answer when it
@@ -769,16 +751,11 @@ export function StillSpaceLanding({
 
         <section id="pricing" aria-labelledby="pricing-title">
           <div className="wrap">
-            <p className="secnum">
-              03 · <span className="sec-label">{t.secLabel3}</span>
-            </p>
             <h2 id="pricing-title">{t.pricingHead}</h2>
             <p className="sec-sub">{t.pricingSub}</p>
-            <p className="pricing-define">{t.pricingDefine}</p>
             <div className="cards">
               <div className="card featured">
                 <h3>Pilot</h3>
-                <span className="hero-desk-tag">Start here</span>
                 <p className="price-figure">{formatPeso(PILOT_PRICE_PHP)}</p>
                 <p className="price-kind">one-time</p>
                 {/* GT-352 (improvement 6): the split on the Pilot
@@ -793,16 +770,7 @@ export function StillSpaceLanding({
                   <strong>{t.depositSum}</strong>
                 </div>
                 <p className="ct-no-monthly">No monthly fees</p>
-                <p>{t.storyPilot}</p>
-                <p>{t.priceDesc1}</p>
-                <h4 className="price-list-label">{t.whatYouGet}</h4>
-                <ul className="price-list">
-                  <li>{t.pilotGet1}</li>
-                  <li>{t.pilotGet2}</li>
-                  <li>{t.pilotGet3}</li>
-                  <li>{t.pilotGet4}</li>
-                  <li>{t.pilotGet5}</li>
-                </ul>
+                <p>First setup, split into deposit and walkthrough balance.</p>
                 <button className="btn btn-solid" type="button" onClick={() => onStartPilot('pilot')}>
                   {t.priceCta1}
                 </button>
@@ -811,7 +779,7 @@ export function StillSpaceLanding({
                 <h3>Regular setup</h3>
                 <p className="price-figure">{formatPeso(REGULAR_PRICE_PHP)}</p>
                 <p className="price-kind">one-time</p>
-                <p>{t.storyRegular}</p>
+                <p>Same setup, paid once.</p>
                 {/* GT-352 (A10): the Regular card gets the same
                     "What you get" list as the Pilot card. Nothing
                     here is invented: the setup is the same as the
@@ -821,14 +789,6 @@ export function StillSpaceLanding({
                     included in a setup price or an add-on. */}
                 <p className="price-split">Same setup as the pilot, paid once in full. No deposit split.</p>
                 <p className="ct-no-monthly">No monthly fees</p>
-                <h4 className="price-list-label">{t.whatYouGet}</h4>
-                <ul className="price-list">
-                  <li>{t.pilotGet1}</li>
-                  <li>{t.pilotGet2}</li>
-                  <li>{t.pilotGet3}</li>
-                  <li>{t.pilotGet4}</li>
-                  <li>{t.pilotGet5}</li>
-                </ul>
                 <button className="btn btn-outline" type="button" onClick={() => onStartPilot('regular')}>
                   {t.priceCta3}
                 </button>
@@ -838,6 +798,16 @@ export function StillSpaceLanding({
                 checkout, and the page takes no payment. Said once
                 under the cards so no button promises a payment it
                 cannot take. */}
+            <div className="included-strip">
+              <h3>{t.whatYouGet}</h3>
+              <ul>
+                <li>{t.pilotGet1}</li>
+                <li>{t.pilotGet2}</li>
+                <li>{t.pilotGet3}</li>
+                <li>{t.pilotGet4}</li>
+                <li>{t.pilotGet5}</li>
+              </ul>
+            </div>
             <p className="pricing-signin-note">{t.pricingSigninNote}</p>
             {/* GT-352 (improvement 10): what happens after
                 starting, grounded in siteBot's process answer and
@@ -855,9 +825,6 @@ export function StillSpaceLanding({
 
         <section id="faq" aria-labelledby="faq-title">
           <div className="wrap">
-            <p className="secnum">
-              04 · <span className="sec-label">{t.secLabel4}</span>
-            </p>
             <h2 id="faq-title">{t.faqHead}</h2>
             <p className="sec-sub">{t.faqSub}</p>
             <div className="faq-list">
@@ -962,20 +929,6 @@ export function StillSpaceLanding({
                 <a href="/terms">{termsLabel}</a>
               </div>
             </div>
-          </div>
-          {/* Mission 12 improvement 3: the closing frame, seal plus
-              wordmark, settling the page the way the header opens it. */}
-          <div className="foot-close">
-            <img
-              src="/brand/icon-192.png?v=614599a3"
-              alt=""
-              width={192}
-              height={192}
-              className="foot-close-seal"
-            />
-            <span className="foot-close-wordmark">
-              Chatsuki<span className="dot">.</span>
-            </span>
           </div>
           <div className="foot-signoff">
             <p>{t.footSignoff}</p>

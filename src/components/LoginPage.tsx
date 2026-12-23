@@ -165,7 +165,7 @@ export function LoginPage({
 
   return (
     <div className="min-h-screen bg-canvas text-ink flex flex-col">
-      <header className="border-b border-line bg-surface/92 backdrop-blur-md">
+      <header className="border-b border-line bg-surface">
         <div className="mx-auto max-w-6xl px-3 min-[375px]:px-4 sm:px-6 py-3 flex flex-wrap min-[360px]:flex-nowrap items-center justify-between gap-2 sm:gap-4">
           {/* GT-289 (P2R5): the brand is a plain non-interactive mark
               here. It used to be a second, unlabeled back button
@@ -198,7 +198,7 @@ export function LoginPage({
       </header>
 
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-16">
-        <div className="w-full max-w-md rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_28px_72px_-16px_rgba(28,27,24,0.26)] transition-[border-color] duration-state ease-press hover:border-accent/35">
+        <div className="w-full max-w-md rounded-xl border border-line bg-card p-6 sm:p-8 shadow-[0_28px_72px_-16px_rgba(28,27,24,0.26)] transition-[border-color] duration-state ease-press hover:border-accent/35">
           <p className="text-xs font-semibold uppercase tracking-eyebrow text-muted">
             {planCopy.eyebrow}
           </p>

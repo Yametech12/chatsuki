@@ -121,39 +121,37 @@ export function CounterTicketHero({
     <section id="hero" className="ct-hero" aria-labelledby="hero-title">
       <div className="wrap ct-hero-grid">
         <div className="ct-hero-copy">
-          <p className="ct-eyebrow">Counter ticket front desk</p>
           <h1 id="hero-title" className="ct-h1">
             Every customer question becomes a ticket you can act on.
           </h1>
           <p className="ct-lead">
-            Chatsuki is built to answer on your Facebook Page from your own price sheet,
-            collect booking details, and save the lead to your dashboard. We set it up together in your walkthrough.
+            Chatsuki answers from your price sheet, collects the booking, and puts the lead in your dashboard. If the answer is not on your sheet, it passes the question to you.
           </p>
           <div className="ct-cta">
             <a className="btn btn-solid" href="#pricing" onClick={closeChatSheet}>
               Start the ₱5,500 pilot
             </a>
-            <a className="btn btn-outline" href="#demo" onClick={closeChatSheet}>
-              Try the counter demo
+            <a className="btn btn-outline" href="#counter-demo" onClick={closeChatSheet}>
+              Use the demo ticket
             </a>
           </div>
           <p className="ct-price-note">
-            Pilot ₱5,500 one-time, ₱2,750 deposit, regular setup ₱12,000. No monthly fee.{' '}
+            ₱2,750 deposit, ₱2,750 at the walkthrough. Regular setup ₱12,000. No monthly fee.{' '}
             <a href="#pricing" onClick={closeChatSheet}>
               See pricing
             </a>
           </p>
         </div>
 
-        <div className="ct-ticket" role="group" aria-label="Counter ticket preview">
+        <div className="ct-ticket" id="counter-demo" role="group" aria-label="Counter ticket preview">
           <div className="ct-ticket-head">
             <div>
               <p className="ct-ticket-shop">Kape Kalma counter</p>
-              <p className="ct-ticket-sub">Fictional demo cafe</p>
+              <p className="ct-ticket-sub">Demo cafe, nothing is sent</p>
             </div>
             <div className="ct-ticket-meta">
               <span className="ct-ticket-no">Ticket #001</span>
-              <span className="ct-preview-tag">Preview counter</span>
+              <span className="ct-preview-tag">Fictional shop</span>
             </div>
           </div>
 
@@ -186,7 +184,7 @@ export function CounterTicketHero({
             {asked ? (
               <p className="ct-msg ct-msg-customer">{asked}</p>
             ) : (
-              <p className="ct-msg ct-msg-waiting">Tap a question. The ticket fills in.</p>
+              <p className="ct-msg ct-msg-waiting">Pick a customer question.</p>
             )}
             {answer ? (
               <p className="ct-msg ct-msg-bot">
@@ -205,7 +203,7 @@ export function CounterTicketHero({
               name="q"
               type="text"
               enterKeyHint="send"
-              placeholder="Or ask anything"
+              placeholder="Ask about hours, parking, booking"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
             />
@@ -215,8 +213,8 @@ export function CounterTicketHero({
           </form>
 
           <div className="ct-book">
-            <h2>Note a table</h2>
-            <p>Pick a time and the lead stub fills in. Preview only, nothing is sent anywhere.</p>
+            <h2>Book a table</h2>
+            <p>Pick a time to see the lead stub.</p>
             <div className="ct-slots" role="group" aria-label="Table times">
               {slots.map((s) => (
                 <button
