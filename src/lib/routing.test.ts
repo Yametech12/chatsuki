@@ -199,7 +199,8 @@ test('GT-335 F-03: a cold-load deep link scrolls to its section on mount', () =>
 });
 
 test('Cycle 1 Phase B: honesty sweep, no speed claim in bot sheet or desk meta', () => {
-  assert.equal(readRepoFile('api/chat.ts').includes('in seconds'), false);
+  assert.ok(readRepoFile('api/chat.ts').includes('never promise a response time'), 'bot sheet must forbid speed claims');
+  assert.equal(readRepoFile('api/chat.ts').includes('Page in seconds'), false);
   assert.equal(readRepoFile('public/desk.html').includes('answered right away'), false);
 });
 
