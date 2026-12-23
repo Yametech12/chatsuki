@@ -224,14 +224,16 @@ test('GT-332: an unknown OAuth error value falls back to the generic notice, nev
   );
 });
 
-test('Cycle 1 Phase B: no SPA catch-all (true 404), only /login rewrites to the SPA entry', () => {
+test('Cycle 1 Phase B: no SPA catch-all (true 404), /login rewrites to its own shell', () => {
   const vercel = JSON.parse(readRepoFile('vercel.json')) as {
     rewrites?: { source: string; destination: string }[];
   };
   const rewrites = vercel.rewrites ?? [];
   const spa = rewrites.filter((rule) => rule.destination === '/index.html');
-  assert.deepEqual(spa.map((rule) => rule.source), ['/login'],
-    'only /login may rewrite to the SPA entry; the GT-332 catch-all caused the soft 404 and is removed');
+  assert.deepEqual(spa.map((rule) => rule.source), [],
+    'nothing may rewrite to the home entry; the GT-332 catch-all caused the soft 404 and is removed');
+  assert.ok(rewrites.some((rule) => rule.source === '/login' && rule.destination === '/login.html'),
+    '/login must rewrite to the login shell');
   const specific = rewrites.map((rule) => `${rule.source} -> ${rule.destination}`);
   for (const entry of ['/desk -> /desk.html', '/desk/:id -> /desk.html', '/developers -> /developers.html', '/privacy -> /privacy.html', '/terms -> /terms.html']) {
     assert.ok(specific.includes(entry), `${entry} must stay`);

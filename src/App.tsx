@@ -128,7 +128,7 @@ type AppView = 'landing' | 'login' | 'dashboard';
   (400 invalid_rewrite). The app's own views all live at the root;
   login and dashboard are state, not paths.
 */
-const KNOWN_PATHS = new Set(['/', '/index.html', '/login']);
+const KNOWN_PATHS = new Set(['/', '/index.html', '/login', '/login.html']);
 
 function isUnknownPath(): boolean {
   if (typeof window === 'undefined') return false;
@@ -171,7 +171,8 @@ function sessionGateOpen(): boolean {
 
 export default function App() {
   const [view, setView] = useState<AppView>(() =>
-    typeof window !== 'undefined' && window.location.pathname === '/login'
+    typeof window !== 'undefined' &&
+      (window.location.pathname === '/login' || window.location.pathname === '/login.html')
       ? 'login'
       : 'landing',
   );

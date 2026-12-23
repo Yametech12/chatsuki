@@ -71,12 +71,12 @@ const vercel = JSON.parse(readRepoFile('vercel.json')) as {
 
 const rewrites = vercel.rewrites ?? [];
 
-test('Cycle 1 Phase B: no SPA catch-all, unknown paths fall through to true 404, /login rewrites to SPA entry', () => {
+test('Cycle 1 Phase B: no SPA catch-all, unknown paths fall through to true 404, /login rewrites to its own shell', () => {
   const spaRules = rewrites.filter((rule) => rule.destination === '/index.html');
   assert.deepEqual(
     spaRules.map((rule) => rule.source),
-    ['/login'],
-    'only /login may rewrite to the SPA entry; a catch-all would restore the soft 404',
+    [],
+    'nothing may rewrite to the home entry; a catch-all would restore the soft 404',
   );
   const destinations = rewrites.map((rule) => rule.destination);
   assert.ok(destinations.includes('/desk.html'), 'the desk rewrites must stay');
@@ -92,7 +92,7 @@ test('Cycle 1 Phase B: the only rewrites are desk, developers, privacy, terms, a
       '/desk -> /desk.html',
       '/desk/:id -> /desk.html',
       '/developers -> /developers.html',
-      '/login -> /index.html',
+      '/login -> /login.html',
       '/privacy -> /privacy.html',
       '/terms -> /terms.html',
     ],
@@ -175,7 +175,7 @@ test('GT-328: the landing footer and the client dashboard both link to the devel
 test('Cycle 1 Phase B: known page paths are root and /login (dashboard stays a state view)', () => {
   const app = readRepoFile('src/App.tsx');
   assert.ok(
-    app.includes("const KNOWN_PATHS = new Set(['/', '/index.html', '/login']);"),
+    app.includes("const KNOWN_PATHS = new Set(['/', '/index.html', '/login', '/login.html']);"),
     'if real path-based client routes are ever added, this pin and vercel.json must be revisited together',
   );
 });
@@ -226,4 +226,18 @@ test('Cycle 1 Phase B: 404 recovery links, twitter tags reuse og, typing status 
   assert.ok(index.includes('name="twitter:description"'), 'twitter description present');
   const widget = readRepoFile('src/components/ChatWidget.tsx');
   assert.ok(widget.includes('role="status" aria-label="Chatsuki is typing"'), 'typing status announced');
+});
+
+test('Cycle 1 Phase B hour 2: login shell serves its own title, canonical, and noindex, no home snapshot', () => {
+  const login = readRepoFile('login.html');
+  assert.ok(login.includes('<title>Log in \u00b7 Chatsuki</title>'), 'distinct served login title');
+  assert.ok(login.includes('<link rel="canonical" href="https://chatsuki.vercel.app/login" />'), 'login canonical');
+  assert.ok(login.includes('<meta name="robots" content="noindex" />'), 'login noindex meta');
+  assert.ok(login.includes('property="og:url" content="https://chatsuki.vercel.app/login"'), 'login og:url');
+  assert.ok(login.includes('src="/src/main.tsx"'), 'login shell loads the app entry');
+  assert.equal(login.includes('Counter Ticket Front Desk'), false, 'no home title in login shell');
+  assert.equal(login.includes('\u20b1'), false, 'no pricing claim in login shell');
+  assert.equal(login.includes('\u2014'), false, 'no em dash character anywhere');
+  const vite = readRepoFile('vite.config.ts');
+  assert.ok(vite.includes("login: path.resolve(__dirname, 'login.html')"), 'vite builds the login entry');
 });
