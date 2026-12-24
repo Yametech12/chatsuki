@@ -2384,7 +2384,7 @@ function BookingsRegister({
                             setCancelArmId(booking.id);
                           }
                         }}
-                        className={smallBtnClass}
+                        className={`${smallBtnClass} shrink-0 whitespace-nowrap`}
                       >
                         {cancelArmId === booking.id
                           ? bookingsCopy.cancelConfirmBtn

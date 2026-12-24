@@ -442,7 +442,7 @@ export function needsAttentionBookings(
   };
   const pending = rows
     .filter((row) => row.status === 'pending')
-    .sort((a, b) => instant(a.created_at) - instant(b.created_at));
+    .sort((a, b) => instant(a.created_at) - instant(b.created_at) || a.id.localeCompare(b.id));
   const confirmedUpcoming = rows
     .filter(
       (row) =>
@@ -450,7 +450,7 @@ export function needsAttentionBookings(
         row.scheduled_for !== null &&
         instant(row.scheduled_for) >= now.getTime(),
     )
-    .sort((a, b) => instant(a.scheduled_for) - instant(b.scheduled_for));
+    .sort((a, b) => instant(a.scheduled_for) - instant(b.scheduled_for) || a.id.localeCompare(b.id));
   return [...pending, ...confirmedUpcoming];
 }
 
