@@ -737,3 +737,31 @@
     animation: none !important;
   }
 }
+
+/* Cycle 2 Phase B: counter QR standee print. Printing from the
+   dashboard isolates the QR card on white at A6 portrait width so
+   the code stays well above the 35mm scannable minimum; every
+   other dashboard surface is hidden on paper. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .qr-standee-card,
+  .qr-standee-card * {
+    visibility: visible;
+  }
+  .qr-standee-card {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 105mm;
+    max-width: 105mm;
+    padding: 8mm;
+    background: #ffffff;
+    color: #000000;
+  }
+  .qr-standee-card svg {
+    width: 62mm;
+    max-width: 62mm;
+  }
+}

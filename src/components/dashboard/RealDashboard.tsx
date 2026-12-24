@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Bell, Calendar, MessageSquare } from 'lucide-react';
 import type { LoginPlan, SiteCopy, SiteLanguage } from '../../i18n/copy';
@@ -65,6 +65,7 @@ import {
   type AgentApiKeyRow,
 } from '../../lib/agentKeys';
 import { deskUrlFor, isValidDeskSlug, suggestDeskSlug } from '../../lib/deskSlug';
+import { deskQrFor, deskQrSvgPath } from '../../lib/deskQr';
 import {
   ConfirmPilotPanel,
   ConnectionsSkeleton,
@@ -1615,6 +1616,8 @@ function DeskLinkPanel({
   const [slugSaved, setSlugSaved] = useState(false);
   const deskCopy = copy.real.deskLink;
   const url = deskUrlFor({ id: business.id, slug });
+  const qr = useMemo(() => deskQrFor(url), [url]);
+  const qrPath = useMemo(() => deskQrSvgPath(qr), [qr]);
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(url);
@@ -1671,6 +1674,31 @@ function DeskLinkPanel({
         <button type="button" onClick={() => void handleCopy()} className={smallBtnClass}>
           {copied ? deskCopy.copiedLabel : deskCopy.copyLabel}
         </button>
+      </div>
+      <div className="mt-5 border-t border-line pt-4">
+        <h3 className="text-base font-semibold text-ink">{deskCopy.qrHeading}</h3>
+        <p className="mt-1 text-sm leading-relaxed text-muted">{deskCopy.qrBody}</p>
+        <div className="qr-standee-card mt-3 w-full max-w-[280px] bg-white p-5 text-center text-black">
+          <p className="text-lg font-bold leading-tight">{business.name}</p>
+          <svg
+            viewBox={`0 0 ${qr.size} ${qr.size}`}
+            role="img"
+            aria-label={url}
+            className="mx-auto mt-3 block h-auto w-full max-w-[220px]"
+            shapeRendering="crispEdges"
+          >
+            <rect width={qr.size} height={qr.size} fill="#ffffff" />
+            <path d={qrPath} fill="#000000" />
+          </svg>
+          <p className="mt-3 break-all font-mono text-sm font-semibold">{url}</p>
+          {slug && <p className="mt-1 break-all font-mono text-xs">{slug}</p>}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => window.print()} className={smallBtnClass}>
+            {deskCopy.qrPrintBtn}
+          </button>
+          <p className="text-sm text-muted">{deskCopy.qrSlugNote}</p>
+        </div>
       </div>
       <div className="mt-5 border-t border-line pt-4">
         <label htmlFor="desk-slug-input" className={labelClass}>

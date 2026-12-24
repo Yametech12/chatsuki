@@ -297,6 +297,10 @@ export interface SiteCopy {
         slugTakenError: string;
         slugSaveError: string;
         slugSavedNote: string;
+        qrHeading: string;
+        qrBody: string;
+        qrPrintBtn: string;
+        qrSlugNote: string;
       };
       agentApi: {
         heading: string;
@@ -741,6 +745,11 @@ export const EN_COPY: SiteCopy = {
         slugTakenError: 'That desk name is already taken. Please pick another one.',
         slugSaveError: 'We could not save the desk name just now. Please try again.',
         slugSavedNote: 'Saved. Your desk link above now uses this name; the old link keeps working too.',
+        qrHeading: 'Counter QR card',
+        qrBody:
+          'Print this card for your counter. Customers scan it to open your web desk, and the link is printed under the code for anyone who would rather type it.',
+        qrPrintBtn: 'Print QR card',
+        qrSlugNote: 'If you change your desk name, print a new card so the code matches.',
       },
       agentApi: {
         heading: 'Agent API and MCP',
