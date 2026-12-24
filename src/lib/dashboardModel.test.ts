@@ -16,7 +16,10 @@ import {
   formatDayHeading,
   formatRegisterTime,
   formatScheduledFor,
+  buildReminderText,
   manilaDayKey,
+  needsAttentionBookings,
+  ownerBookingNumbers,
   parsePriceInput,
   sandboxStarterQuestions,
   swapSortOrders,
@@ -373,4 +376,69 @@ test('GT-258: formatDayHeading localizes the register day heading', () => {
   const tl = formatDayHeading(saturday, 'tl');
   assert.ok(tl.includes('Sab'), `TL day heading should use the Filipino weekday: ${tl}`);
   assert.ok(!tl.includes('Sat,'), `TL day heading still English: ${tl}`);
+});
+
+test('Cycle 2: needsAttentionBookings queues pending longest waiting, then confirmed upcoming', () => {
+  const now = new Date('2026-12-24T02:00:00.000Z');
+  const rows = [
+    bookingRow({ id: 'fresh-pending', status: 'pending', created_at: '2026-12-24T01:00:00.000Z', scheduled_for: '2026-12-25T02:00:00.000Z' }),
+    bookingRow({ id: 'old-pending', status: 'pending', created_at: '2026-12-21T01:00:00.000Z', scheduled_for: null }),
+    bookingRow({ id: 'later-confirmed', status: 'confirmed', scheduled_for: '2026-12-26T02:00:00.000Z' }),
+    bookingRow({ id: 'soon-confirmed', status: 'confirmed', scheduled_for: '2026-12-24T04:00:00.000Z' }),
+    bookingRow({ id: 'past-confirmed', status: 'confirmed', scheduled_for: '2026-12-24T01:00:00.000Z' }),
+    bookingRow({ id: 'no-time-confirmed', status: 'confirmed', scheduled_for: null }),
+    bookingRow({ id: 'cancelled', status: 'cancelled' }),
+    bookingRow({ id: 'completed', status: 'completed' }),
+    bookingRow({ id: 'no-show', status: 'no_show' }),
+  ];
+  const queue = needsAttentionBookings(rows, now);
+  assert.deepEqual(queue.map((row) => row.id), [
+    'old-pending',
+    'fresh-pending',
+    'soon-confirmed',
+    'later-confirmed',
+  ]);
+  assert.equal(queue.filter((row) => row.status === 'pending').length, 2);
+  assert.deepEqual(needsAttentionBookings([], now), []);
+});
+
+test('Cycle 2: ownerBookingNumbers counts bookings only from the same rows', () => {
+  const now = new Date('2026-12-24T02:00:00.000Z'); // Dec 24, 10:00 Manila
+  const rows = [
+    bookingRow({ id: 'today-pending', status: 'pending', created_at: '2026-12-23T20:00:00.000Z' }),
+    bookingRow({ id: 'edge-pending', status: 'pending', created_at: '2026-12-17T16:30:00.000Z' }),
+    bookingRow({ id: 'old-confirmed', status: 'confirmed', created_at: '2026-12-10T02:00:00.000Z', scheduled_for: '2026-12-25T02:00:00.000Z' }),
+    bookingRow({ id: 'past-confirmed', status: 'confirmed', created_at: '2026-12-24T01:00:00.000Z', scheduled_for: '2026-12-24T01:30:00.000Z' }),
+  ];
+  assert.deepEqual(ownerBookingNumbers(rows, now), {
+    receivedLast7Days: 3,
+    pendingWaiting: 2,
+    confirmedUpcoming: 1,
+  });
+  assert.deepEqual(ownerBookingNumbers([], now), {
+    receivedLast7Days: 0,
+    pendingWaiting: 0,
+    confirmedUpcoming: 0,
+  });
+});
+
+test('Cycle 2: buildReminderText is confirmed-only, Manila time, no mobile number', () => {
+  const row = bookingRow({ status: 'confirmed', scheduled_for: '2026-12-25T02:00:00.000Z' });
+  const text = buildReminderText(row, 'Kape Kalma');
+  assert.equal(
+    text,
+    'Hi Marco Santos, reminder lang from Kape Kalma: Barista Tasting Set (2 pax) on Dec 25, 2026, 10:00 AM.',
+  );
+  assert.ok(text && !text.includes('0917'));
+  assert.equal(buildReminderText(bookingRow({ status: 'pending' }), 'Kape Kalma'), null);
+  assert.equal(
+    buildReminderText(bookingRow({ status: 'confirmed', scheduled_for: null }), 'Kape Kalma'),
+    null,
+  );
+  assert.equal(
+    buildReminderText(bookingRow({ customer_name: null }), 'Kape Kalma')?.startsWith(
+      'Hi, reminder lang from Kape Kalma:',
+    ),
+    true,
+  );
 });

@@ -422,3 +422,88 @@ export function swapSortOrders(
     { id: neighbour.id, sortOrder: current.sort_order },
   ];
 }
+
+/*
+  Cycle 2 Phase B: Needs Attention owner queue. Bookings only, never
+  operator leads or orders. Pure selector over the rows the register
+  already loaded, so the queue count, the pending chip, and the strip
+  waiting number all read the same array and cannot drift. Pending
+  requests first, longest waiting first (created_at ascending), then
+  confirmed bookings still upcoming by scheduled_for ascending. Past
+  confirmed, cancelled, completed, and no_show rows never queue.
+*/
+export function needsAttentionBookings(
+  rows: BookingRow[],
+  now: Date = new Date(),
+): BookingRow[] {
+  const instant = (iso: string | null): number => {
+    const time = iso ? new Date(iso).getTime() : NaN;
+    return Number.isNaN(time) ? Number.POSITIVE_INFINITY : time;
+  };
+  const pending = rows
+    .filter((row) => row.status === 'pending')
+    .sort((a, b) => instant(a.created_at) - instant(b.created_at));
+  const confirmedUpcoming = rows
+    .filter(
+      (row) =>
+        row.status === 'confirmed' &&
+        row.scheduled_for !== null &&
+        instant(row.scheduled_for) >= now.getTime(),
+    )
+    .sort((a, b) => instant(a.scheduled_for) - instant(b.scheduled_for));
+  return [...pending, ...confirmedUpcoming];
+}
+
+/*
+  Cycle 2 Phase B: owner numbers strip, bookings only. Received counts
+  rows created in the last 7 Manila calendar days including today.
+  Waiting is every pending row, upcoming is confirmed rows still in
+  the future. Same array as the queue and chips, no other data source.
+*/
+export interface OwnerBookingNumbers {
+  receivedLast7Days: number;
+  pendingWaiting: number;
+  confirmedUpcoming: number;
+}
+
+export function ownerBookingNumbers(
+  rows: BookingRow[],
+  now: Date = new Date(),
+): OwnerBookingNumbers {
+  const todayKey = manilaDayKey(now);
+  const windowStartKey = manilaDayKey(new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000));
+  let receivedLast7Days = 0;
+  let pendingWaiting = 0;
+  let confirmedUpcoming = 0;
+  for (const row of rows) {
+    const created = row.created_at ? new Date(row.created_at) : null;
+    if (created && !Number.isNaN(created.getTime())) {
+      const key = manilaDayKey(created);
+      if (key >= windowStartKey && key <= todayKey) receivedLast7Days += 1;
+    }
+    if (row.status === 'pending') pendingWaiting += 1;
+    if (row.status === 'confirmed' && row.scheduled_for) {
+      const scheduled = new Date(row.scheduled_for).getTime();
+      if (!Number.isNaN(scheduled) && scheduled >= now.getTime()) confirmedUpcoming += 1;
+    }
+  }
+  return { receivedLast7Days, pendingWaiting, confirmedUpcoming };
+}
+
+/*
+  Cycle 2 Phase B: reminder copy text. Confirmed bookings with a
+  scheduled time only, so copied text never promises a slot that is
+  only pending. The mobile number is never in the copied text, and
+  copying writes nothing: no reminder_sent_at, no sent state.
+*/
+export function buildReminderText(
+  row: BookingRow,
+  businessName: string,
+): string | null {
+  if (row.status !== 'confirmed') return null;
+  const when = formatScheduledFor(row.scheduled_for);
+  if (!when) return null;
+  const name = row.customer_name?.trim();
+  const greeting = name ? `Hi ${name}, reminder lang` : 'Hi, reminder lang';
+  return `${greeting} from ${businessName}: ${row.service_name} on ${when}.`;
+}

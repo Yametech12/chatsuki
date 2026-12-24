@@ -283,6 +283,17 @@ export interface SiteCopy {
         notSent: string;
         statusSelectLabel: string;
         notesLabel: string;
+        needsAttentionHeading: string;
+        needsAttentionRule: string;
+        needsAttentionEmpty: string;
+        confirmBtn: string;
+        cancelBtn: string;
+        cancelConfirmBtn: string;
+        copyReminderBtn: string;
+        reminderCopiedLabel: string;
+        stripReceivedLabel: string;
+        stripWaitingLabel: string;
+        stripUpcomingLabel: string;
       };
       deskLink: {
         heading: string;
@@ -730,6 +741,19 @@ export const EN_COPY: SiteCopy = {
         notSent: 'Not sent',
         statusSelectLabel: 'Booking status',
         notesLabel: 'Notes',
+        needsAttentionHeading: 'Needs attention',
+        needsAttentionRule:
+          'Pending requests first, longest waiting first, then confirmed bookings coming up.',
+        needsAttentionEmpty:
+          'Nothing needs attention right now. New booking requests will appear here.',
+        confirmBtn: 'Confirm',
+        cancelBtn: 'Cancel',
+        cancelConfirmBtn: 'Tap again to cancel',
+        copyReminderBtn: 'Copy reminder',
+        reminderCopiedLabel: 'Reminder copied',
+        stripReceivedLabel: 'Received, last 7 days',
+        stripWaitingLabel: 'Waiting',
+        stripUpcomingLabel: 'Confirmed upcoming',
       },
       deskLink: {
         heading: 'Your web desk',

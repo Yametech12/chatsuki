@@ -39,6 +39,7 @@ import {
   SAMPLE_MENU_ITEMS,
   bookingReceiptStates,
   buildBotQuoteLine,
+  buildReminderText,
   buildRegisterDays,
   connectionPillState,
   connectionsToCardStates,
@@ -47,6 +48,8 @@ import {
   formatDayHeading,
   formatRegisterTime,
   formatScheduledFor,
+  needsAttentionBookings,
+  ownerBookingNumbers,
   parsePriceInput,
   sandboxStarterQuestions,
   swapSortOrders,
@@ -657,7 +660,7 @@ function RealWorkbench({
   const bookingsView = (
     <div className="space-y-10">
       <DeskLinkPanel copy={copy} client={client} business={business} />
-      <BookingsRegister copy={copy} language={language} client={client} businessId={business.id} />
+      <BookingsRegister copy={copy} language={language} client={client} businessId={business.id} businessName={business.name} />
       {/* GT-303: the sales pipeline is operator-only. */}
       {isOperator && <PipelineSection copy={copy} client={client} />}
     </div>
@@ -2198,11 +2201,13 @@ function BookingsRegister({
   language,
   client,
   businessId,
+  businessName,
 }: {
   copy: DashCopy;
   language: SiteLanguage;
   client: SupabaseClient;
   businessId: string;
+  businessName: string;
 }) {
   const [filter, setFilter] = useState<BookingStatus | 'all'>('all');
   const [state, setState] = useState<LoadState>('loading');
@@ -2210,6 +2215,8 @@ function BookingsRegister({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState(false);
+  const [cancelArmId, setCancelArmId] = useState<string | null>(null);
+  const [copiedReminderId, setCopiedReminderId] = useState<string | null>(null);
   const bookingsGuardRef = useRef<GenerationGuard | null>(null);
   if (!bookingsGuardRef.current) bookingsGuardRef.current = createGenerationGuard();
 
@@ -2288,10 +2295,111 @@ function BookingsRegister({
   const visibleBookings =
     filter === 'all' ? bookings : bookings.filter((booking) => booking.status === filter);
   const days = buildRegisterDays(visibleBookings);
+  /* Cycle 2 Phase B: queue, strip, chips, and register all read the
+     same bookings array, so their counts cannot drift. */
+  const attentionQueue = needsAttentionBookings(bookings);
+  const ownerNumbers = ownerBookingNumbers(bookings);
+
+  const handleCopyReminder = async (booking: BookingRow) => {
+    const text = buildReminderText(booking, businessName);
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedReminderId(booking.id);
+    } catch {
+      setActionError(true);
+    }
+  };
+
+  const reminderButton = (booking: BookingRow) =>
+    buildReminderText(booking, businessName) ? (
+      <button
+        type="button"
+        onClick={() => void handleCopyReminder(booking)}
+        className={smallBtnClass}
+      >
+        {copiedReminderId === booking.id
+          ? bookingsCopy.reminderCopiedLabel
+          : bookingsCopy.copyReminderBtn}
+      </button>
+    ) : null;
 
   return (
     <section aria-label={bookingsCopy.heading}>
-      <h2 className="text-xl font-semibold text-ink">{bookingsCopy.heading}</h2>
+      {state === 'ready' && (
+        <>
+          <div className="grid grid-cols-3 gap-3">
+            {[
+              [ownerNumbers.receivedLast7Days, bookingsCopy.stripReceivedLabel],
+              [ownerNumbers.pendingWaiting, bookingsCopy.stripWaitingLabel],
+              [ownerNumbers.confirmedUpcoming, bookingsCopy.stripUpcomingLabel],
+            ].map(([value, label]) => (
+              <div key={label as string} aria-label={`${label}: ${value}`}>
+                <p className="text-2xl font-semibold tabular-nums text-ink">{value}</p>
+                <p className="mt-0.5 text-xs text-muted">{label}</p>
+              </div>
+            ))}
+          </div>
+          <h2 className="mt-8 text-xl font-semibold text-ink">
+            {bookingsCopy.needsAttentionHeading} · {attentionQueue.length}
+          </h2>
+          <p className="mt-1 text-xs text-muted">{bookingsCopy.needsAttentionRule}</p>
+          {attentionQueue.length === 0 ? (
+            <p className="mt-3 text-sm text-muted">{bookingsCopy.needsAttentionEmpty}</p>
+          ) : (
+            <div className="mt-3 border border-line bg-card">
+              {attentionQueue.map((booking) => (
+                <div
+                  key={booking.id}
+                  className="flex min-h-[44px] flex-wrap items-center gap-x-3 gap-y-2 border-t border-line px-4 py-3 first:border-t-0"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-ink">
+                      {booking.customer_name ?? booking.service_name}
+                    </p>
+                    <p className="truncate text-xs text-muted">
+                      {booking.service_name} ·{' '}
+                      {formatScheduledFor(booking.scheduled_for) ?? bookingsCopy.notScheduled}
+                    </p>
+                  </div>
+                  <StatusStamp status={booking.status} label={statusLabel(booking.status)} />
+                  {booking.status === 'pending' && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busyId === booking.id}
+                        onClick={() => void handleStatusChange(booking, 'confirmed')}
+                        className={primaryBtnClass}
+                      >
+                        {bookingsCopy.confirmBtn}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyId === booking.id}
+                        onClick={() => {
+                          if (cancelArmId === booking.id) {
+                            setCancelArmId(null);
+                            void handleStatusChange(booking, 'cancelled');
+                          } else {
+                            setCancelArmId(booking.id);
+                          }
+                        }}
+                        className={smallBtnClass}
+                      >
+                        {cancelArmId === booking.id
+                          ? bookingsCopy.cancelConfirmBtn
+                          : bookingsCopy.cancelBtn}
+                      </button>
+                    </>
+                  )}
+                  {reminderButton(booking)}
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      <h2 className="mt-10 text-xl font-semibold text-ink">{bookingsCopy.heading}</h2>
       <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label={bookingsCopy.heading}>
         {BOOKING_FILTERS.map((value) => (
           <button
@@ -2413,21 +2521,14 @@ function BookingsRegister({
                           {receiptLine(bookingsCopy.calendarLabel, receipts.calendar)}
                           {receiptLine(bookingsCopy.sheetLabel, receipts.sheet)}
                           {receiptLine(bookingsCopy.telegramLabel, receipts.telegram)}
-                          {(booking.status === 'no_show' || booking.reminder_sent_at) && (
-                            <span className="inline-flex items-center gap-1.5">
-                              <strong className="text-ink">{bookingsCopy.reminderLabel}</strong>
-                              <span className={booking.reminder_sent_at ? 'text-accent' : 'text-muted'}>
-                                {booking.reminder_sent_at
-                                  ? `${bookingsCopy.delivered} · ${formatScheduledFor(booking.reminder_sent_at)}`
-                                  : bookingsCopy.pending}
-                              </span>
-                            </span>
-                          )}
                         </div>
                         <p className="mt-1 text-xs text-muted">
                           Calendar events, sheet rows, and Telegram alerts are not part of the
                           current setup.
                         </p>
+                        {buildReminderText(booking, businessName) && (
+                          <div className="mt-3">{reminderButton(booking)}</div>
+                        )}
                         <div className="mt-3 max-w-xs">
                           <label
                             htmlFor={`booking-status-${booking.id}`}
